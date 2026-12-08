@@ -1,0 +1,94 @@
+# Verification state as of 2026-12-08 (end of round 2, during round 3 preparation).
+# "claude" column = what Claude itself opened. WebFetch answers are tool summaries, not verbatim readings.
+sources:
+  - id: S-01
+    ref: "Gianni et al. 2026, Science 391(6789):1022-1028 (QT45 polymerase ribozyme)"
+    identifier: "doi:10.1126/science.adt2760; author manuscript PMC7618777"
+    kind: peer-reviewed
+    checked_by: {claude: full_text, gpt: "full text + figure 4C (claimed)"}
+    status: verified_by_both
+    notes: "Claude read text and legends, not figures 4C/4D or SI. Numbers used: 92.6% (full-length hammerhead seq0-HH synthesis, avg per-nt), 94.1% (-) strand from 64-triplet pool, 10.9% perfect (-), 43.4% perfect (+), yields 0.24% and 0.17% at 72 d. (+) per-nt fidelity not in text."
+  - id: S-02
+    ref: "QT45 raw data, Dryad dataset 'Data and code from: A small polymerase ribozyme that can synthesize itself and its complementary strand'"
+    identifier: "doi:10.5061/dryad.6hdr7sr9n"
+    kind: dataset
+    checked_by: {claude: publisher_page, gpt: "claimed"}
+    status: verified_by_one
+    notes: "Page read twice via summariser (version 9 Feb 2026, 139.94 GB, CC0). Files: dryad_full_HH_fidelity.zip 2.48 GB; fidelity_dryad.zip 20.02 GB; fitness_landscape_dryad.zip 90.32 GB; optimized_fitness_landscape_dryad_v3_2.tar.gz 27.12 GB; README.md. README (via summariser): raw (-) and (+) strand reads in fidelity_dryad.zip > self_pre_processing_dryad as ONE multiplexed file hello_S1_L001_R1_001.fastq.gz with barcodes and demultiplex_fastas.sh; strand-to-barcode mapping not seen. Archives not opened."
+  - id: S-03
+    ref: "QT45 processed data and analysis code, Zenodo"
+    identifier: "doi:10.5281/zenodo.13891380"
+    kind: dataset
+    checked_by: {claude: not_checked, gpt: "claimed"}
+    status: unverified
+    notes: "Only the paper's data-availability statement was seen. Dryad README says QT45minusref.fasta / QT45plusref.fasta and processed demultiplexed reads are on Zenodo."
+  - id: S-04
+    ref: "Ledoux, Kuwabara, Ichihashi, Mizuuchi, Lacoste 2026, PNAS 123(16):e2537522123 (compositional memory)"
+    identifier: "doi:10.1073/pnas.2537522123; PMC13099554; PubMed 41984839"
+    kind: peer-reviewed
+    checked_by: {claude: full_text_partial, gpt: "claimed"}
+    status: verified_by_both
+    notes: "First 100k of 181,942 characters via summariser; Methods/SI not seen. Stirring parameter s in [0,1]; homogeneous-case threshold s=d/(d+1) (~0.91 for d=10). Translation-coupled RNA replicase system in water-in-oil droplets, not a ribozyme system. Individual compartment composition NOT tracked (future work per authors)."
+  - id: S-05
+    ref: "Attwater et al. 2025, Nat Chem 17(7):1129-1137"
+    identifier: "doi:10.1038/s41557-025-01830-y"
+    kind: peer-reviewed
+    checked_by: {claude: full_text_partial, gpt: "claimed; own t1.5 error corrected"}
+    status: verified_by_both
+    notes: "Ribozyme named 5TU/t1 in the PMC text Claude read (first 100k of 124k chars). 73 cycles, codon drift, 'exponential replication of both strands' and 'partial self-replication' in abstract."
+  - id: S-06
+    ref: "Mizuuchi, Furubayashi, Ichihashi 2022, Nat Commun 13:1460"
+    identifier: ""
+    kind: peer-reviewed
+    checked_by: {claude: full_text, gpt: "claimed"}
+    status: verified_by_both
+    notes: "240 rounds, 1200 h, five RNA lineages (three hosts, two parasites); droplets with cell-free translation system. Method details (5 h, 37 C, 5-fold dilution) NOT verified by Claude."
+  - id: S-07
+    ref: "Mizuuchi and Ichihashi 2018, Nat Ecol Evol (Vol 2 issue 10, 1654-1660 per GPT)"
+    identifier: "doi:10.1038/s41559-018-0650-z"
+    kind: peer-reviewed
+    checked_by: {claude: abstract, gpt: "claimed"}
+    status: verified_by_one
+    notes: "DOI/title match; issue and pages unreconciled by Claude (earlier note '2(8)'). Methods details (Rep-RNA/NDK-RNA, 4 h, ~2 um, 50 rounds) not verified."
+  - id: S-08
+    ref: "Koonin 2026, preprint on protocell-first origin of life"
+    identifier: "arXiv:2608.22348"
+    kind: preprint
+    checked_by: {claude: abstract, gpt: "claimed"}
+    status: verified_by_both
+    notes: "Abstract matches GPT's description. Date on page not seen; GPT says 23 Aug 2026."
+  - id: S-09
+    ref: "Krupovic and Koonin 2026, 'The selfish ribosome'"
+    identifier: "arXiv:2602.23268; doi:10.1371/journal.pbio.3003780"
+    kind: peer-reviewed
+    checked_by: {claude: listing_only, gpt: "claimed"}
+    status: verified_by_one
+    notes: "PLOS Biology Essay 21 Apr 2026 seen on a secondary aggregator; publisher page not opened."
+  - id: S-10
+    ref: "Bell and Fournier 2026, Astrobiology"
+    identifier: "doi:10.1177/15311074261454242"
+    kind: peer-reviewed
+    checked_by: {claude: search_only, gpt: "claimed 26(7-8):633-643, online 27 May"}
+    status: verified_by_one
+    notes: "DOI matched earlier; volume, pages and date unconfirmed by Claude."
+  - id: S-11
+    ref: "Ansari 2026, 'Progress and persistent questions in understanding the origin of life on Earth', Discover Life 56, Art. 35 (R10)"
+    identifier: "doi:10.1007/s11084-026-09753-5"
+    kind: review
+    checked_by: {claude: not_found, gpt: "publisher page and sections (claimed)"}
+    status: disputed
+    notes: "Claude: four searches (author+journal, DOI string, title) returned nothing; link.springer.com is not on the fetch allowlist. Claude's memory says prefix s11084 belongs to another Springer journal; memory only. HUMAN ACTION: open https://doi.org/10.1007/s11084-026-09753-5 and report the journal name and title."
+  - id: S-12
+    ref: "Classic background set: Moody 2024; Poudyal 2018, 2019; Drobot 2018; Kreysing 2015; Mast 2010, 2013; Baaske 2007; Boerlijst and Hogeweg 1991; Eigen and Schuster 1977; Hanczyc 2003; Mansy 2008"
+    identifier: ""
+    kind: peer-reviewed
+    checked_by: {claude: not_checked, gpt: "labelled 'verified' without per-source level in round 1"}
+    status: unverified
+    notes: "Not wrong, only unchecked. GPT to give a source-check level per item (asked in round 2)."
+  - id: S-13
+    ref: "Kurihara et al. 2011 (Nat Chem), 2015 (Nat Commun); Restrepo Sierra 2026; Matsumura 2016; Bansho 2016"
+    identifier: "doi:10.1038/nchem.1127; doi:10.1038/ncomms9352"
+    kind: peer-reviewed
+    checked_by: {claude: not_checked, gpt: "claimed"}
+    status: unverified
+    notes: "Cited for vesicle growth/division and droplet methods. Not opened by Claude."

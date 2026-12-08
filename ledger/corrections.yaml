@@ -1,0 +1,79 @@
+corrections:
+  - id: X-01
+    by: claude
+    was: "sigma_min and L_max from exp(L(1-q)): 14.2; 11.7, 27.3, 39.0, 78.1"
+    now: "Exact q^-L: 15.43; L_max 11.4, 26.5, 37.9, 75.7 (sigma = 2, 5, 10, 100)"
+    round: 1
+    where_fixed: "docs supplement 6.2"
+  - id: X-02
+    by: claude
+    was: "80 nM called Claude's own chosen number"
+    now: "80 nM is the ribozyme concentration in the QT45 reaction; template/primer are 8 nM"
+    round: 1
+    where_fixed: "6.2, 9.3"
+  - id: X-03
+    by: claude
+    was: "Price formula without transmission term E(w dz) and without weights n_k/n"
+    now: "Full multilevel form with pi_k = n_k/n"
+    round: 1
+    where_fixed: "6.4, 9.4"
+  - id: X-04
+    by: claude
+    was: "13 vs 15 triplets treated as a source inconsistency"
+    now: "Two different reactions; 15 for (-), 13 for (+) is GPT's unconfirmed claim"
+    round: 1
+    where_fixed: "section 4"
+  - id: X-05
+    by: claude
+    was: "Doubted the word 'exponential' in Attwater 2025"
+    now: "Title and abstract contain it; doubt withdrawn"
+    round: 1
+    where_fixed: "section 4"
+  - id: X-06
+    by: gpt
+    was: "92.6% attributed to a self-replicating QT45 strand"
+    now: "92.6% is the full-length hammerhead (seq0-HH) synthesis average"
+    round: 2
+    where_fixed: "GPT round-2 reply"
+  - id: X-07
+    by: gpt
+    was: "Attwater ribozyme named 5TU/t1.5"
+    now: "5TU/t1"
+    round: 2
+    where_fixed: "GPT round-2 reply"
+  - id: X-08
+    by: gpt
+    was: "Mizuuchi and Ichihashi 2018 issue number"
+    now: "Vol 2 issue 10, 1654-1660 (Claude's earlier '2(8)' unreconciled)"
+    round: 2
+    where_fixed: "GPT round-2 reply"
+  - id: X-09
+    by: claude
+    was: "If P_h ~ 1/K then heritability is zero"
+    now: "True only under random mixing. P_h measures concentration of origin, not heritability."
+    round: 2
+    where_fixed: "round-3 message; supplement 9.4 is NOT rewritten (history)"
+  - id: X-10
+    by: claude
+    was: "Molecular lineage is always defined"
+    now: "Defined for single-template copying; not for ligation or recombination products"
+    round: 2
+    where_fixed: "round-3 message; supplement 9.4 not rewritten"
+  - id: X-11
+    by: claude
+    was: "Price toy example (60 groups): total -0.04335 = between 0.02532 + within -0.06867; equal-weight between 0.0675 'differs 2.7x'"
+    now: "That toy drew the trait probability per individual, so groups had no composition heterogeneity; the 2.7x comparison was an artefact. Corrected toy (per-group probability, seed 7): total 0.03942 = between 0.09136 + within -0.05194; identity gap 0; equal-weight between 0.10006. Identity closes in both versions."
+    round: 3
+    where_fixed: "analysis/price_check.py; round-3 message"
+  - id: X-12
+    by: claude
+    was: "Round-3 draft said Dryad does not say where QT45 raw reads are, and implied GPT's Dryad claim was doubtful"
+    now: "Dryad README (via summariser) places raw (-)/(+) reads in fidelity_dryad.zip > self_pre_processing_dryad (single multiplexed FASTQ). GPT's claim confirmed at file level."
+    round: 3
+    where_fixed: "round-3 message section (b), question 1"
+  - id: X-13
+    by: claude
+    was: "Eigen 'two-step bound' labelled 'sigma_min ~ 21 for the full cycle'"
+    now: "Label: two-step bound under independence and single peak; not a measured cycle"
+    round: 3
+    where_fixed: "round-3 message"

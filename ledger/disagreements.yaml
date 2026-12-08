@@ -1,0 +1,49 @@
+disagreements:
+  - id: D-01
+    topic: "R10 (Ansari) journal / existence"
+    claude: "Could not find it; DOI-prefix doubt is memory only."
+    gpt: "Read publisher page: Discover Life 56, Art. 35, 2 Aug 2026."
+    status: open
+    resolution_needs: "Human opens the DOI; GPT quotes first abstract sentence, Received/Accepted dates, ISSN verbatim."
+  - id: D-02
+    topic: "(+)-strand triplet count and list (13 triplets + hexamer pppAUUGAU)"
+    claude: "Text read by Claude lists 15 defined triplets only for (-); (+) list not in text. Figure 4C not seen."
+    gpt: "13 triplets: GCC, CCC, GAG, AUC, GGA, AAC, GAC, UCG, CAG, GCG, GCA, AGG, GGC (from text and figure 4C)."
+    status: open
+    resolution_needs: "GPT states whether the list came from text, legend or image only; human checks Fig. 4C."
+  - id: D-03
+    topic: "Triplet-clustering hypothesis (m ~ 1.29)"
+    claude: "A fitted hypothesis that explains 10.9% perfect vs 6.5% under independence; falsifiable."
+    gpt: "Agrees it is only a fitted parameter; refuses to call it supported."
+    status: partly
+    resolution_needs: "Run analysis/qt45_error_models.py on read-level data (Dryad fidelity_dryad.zip or Zenodo processed tables)."
+  - id: D-04
+    topic: "Whether Q(-) x Q(+) is a usable cycle bound"
+    claude: "Labelled a model (independence, single peak); wording 'complete cycle' was misleading; now 'two-step bound under independence'."
+    gpt: "Rejects it as a probability of a complete biological cycle."
+    status: partly
+    resolution_needs: "GPT names the quantity it considers valid for an error-threshold statement (round 3, question 3)."
+  - id: D-05
+    topic: "Did earlier droplet experiments fully reset compartments?"
+    claude: "Impression only, unverified for Mizuuchi 2018/2022, Matsumura 2016, Bansho 2016."
+    gpt: "Rejects as a generalisation (Ledoux 2026 shows incomplete mixing keeps memory)."
+    status: open
+    resolution_needs: "Methods sections of Mizuuchi 2018/2022 read verbatim."
+  - id: D-06
+    topic: "Order of work: model ranking (S2) vs quantitative screen (S3-lite)"
+    claude: "S3-lite first, parallel with S1."
+    gpt: "Agreed in round 2."
+    status: resolved
+    resolution_needs: ""
+  - id: D-07
+    topic: "Is P_h (lineage purity) a heritability proxy?"
+    claude: "Said so under random mixing; conceded it is not a heritability measure."
+    gpt: "P_h measures concentration of origin; no universal threshold."
+    status: resolved
+    resolution_needs: "Report P_h continuously, with random-mixing baseline and parent-daughter composition correlation."
+  - id: D-08
+    topic: "Which discriminator separates protocell-first (Koonin) from RNA-first"
+    claude: "No candidate yet."
+    gpt: "Wants metabolism studied in parallel; no discriminator named."
+    status: open
+    resolution_needs: "Round 3, question 5."
