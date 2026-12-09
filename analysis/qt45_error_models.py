@@ -13,7 +13,15 @@ Models (nt-level errors inside T*3 positions):
   clu : each triplet is wrong with probability tau; given wrong, it has j in {1,2,3} wrong nt
         with probabilities (pi1, pi2, pi3). m = pi1 + 2 pi2 + 3 pi3 is then MEASURED.   k = 3
   het : each read has its own nt error rate e_r ~ Beta(a, b), nt independent given e_r.  k = 2
-Selection by BIC (and AIC). Same data, same likelihood scale (per-read count vectors).
+  cluhet : clustered errors AND heterogeneity: each read has its own probability tau_r ~ Beta(a, b)
+        that a triplet is wrong; a wrong triplet has j wrong nt with probabilities (pi1, pi2, pi3).
+        k = 4 (a, b, pi1, pi2). Nests `clu` (a, b -> infinity). Added after GPT's round-4 critique:
+        the three simple models are not mutually exclusive mechanisms.
+Selection by BIC (and AIC). Same data, same likelihood scale (probability of the observed matrix).
+BIC alone does not show that the winner is the true mechanism; also report the bootstrap interval
+for m, the cross-validated log-likelihood and the parametric-bootstrap p-value (functions below).
+Independence caveat: reads that share a PCR/UMI family are not independent molecules; pass `groups`
+(library replicate or UMI family id) to the bootstrap and cross-validation functions.
 """
 import math
 import numpy as np
@@ -45,15 +53,19 @@ def fit_clu(counts):
     return dict(model="clu", k=3, ll=ll, params=dict(tau=float(tau), pi=pi.tolist(), m=m))
 
 
-def _bb_loglik(a, b, S, n):
-    """sum over reads of log[B(a+S, b+n-S)/B(a,b)] via cumulative sums of logs.
+def _bb_terms(a, b, S, n):
+    """per-read log[B(a+S, b+n-S)/B(a,b)] via cumulative sums of logs.
     Stable for very large a, b (the independent-error limit); betaln loses precision there."""
     i = np.arange(n, dtype=float)
     cA = np.concatenate([[0.0], np.cumsum(np.log(a + i))])
     cB = np.concatenate([[0.0], np.cumsum(np.log(b + i))])
     cAB = np.concatenate([[0.0], np.cumsum(np.log(a + b + i))])
-    Si = S.astype(int)
-    return float((cA[Si] + cB[n - Si] - cAB[n]).sum())
+    Si = np.asarray(S).astype(int)
+    return cA[Si] + cB[n - Si] - cAB[n]
+
+
+def _bb_loglik(a, b, S, n):
+    return float(_bb_terms(a, b, S, n).sum())
 
 
 def fit_het(counts):
@@ -77,9 +89,144 @@ def fit_het(counts):
                 params=dict(a=float(a), b=float(b), mean_e=float(a / (a + b)), concentration=float(a + b)))
 
 
+def _fit_beta_binomial(S, n):
+    def nll(theta):
+        a, b = np.exp(np.clip(theta, -10, 30))
+        return -_bb_loglik(a, b, S, n)
+    best = None
+    for a0, b0 in ((1.0, 15.0), (2.0, 30.0), (0.5, 8.0), (50.0, 800.0)):
+        r = minimize(nll, np.log([a0, b0]), method="Nelder-Mead",
+                     options=dict(xatol=1e-6, fatol=1e-9, maxiter=4000))
+        if best is None or r.fun < best.fun:
+            best = r
+    a, b = np.exp(np.clip(best.x, -10, 30))
+    return float(a), float(b), float(-best.fun)
+
+
+def fit_cluhet(counts):
+    """Clustered + heterogeneous. The wrong-triplet pattern of a read has probability
+    B(a+k, b+T-k)/B(a,b) * prod pi_j^{n_j}; pi is the pooled MLE, (a, b) maximise the beta-binomial part."""
+    N, T = counts.shape
+    K = (counts > 0).sum(axis=1)
+    nj = np.array([(counts == j).sum() for j in (1, 2, 3)], dtype=float)
+    pi = nj / nj.sum() if nj.sum() > 0 else np.array([1.0, 0.0, 0.0])
+    ll_pi = float((nj[nj > 0] * np.log(pi[nj > 0])).sum())
+    a, b, ll_bb = _fit_beta_binomial(K, T)
+    m = float((pi * np.array([1, 2, 3])).sum())
+    return dict(model="cluhet", k=4, ll=ll_pi + ll_bb,
+                params=dict(a=a, b=b, mean_tau=a / (a + b), concentration=a + b,
+                            pi=pi.tolist(), m=m))
+
+
+FITTERS = {"ind": fit_ind, "clu": fit_clu, "het": fit_het, "cluhet": fit_cluhet}
+
+
+def read_loglik(fit, counts):
+    """Per-read log-likelihood of `counts` under a fitted model (same scale as fit['ll'])."""
+    N, T = counts.shape
+    P = fit["params"]
+    if fit["model"] == "ind":
+        e = P["e"]
+        S = counts.sum(axis=1)
+        return np.log(C3[counts]).sum(axis=1) + S * math.log(e) + (3 * T - S) * math.log1p(-e)
+    if fit["model"] == "clu":
+        pj = np.array([1 - P["tau"]] + [P["tau"] * x for x in P["pi"]])
+        return np.log(np.maximum(pj, 1e-300))[counts].sum(axis=1)
+    if fit["model"] == "het":
+        return np.log(C3[counts]).sum(axis=1) + _bb_terms(P["a"], P["b"], counts.sum(axis=1), 3 * T)
+    if fit["model"] == "cluhet":
+        pi = np.maximum(np.array(P["pi"]), 1e-300)
+        lp = np.concatenate([[0.0], np.log(pi)])[counts].sum(axis=1)
+        return lp + _bb_terms(P["a"], P["b"], (counts > 0).sum(axis=1), T)
+    raise ValueError(fit["model"])
+
+
+def simulate_from(fit, N, T, rng):
+    """Draw a count matrix from a fitted model (used by the parametric bootstrap)."""
+    P = fit["params"]
+    if fit["model"] == "ind":
+        return rng.binomial(3, P["e"], size=(N, T))
+    if fit["model"] == "het":
+        return rng.binomial(3, rng.beta(P["a"], P["b"], size=N)[:, None], size=(N, T))
+    if fit["model"] == "clu":
+        tau = np.full((N, 1), P["tau"])
+    else:
+        tau = rng.beta(P["a"], P["b"], size=N)[:, None]
+    wrong = rng.random((N, T)) < tau
+    j = rng.choice([1, 2, 3], size=(N, T), p=np.array(P["pi"]) / np.sum(P["pi"]))
+    return np.where(wrong, j, 0)
+
+
+def bootstrap_m(counts, B=1000, seed=0, groups=None):
+    """Percentile 95% interval for the measured m = mean number of wrong nt per wrong triplet.
+    Resamples reads, or whole groups (library replicate / UMI family) when `groups` is given."""
+    rng = np.random.default_rng(seed)
+    N = counts.shape[0]
+    per_read = np.stack([(counts == j).sum(axis=1) for j in (1, 2, 3)], axis=1).astype(float)
+    if groups is None:
+        units = per_read
+    else:
+        _, inv = np.unique(np.asarray(groups), return_inverse=True)
+        units = np.zeros((inv.max() + 1, 3))
+        np.add.at(units, inv, per_read)
+    n_u = units.shape[0]
+    ms = np.empty(B)
+    w = np.array([1.0, 2.0, 3.0])
+    for i in range(B):
+        t = units[rng.integers(0, n_u, n_u)].sum(axis=0)
+        ms[i] = (t @ w) / t.sum() if t.sum() > 0 else np.nan
+    t0 = per_read.sum(axis=0)
+    return dict(m=float((t0 @ w) / t0.sum()), lo=float(np.nanpercentile(ms, 2.5)),
+                hi=float(np.nanpercentile(ms, 97.5)), B=B, resampled="groups" if groups is not None else "reads")
+
+
+def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het", "cluhet")):
+    """k-fold held-out log-likelihood. Folds are blocks of reads (or whole groups).
+    Returns total held-out LL per model and, for each model, the paired per-read difference to the
+    best model with its standard error (a large |diff|/se favours the best model out of sample)."""
+    rng = np.random.default_rng(seed)
+    N = counts.shape[0]
+    if groups is None:
+        fold = rng.permutation(N) % k
+    else:
+        u, inv = np.unique(np.asarray(groups), return_inverse=True)
+        fold = (rng.permutation(len(u)) % k)[inv]
+    held = {m: np.zeros(N) for m in models}
+    for f in range(k):
+        tr, te = counts[fold != f], counts[fold == f]
+        for m in models:
+            held[m][fold == f] = read_loglik(FITTERS[m](tr), te)
+    tot = {m: float(held[m].sum()) for m in models}
+    best = max(tot, key=tot.get)
+    out = {}
+    for m in models:
+        d = held[m] - held[best]
+        out[m] = dict(heldout_ll=tot[m], diff_to_best=float(d.sum()),
+                      se=float(d.std(ddof=1) * math.sqrt(N)) if m != best else 0.0)
+    return dict(best=best, models=out)
+
+
+def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0):
+    """Parametric bootstrap for 'alt beats null by this much': simulate from the fitted NULL model,
+    refit both, and compare the observed BIC(null) - BIC(alt) (positive favours alt) with the
+    simulated distribution. p = fraction of simulated values >= observed."""
+    rng = np.random.default_rng(seed)
+    N, T = counts.shape
+
+    def dbic(x):
+        fn, fa = FITTERS[null](x), FITTERS[alt](x)
+        return (fn["k"] - fa["k"]) * math.log(N) - 2 * (fn["ll"] - fa["ll"])
+
+    obs = dbic(counts)
+    fit_null = FITTERS[null](counts)
+    sim = np.array([dbic(simulate_from(fit_null, N, T, rng)) for _ in range(B)])
+    return dict(observed=float(obs), null_mean=float(sim.mean()), null_q95=float(np.quantile(sim, 0.95)),
+                p=float((sim >= obs).mean()), B=B)
+
+
 def compare(counts):
     N = counts.shape[0]
-    fits = [fit_ind(counts), fit_clu(counts), fit_het(counts)]
+    fits = [fit_ind(counts), fit_clu(counts), fit_het(counts), fit_cluhet(counts)]
     for f in fits:
         f["aic"] = 2 * f["k"] - 2 * f["ll"]
         f["bic"] = f["k"] * math.log(N) - 2 * f["ll"]
@@ -102,6 +249,13 @@ def sim_clu(rng, N, T=15, tau=0.137, pi=(0.80, 0.18, 0.02)):
 def sim_het(rng, N, T=15, a=2.0, b=32.0):
     e = rng.beta(a, b, size=N)
     return rng.binomial(3, e[:, None], size=(N, T))
+
+
+def sim_cluhet(rng, N, T=15, a=3.0, b=15.0, pi=(0.80, 0.18, 0.02)):
+    tau = rng.beta(a, b, size=N)[:, None]
+    wrong = rng.random((N, T)) < tau
+    j = rng.choice([1, 2, 3], size=(N, T), p=pi)
+    return np.where(wrong, j, 0)
 
 
 def load_counts_tsv(path):

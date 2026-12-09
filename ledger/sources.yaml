@@ -1,4 +1,4 @@
-# Verification state as of 2026-12-08 (end of round 2, during round 3 preparation).
+# Verification state as of 2026-12-10 (round 4 reply ingested, round 5 prepared).
 # "claude" column = what Claude itself opened. WebFetch answers are tool summaries, not verbatim readings.
 sources:
   - id: S-01
@@ -7,7 +7,7 @@ sources:
     kind: peer-reviewed
     checked_by: {claude: full_text, gpt: "full text + figure 4C (claimed)"}
     status: verified_by_both
-    notes: "Claude read text and legends, not figures 4C/4D or SI. Numbers used: 92.6% (full-length hammerhead seq0-HH synthesis, avg per-nt), 94.1% (-) strand from 64-triplet pool, 10.9% perfect (-), 43.4% perfect (+), yields 0.24% and 0.17% at 72 d. (+) per-nt fidelity not in text."
+    notes: "Claude read text and legends, not figures 4C/4D or SI. Numbers used: 92.6% (full-length hammerhead seq0-HH synthesis, avg per-nt), 94.1% (-) strand from 64-triplet pool, 10.9% perfect (-), 43.4% perfect (+), yields 0.24% and 0.17% at 72 d. (+) per-nt fidelity not in text. Round 4: re-read (summariser, characters 0-100000 of 101576): the 45-nt (+) sequence and the (+) triplet list are NOT in the text; the text names base pairs G10-C36, U16-A34, G18-C30, C8-G39, G7-C40, G6-C41 and non-canonical C11-U35 (numbering convention unstated) and hexamer sites 'G25-C30, or A22-U27'. The tail (about 1.6k characters) was not read."
   - id: S-02
     ref: "QT45 raw data, Dryad dataset 'Data and code from: A small polymerase ribozyme that can synthesize itself and its complementary strand'"
     identifier: "doi:10.5061/dryad.6hdr7sr9n"
@@ -40,16 +40,16 @@ sources:
     ref: "Mizuuchi, Furubayashi, Ichihashi 2022, Nat Commun 13:1460"
     identifier: ""
     kind: peer-reviewed
-    checked_by: {claude: full_text, gpt: "claimed"}
+    checked_by: {claude: full_text_partial, gpt: "methods read (claimed, round 4)"}
     status: verified_by_both
-    notes: "240 rounds, 1200 h, five RNA lineages (three hosts, two parasites); droplets with cell-free translation system. Method details (5 h, 37 C, 5-fold dilution) NOT verified by Claude."
+    notes: "240 rounds, 1200 h, five RNA lineages (three hosts, two parasites); droplets with cell-free translation system. Round 4: Claude read the Methods via PMC8933500 (summariser, characters 0-100000 of 107407): water-in-oil droplets, 5 h at 37 C per round, 5-fold dilution into fresh droplets, vigorous stirring driving fusion and fission, RNA lineages sequenced at 18 time points; droplet lineages not tracked. See C-31."
   - id: S-07
     ref: "Mizuuchi and Ichihashi 2018, Nat Ecol Evol (Vol 2 issue 10, 1654-1660 per GPT)"
     identifier: "doi:10.1038/s41559-018-0650-z"
     kind: peer-reviewed
     checked_by: {claude: abstract, gpt: "claimed"}
     status: verified_by_one
-    notes: "DOI/title match; issue and pages unreconciled by Claude (earlier note '2(8)'). Methods details (Rep-RNA/NDK-RNA, 4 h, ~2 um, 50 rounds) not verified."
+    notes: "DOI/title match; issue and pages unreconciled by Claude (earlier note '2(8)'). Methods details (Rep-RNA/NDK-RNA, 4 h, ~2 um, 50 rounds) not verified. Round 4: Claude read the journal abstract page (natureasia: Nat Ecol Evol 2:8 online 27 Aug 2018, a volume/issue that differs from GPT's 2(10); unreconciled) and the authors' blog summary; neither gives the methods. GPT's methods claim rests on the authors' manuscript (webpark2056.sakura.ne.jp), which Claude has not opened. See C-32."
   - id: S-08
     ref: "Koonin 2026, preprint on protocell-first origin of life"
     identifier: "arXiv:2608.22348"
@@ -84,11 +84,46 @@ sources:
     kind: peer-reviewed
     checked_by: {claude: not_checked, gpt: "labelled 'verified' without per-source level in round 1"}
     status: unverified
-    notes: "Not wrong, only unchecked. GPT to give a source-check level per item (asked in round 2)."
+    notes: "Not wrong, only unchecked. GPT to give a source-check level per item (asked in round 2). Round 4: Hanczyc 2003 and Mansy 2008 now S-14 and S-15; the other items are still not checked."
   - id: S-13
-    ref: "Kurihara et al. 2011 (Nat Chem), 2015 (Nat Commun); Restrepo Sierra 2026; Matsumura 2016; Bansho 2016"
-    identifier: "doi:10.1038/nchem.1127; doi:10.1038/ncomms9352"
+    ref: "Kurihara et al. 2015 (Nat Commun); Restrepo Sierra 2026; Matsumura 2016; Bansho 2016 (Kurihara 2011 is now S-16)"
+    identifier: "doi:10.1038/ncomms9352"
     kind: peer-reviewed
     checked_by: {claude: not_checked, gpt: "claimed"}
     status: unverified
     notes: "Cited for vesicle growth/division and droplet methods. Not opened by Claude."
+  - id: S-14
+    ref: "Hanczyc, Fujikawa, Szostak 2003, Science 302:618-622 (Experimental models of primitive cellular compartments: encapsulation, growth, and division)"
+    identifier: "PMC4484575"
+    kind: peer-reviewed
+    checked_by: {claude: publisher_page, gpt: "claimed (round 4)"}
+    status: verified_by_both
+    notes: "Claude read the PMC page through a summariser (not verbatim): growth of fatty-acid vesicles and their division without a genetic replicator. Details beyond that were not re-verified. GPT's citation card attached to this claim was titled 'Coupled Growth and Division of Model Protocell Membranes' (S-18), a different title."
+  - id: S-15
+    ref: "Mansy et al. 2008, Nature 454:122-125 (Template-directed synthesis of a genetic polymer in a model protocell)"
+    identifier: "PMC2743009"
+    kind: peer-reviewed
+    checked_by: {claude: publisher_page, gpt: "claimed (round 4)"}
+    status: verified_by_both
+    notes: "Claude read the PMC page through a summariser: nonenzymatic template copying inside fatty-acid vesicles. GPT's citation card attached to this claim was titled 'Copying of Mixed-Sequence RNA Templates inside Model Protocells' (S-17), a different paper."
+  - id: S-16
+    ref: "Kurihara et al. 2011, Nat Chem (Self-reproduction of supramolecular giant vesicles combined with the amplification of encapsulated DNA)"
+    identifier: "doi:10.1038/nchem.1127"
+    kind: peer-reviewed
+    checked_by: {claude: abstract, gpt: "claimed (round 4)"}
+    status: verified_by_both
+    notes: "Claude read the nature.com PDF through a summariser (abstract level): vesicle self-reproduction coupled to DNA amplification. Not a ribozyme system."
+  - id: S-17
+    ref: "Copying of Mixed-Sequence RNA Templates inside Model Protocells, J Am Chem Soc 140(15):5171-5178"
+    identifier: "NSF-PAR 10058945"
+    kind: peer-reviewed
+    checked_by: {claude: listing_only, gpt: "citation card attached to the Mansy 2008 statement"}
+    status: unverified
+    notes: "The NSF-PAR page gives title and journal only (no authors, year or DOI on the page read). A different paper from Mansy 2008. Not opened in full."
+  - id: S-18
+    ref: "Coupled Growth and Division of Model Protocell Membranes (title only)"
+    identifier: ""
+    kind: peer-reviewed
+    checked_by: {claude: not_checked, gpt: "citation card attached to the Hanczyc 2003 statement"}
+    status: unverified
+    notes: "Seen only as a card title in GPT's reply; not opened. Appears to be a different paper from Hanczyc 2003."

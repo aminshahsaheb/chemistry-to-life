@@ -10,7 +10,9 @@ Run from the repository root: `python -m analysis.<module>`.
 | `triplet_cluster_fit.py` | triplet-clustering hypothesis (m), mixture example | hypothesis |
 | `price_check.py` | multilevel Price identity on synthetic data (weights n_k/n) | accounting identity |
 | `multilevel_sim.py` | cooperator–parasite–compartment toy with composition memory s | toy model |
-| `qt45_error_models.py` | compares independent / triplet-cluster / heterogeneity error models on read-level counts | tool, validated on synthetic data only |
+| `qt45_error_models.py` | compares independent / triplet-cluster / heterogeneity / clustered+heterogeneous error models on read-level counts; bootstrap interval for m (group-aware), cross-validated likelihood, parametric bootstrap | tool, validated on synthetic data only |
+| `qt45_sequence_check.py` | tests a candidate QT45 sequence against the base pairs named in the paper text (independent of the figure the candidate came from), with a shuffle null | check, computed |
+| `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
 
 `legacy/check_round2_original.py` is the superseded round-2 script (flawed Price toy, see `ledger/corrections.yaml` X-11), kept only to reproduce the numbers in the Persian supplement.

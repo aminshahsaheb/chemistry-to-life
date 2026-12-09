@@ -3,7 +3,7 @@
 [![tests](https://github.com/aminshahsaheb/chemistry-to-life/actions/workflows/tests.yml/badge.svg)](https://github.com/aminshahsaheb/chemistry-to-life/actions/workflows/tests.yml)
 ![code: MIT](https://img.shields.io/badge/code-MIT-blue)
 ![text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)
-![status: round 4 prepared](https://img.shields.io/badge/status-round%204%20prepared-informational)
+![status: round 5 prepared](https://img.shields.io/badge/status-round%205%20prepared-informational)
 
 **An evidence ledger and a set of tested calculations for one question: how can a chemical system turn properties of its parts into properties of a whole, without losing integrity to competition, parasites and mixing?**
 The question starts at the origin of life (replicators, compartments, protocells) and is meant to continue through cooperation, major evolutionary transitions, intelligence, civilisation and other planets.
@@ -26,15 +26,16 @@ Languages: **English** · [فارسی](i18n/README.fa.md) · [العربية](i1
 | read the exchange itself (Persian) | [`rounds/`](rounds) |
 | reproduce a number | [`analysis/`](analysis), then `pytest` |
 
-## Where it stands (2026-12-09)
+## Where it stands (2026-12-10)
 
-Three rounds are closed; the round 4 message is prepared; round 5 is the last of this cycle.
+Four rounds are closed; the round 5 message and a draft decision note are prepared; round 5 is the last of this cycle.
 
 - The QT45 figures 92.6 / 94.1 / 10.9 / 43.4 % come from four different measurements.
 - Exact Eigen threshold at 94.1 % per-nt fidelity and 45 nt: σ_min = 15.43. The measured perfect fractions give 1/Q = 9.17 for the (−) step and 2.30 for the (+) step; the error threshold of a complete cycle **cannot be determined with current data**.
 - At 8 nM, a 200 nm vesicle is empty with probability 98 %; mean template copies reach 2 only at about 0.93 µm.
 - Compositional memory is measurable in droplet systems (Ledoux et al. 2026). In a toy model it shifts the bottleneck size at which cooperators persist; nothing here is a prediction for real RNA.
-- Open: the (+)-strand triplet list (a single reading of a figure), the triplet-clustering hypothesis (needs real read-level data), and which observable separates protocell-first from RNA-first views.
+- Mizuuchi 2022 (droplet evolution) was checked in its Methods: RNA lineages were tracked, droplet lineages were not, so it is not strict compartment-level multilevel selection.
+- Open: the (+)-strand triplet list and 45-nt sequence (a single reading of a figure; it does not match the base pairs named in the paper text, see C-35), the triplet-clustering hypothesis (needs real read-level data; nobody has run it), and which observable separates protocell-first from RNA-first views.
 
 ## Quick start
 

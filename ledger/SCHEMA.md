@@ -18,4 +18,6 @@ Both AIs read them; humans can edit them. Keys are stable; do not rename an id a
 
 **corrections.yaml** `id` X-NN, `by` (claude | gpt), `was`, `now`, `round`, `where_fixed`.
 
+A superseded claim carries `superseded_by: [C-NN, ...]`.
+
 Rule: nothing is deleted. A wrong claim is marked `withdrawn` or `superseded` with a pointer, and a correction entry is added.

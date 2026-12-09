@@ -83,3 +83,21 @@ corrections:
     now: "Springer journal id 11084 is listed as Discover Life with ISSNs 2948-2968 / 2948-2976 in a registry listing; doubt about the journal withdrawn. Article page still not opened by Claude."
     round: 4
     where_fixed: "sources.yaml S-11"
+  - id: X-15
+    by: claude
+    was: "QT45 analysis plan: hypothesis supported if the clustered model wins by DeltaBIC > 10 and the measured m lies in 1.1-1.5"
+    now: "The m window was circular (m = 1.29 was fitted to the same summary numbers) and BIC alone does not identify a mechanism. Rule replaced (C-36): DeltaBIC, bootstrap interval for m, held-out likelihood, parametric bootstrap, combined clustered + heterogeneous model."
+    round: 5
+    where_fixed: "analysis/qt45_fastq_plan.md, analysis/qt45_error_models.py"
+  - id: X-16
+    by: claude
+    was: "QT45 analysis plan: keep full-length reads only; exclude indel reads from the mismatch matrix"
+    now: "Full-length, truncated and indel reads are analysed as separate datasets with their fractions reported; PCR duplicates are not independent molecules (resample UMI families or library replicates); a PCR and sequencing error floor is modelled with a control."
+    round: 5
+    where_fixed: "analysis/qt45_fastq_plan.md"
+  - id: X-17
+    by: claude
+    was: "PROJECT_STATE.md section 2.1 cited C-28 for the cycle-threshold wording"
+    now: "The cycle-threshold wording is claim C-06 (C-28 is the vesicle-sizing claim)."
+    round: 5
+    where_fixed: "PROJECT_STATE.md, PROJECT_STATE.fa.md"

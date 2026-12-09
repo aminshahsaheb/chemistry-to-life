@@ -6,17 +6,17 @@ disagreements:
     status: partly
     resolution_needs: "Optional: human opens the DOI to see the article page. Low priority."
   - id: D-02
-    topic: "(+)-strand triplet count and list (13 triplets + hexamer pppAUUGAU)"
-    claude: "Not in the text I read; cannot check an image."
-    gpt: "List read from the image of Fig. 4C (not text or legend); 13x3+6 = 45 nt consistent."
-    status: partly
-    resolution_needs: "Single-analyst image reading. Check: does hexamer + the 13 triplets tile the published QT45 (+) sequence? Human checks Fig. 4C."
+    topic: "(+)-strand triplet count, list (13 triplets + hexamer pppAUUGAU) and the 45-nt (+) sequence"
+    claude: "Not in the text. GPT's sequence was built from the block order, so the tiling check is circular; against the 14 nucleotide identities implied by base pairs named in the text it matches 1 of 14 (C-35). One consistency (A22-U27 on the reverse complement), one inconsistency (G25-C30 on neither strand)."
+    gpt: "List and sequence read from images of Fig. 4C/4D, confidence high on block order; says the comparison with QT45plusref.fasta is still to be done and must precede closing C-26."
+    status: open
+    resolution_needs: "Compare with QT45plusref.fasta (Dryad/Zenodo) or read Fig. 4C yourself. GPT to say what exactly is printed in the figure and how the numbering in the text maps onto it."
   - id: D-03
     topic: "Triplet-clustering hypothesis (m ~ 1.29)"
-    claude: "A fitted hypothesis that explains 10.9% perfect vs 6.5% under independence; falsifiable."
-    gpt: "Agrees it is only a fitted parameter; refuses to call it supported."
+    claude: "A fitted hypothesis; the pass window m in 1.1-1.5 was circular (X-15); new rule in C-36 with a combined clustered + heterogeneous model."
+    gpt: "Agrees it is a fitted parameter; keeps DeltaBIC > 10 in gate 2 but requires an interval for m, replicates and filter stability."
     status: partly
-    resolution_needs: "Run analysis/qt45_error_models.py on read-level data (Dryad fidelity_dryad.zip or Zenodo processed tables)."
+    resolution_needs: "Run analysis/qt45_error_models.py on read-level data (barcode mapping first). Nobody has done this."
   - id: D-04
     topic: "Whether Q(-) x Q(+) is a usable cycle bound"
     claude: "Two-step bound under independence and single peak only."
@@ -25,10 +25,10 @@ disagreements:
     resolution_needs: ""
   - id: D-05
     topic: "Did earlier droplet experiments fully reset compartments?"
-    claude: "Impression only, unverified for Mizuuchi 2018/2022, Matsumura 2016, Bansho 2016."
-    gpt: "Rejects as a generalisation (Ledoux 2026 shows incomplete mixing keeps memory)."
-    status: open
-    resolution_needs: "Methods sections of Mizuuchi 2018/2022 read verbatim."
+    claude: "Mizuuchi 2022 verified (C-31): dilution into fresh droplets plus vigorous stirring; RNA lineages tracked, droplet lineages not. 2018 only via GPT's manuscript reading (C-32). Matsumura 2016, Bansho 2016 unchecked."
+    gpt: "Reclassified both Mizuuchi papers as transient compartmentalisation without per-droplet lineage; not strict compartment-level multilevel selection."
+    status: partly
+    resolution_needs: "Open the 2018 manuscript or paper Methods; check Matsumura 2016 and Bansho 2016."
   - id: D-06
     topic: "Order of work: model ranking (S2) vs quantitative screen (S3-lite)"
     claude: "S3-lite first, parallel with S1."
@@ -43,13 +43,25 @@ disagreements:
     resolution_needs: "Report P_h continuously, with random-mixing baseline and parent-daughter composition correlation."
   - id: D-08
     topic: "Which discriminator separates protocell-first (Koonin) from RNA-first"
-    claude: "dt = t_RNA - t_compartment is historical, not measurable; replicator-free vesicle growth/division is already reported, so G_C(-RNA) > 0 may not discriminate (sources recalled, unverified)."
-    gpt: "Proposes dt and G_C(-RNA); concludes no current S1 record decides; adds a new S1 column."
-    status: open
-    resolution_needs: "Round 4, question 3: a measurable quantity on which the two views predict differently, with sources checked at stated level."
+    claude: "dt and G_C(-RNA) > 0 do not discriminate (C-29, C-37). Lambda_preRNA = h_comp x beta_C is an acceptable hypothesis only, with three objections (C-33)."
+    gpt: "Agrees the first proposal was insufficient; proposes Lambda_preRNA and an S1 column, calls it a testable hypothesis, not a confirmed discriminator."
+    status: partly
+    resolution_needs: "Round 5, Q3: define the RNA-first null for Lambda, replace log W by relative fitness, report h_comp, beta_C, V_C separately."
   - id: D-09
     topic: "Next model extension"
-    claude: "Agrees with size- and composition-dependent growth and division, provided it is anchored to realistic loading (see C-28) and reports three outputs (composition heritability, Price components, compartment lineage purity)."
-    gpt: "Chooses size- and composition-dependent growth and division first, then parasite dependence on the replicase and nonlinear reactions."
+    claude: "Accepts GPT's four amendments and five outputs; adds V_C with r and per-species Poisson loading (C-38, C-39). D_C baseline computed (C-34): informative at N0 = 5 and 10, not at N0 = 2, weak at N0 = 50."
+    gpt: "Specified volume-coupled growth, binomial partition, replicase-dependent parasite, pre-genetic stage; D_C as the falsifier for N0 = 5 and 10."
     status: partly
-    resolution_needs: "Round 4, question 4: fix the minimal specification and the reporting metrics before coding."
+    resolution_needs: "Round 5, Q4: GPT confirms the falsifier is restricted to N0 = 5 and 10 (N0 = 50 as sensitivity)."
+  - id: D-10
+    topic: "Form of the Lambda_preRNA index"
+    claude: "h_comp x beta_C with log W is not the response of the mean in the toy; composition memory acts through V_C. Report factors separately; define the RNA-first null before testing."
+    gpt: "Defined Lambda_preRNA = h_comp x beta_C; concluded the S1 column is a gap map; has not seen the toy check."
+    status: open
+    resolution_needs: "Round 5, Q3."
+  - id: D-11
+    topic: "Wording of the stopping gates"
+    claude: "Agrees with the five gates and the archive table. Amendments: gate 2 uses DeltaBIC plus the interval for m plus held-out likelihood plus parametric bootstrap (C-36); gate 5 compares h_comp with the random-mixing baseline by the interval of the difference, not by comparing two intervals; D_C restricted to N0 = 5 and 10."
+    gpt: "Proposed the gates; says no round 6."
+    status: partly
+    resolution_needs: "Round 5, Q4 and Q5; decisions/001_cycle1_decision.md carries the draft."

@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from analysis import eigen_threshold as E, poisson_loading as P, triplet_cluster_fit as T, price_check as PC
 from analysis import multilevel_sim as M, qt45_error_models as Q
+from analysis import qt45_sequence_check as SC, dc_baseline as DC
 
 
 def test_eigen_exact_values():
@@ -87,3 +88,86 @@ def test_one_step_sign_rule_exact():
         lhs = x["between"] + x["within"]
         rhs = (beta * r - cost) * p * (1 - p) / (1 + (beta - cost) * p)
         assert lhs == pytest.approx(rhs, abs=1e-12)
+
+
+# ---- round 4 additions ----
+def test_cluhet_recovered_and_beats_simpler_models():
+    rng = np.random.default_rng(3)
+    res = Q.compare(Q.sim_cluhet(rng, 20000))
+    assert res["best_bic"] == "cluhet"
+    ch = [f for f in res["fits"] if f["model"] == "cluhet"][0]["params"]
+    assert ch["mean_tau"] == pytest.approx(3 / 18, abs=0.01)
+    assert ch["m"] == pytest.approx(0.8 + 0.36 + 0.06, abs=0.02)
+
+
+def test_bootstrap_interval_for_m_covers_truth_and_group_resampling_is_wider_for_duplicates():
+    rng = np.random.default_rng(5)
+    X = Q.sim_clu(rng, 6000, tau=0.137, pi=(0.8, 0.18, 0.02))
+    true_m = 0.8 + 0.36 + 0.06
+    r = Q.bootstrap_m(X, B=400)
+    assert r["lo"] < true_m < r["hi"]
+    # PCR duplicates: 300 molecules, each read 20 times. Resampling reads pretends there are 6000
+    # independent molecules; resampling families (groups) gives the honest, wider interval.
+    D = np.repeat(X[:300], 20, axis=0)
+    groups = np.repeat(np.arange(300), 20)
+    naive = Q.bootstrap_m(D, B=400)
+    honest = Q.bootstrap_m(D, B=400, groups=groups)
+    assert (honest["hi"] - honest["lo"]) > 2 * (naive["hi"] - naive["lo"])
+
+
+def test_cross_validation_agrees_with_generator():
+    rng = np.random.default_rng(8)
+    assert Q.cross_validate(Q.sim_clu(rng, 8000))["best"] == "clu"
+    assert Q.cross_validate(Q.sim_het(rng, 8000))["best"] == "het"
+
+
+def test_parametric_bootstrap_separates_true_and_false_extra_structure():
+    rng = np.random.default_rng(4)
+    null_data = Q.sim_clu(rng, 4000)
+    assert Q.parametric_delta_bic(null_data, null="clu", alt="cluhet", B=20, seed=1)["p"] > 0.05
+    alt_data = Q.sim_cluhet(rng, 4000)
+    assert Q.parametric_delta_bic(alt_data, null="clu", alt="cluhet", B=20, seed=1)["p"] < 0.05
+
+
+def test_gpt_round4_sequence_is_unsupported_by_the_papers_named_base_pairs():
+    seq = SC.GPT_ROUND4_PLUS
+    assert len(seq) == 45 and SC.tiles(seq, SC.GPT_ROUND4_BLOCKS)       # tiling is true but circular
+    assert SC.identity_matches(seq) <= 3                                 # chance level is about 3.5 of 14
+    rep = SC.report(seq, n_null=300, seed=2)
+    assert rep["best_alignment"][0] <= rep["null_q95"] + 1               # no alignment beats chance
+
+
+def test_sequence_check_accepts_a_sequence_built_to_satisfy_the_text():
+    seq = ["A"] * 45
+    for p, b in SC.PAPER_CONSTRAINTS.items():
+        seq[p - 1] = b
+    assert SC.identity_matches("".join(seq)) == len(SC.PAPER_CONSTRAINTS) == 14
+    assert SC.best_alignment("".join(seq))[0] == 14
+
+
+def test_reproduction_step_adds_no_systematic_mean_change_for_any_s():
+    """Daughters are drawn from yield-weighted parents, so E[p_daughter] = p_after for every s:
+    composition memory changes the variance among compartments, not the mean response (this is why
+    h_comp x beta_C is not the response of the mean in the toy)."""
+    for s in (0.0, 1.0):
+        d = []
+        for sd in range(1, 7):
+            d += [x["drift"] for x in M.simulate(N0=5, s=s, seed=sd, cycles=60) if 0 < x["p"] < 1]
+        d = np.array(d)
+        assert abs(d.mean()) < 4 * d.std(ddof=1) / np.sqrt(len(d))
+
+
+def test_dc_baseline_pattern():
+    import warnings
+    warnings.filterwarnings("ignore")
+    d2 = DC.dc_table(N0s=(2,), seeds=range(1, 5), B=200)[0]
+    d10 = DC.dc_table(N0s=(10,), seeds=range(1, 5), B=200)[0]
+    assert abs(d2["D_C"]) < 0.01          # cooperators fix at every s: the criterion cannot reject the toy here
+    assert d10["lo"] > 0.9                # strong, positive D_C
+
+
+def test_hexamer_site_ends_are_consistent_for_one_site_only():
+    r = SC.site_report(SC.GPT_ROUND4_PLUS)
+    assert r["(-)"]["22-27"] is True                 # AUCAAU = reverse complement of pppAUUGAU
+    assert not any(v for k, v in r["(+)"].items())
+    assert r["(-)"]["25-30"] is False                # G25-C30 is satisfied by neither strand
