@@ -15,7 +15,7 @@
 3. [`PROTOCOL.md`](../PROTOCOL.md): etiquetas y cómo actualizar.
 4. [`rounds/`](../rounds): mensajes y respuestas originales (en persa).
 
-## Estado (2026-12-08)
-La ronda 3 de un máximo de 5 está preparada. Abiertos: una referencia (R10), la lista de tripletes de la cadena (+), la hipótesis de agrupación de errores por triplete (requiere datos a nivel de lectura) y la magnitud observable que distinga «protocélula primero» de «ARN primero».
+## Estado (2026-12-09)
+La ronda 3 está cerrada y la ronda 4 está preparada (máximo 5). Abiertos: la lista de tripletes de la cadena (+), la hipótesis de agrupación de errores por triplete (requiere datos a nivel de lectura) y la magnitud observable que distinga «protocélula primero» de «ARN primero». Detalles: [`PROJECT_STATE.md`](../PROJECT_STATE.md).
 
 Licencia sugerida: código MIT, texto CC BY 4.0.

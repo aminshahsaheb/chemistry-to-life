@@ -1,10 +1,10 @@
 # Plan: test the triplet-clustering hypothesis on public QT45 data
 
-**Status:** not executed. Needs network access (≈ 20 GB) and a machine with a standard bioinformatics toolchain. Written 2026-12-08.
+**Status:** not executed. Needs network access (≈ 20 GB) and a machine with a standard bioinformatics toolchain. Written 2026-12-08, revised 2026-12-09.
 
 ## Data (as read from the Dryad page, via a summariser; confirm in the README itself)
 - Dryad `10.5061/dryad.6hdr7sr9n`, `fidelity_dryad.zip` (20.02 GB) → folder `self_pre_processing_dryad`: raw reads `hello_S1_L001_R1_001.fastq.gz` (one multiplexed file for the (−) and (+) strand fidelity reactions), `barcodes`, `demultiplex_fastas.sh`, `self_read_processing.txt`.
-- Zenodo `10.5281/zenodo.13891380`: processed demultiplexed reads, reference files `QT45minusref.fasta` and `QT45plusref.fasta`, analysis notebooks (Python 3.9). **Check this first:** if it already contains per-read alignments or mismatch tables, skip the 20 GB download.
+- Zenodo `10.5281/zenodo.13891380` (never opened by either analyst; layout taken from the Dryad README): `fidelity_zenodo.zip` > `self_analysis_zenodo.zip` > `processed_self` ("processed reads for self synthesis"), `self_fid_slim.ipynb`, `QT45minusref.fasta`, `QT45plusref.fasta` ("template for alignment"). The README does not say whether `processed_self` holds per-read alignments or only demultiplexed reads, and does not map barcodes to strands. **Check this first:** if `processed_self` already contains per-read alignments or mismatch tables, skip the 20 GB download.
 
 ## Steps
 1. Read both READMEs. Record in `ledger/sources.yaml` what was actually opened.

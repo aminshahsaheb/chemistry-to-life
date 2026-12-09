@@ -77,3 +77,9 @@ corrections:
     now: "Label: two-step bound under independence and single peak; not a measured cycle"
     round: 3
     where_fixed: "round-3 message"
+  - id: X-14
+    by: claude
+    was: "Doubted R10 because the DOI prefix s11084 seemed to belong to another journal (memory only)"
+    now: "Springer journal id 11084 is listed as Discover Life with ISSNs 2948-2968 / 2948-2976 in a registry listing; doubt about the journal withdrawn. Article page still not opened by Claude."
+    round: 4
+    where_fixed: "sources.yaml S-11"

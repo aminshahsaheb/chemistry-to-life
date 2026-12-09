@@ -1,16 +1,16 @@
 disagreements:
   - id: D-01
     topic: "R10 (Ansari) journal / existence"
-    claude: "Could not find it; DOI-prefix doubt is memory only."
-    gpt: "Read publisher page: Discover Life 56, Art. 35, 2 Aug 2026."
-    status: open
-    resolution_needs: "Human opens the DOI; GPT quotes first abstract sentence, Received/Accepted dates, ISSN verbatim."
+    claude: "Journal identity confirmed from a registry listing (Discover Life, Springer id 11084, same ISSNs as GPT). Article page and dates not seen; earlier prefix doubt withdrawn."
+    gpt: "Quoted first abstract sentence, Received/Accepted/Published dates, ISSNs (round 3 reply)."
+    status: partly
+    resolution_needs: "Optional: human opens the DOI to see the article page. Low priority."
   - id: D-02
     topic: "(+)-strand triplet count and list (13 triplets + hexamer pppAUUGAU)"
-    claude: "Text read by Claude lists 15 defined triplets only for (-); (+) list not in text. Figure 4C not seen."
-    gpt: "13 triplets: GCC, CCC, GAG, AUC, GGA, AAC, GAC, UCG, CAG, GCG, GCA, AGG, GGC (from text and figure 4C)."
-    status: open
-    resolution_needs: "GPT states whether the list came from text, legend or image only; human checks Fig. 4C."
+    claude: "Not in the text I read; cannot check an image."
+    gpt: "List read from the image of Fig. 4C (not text or legend); 13x3+6 = 45 nt consistent."
+    status: partly
+    resolution_needs: "Single-analyst image reading. Check: does hexamer + the 13 triplets tile the published QT45 (+) sequence? Human checks Fig. 4C."
   - id: D-03
     topic: "Triplet-clustering hypothesis (m ~ 1.29)"
     claude: "A fitted hypothesis that explains 10.9% perfect vs 6.5% under independence; falsifiable."
@@ -19,10 +19,10 @@ disagreements:
     resolution_needs: "Run analysis/qt45_error_models.py on read-level data (Dryad fidelity_dryad.zip or Zenodo processed tables)."
   - id: D-04
     topic: "Whether Q(-) x Q(+) is a usable cycle bound"
-    claude: "Labelled a model (independence, single peak); wording 'complete cycle' was misleading; now 'two-step bound under independence'."
-    gpt: "Rejects it as a probability of a complete biological cycle."
-    status: partly
-    resolution_needs: "GPT names the quantity it considers valid for an error-threshold statement (round 3, question 3)."
+    claude: "Two-step bound under independence and single peak only."
+    gpt: "Same wording; the true threshold of a complete cycle cannot be determined with current data (round 3 reply, Q3)."
+    status: resolved
+    resolution_needs: ""
   - id: D-05
     topic: "Did earlier droplet experiments fully reset compartments?"
     claude: "Impression only, unverified for Mizuuchi 2018/2022, Matsumura 2016, Bansho 2016."
@@ -43,7 +43,13 @@ disagreements:
     resolution_needs: "Report P_h continuously, with random-mixing baseline and parent-daughter composition correlation."
   - id: D-08
     topic: "Which discriminator separates protocell-first (Koonin) from RNA-first"
-    claude: "No candidate yet."
-    gpt: "Wants metabolism studied in parallel; no discriminator named."
+    claude: "dt = t_RNA - t_compartment is historical, not measurable; replicator-free vesicle growth/division is already reported, so G_C(-RNA) > 0 may not discriminate (sources recalled, unverified)."
+    gpt: "Proposes dt and G_C(-RNA); concludes no current S1 record decides; adds a new S1 column."
     status: open
-    resolution_needs: "Round 3, question 5."
+    resolution_needs: "Round 4, question 3: a measurable quantity on which the two views predict differently, with sources checked at stated level."
+  - id: D-09
+    topic: "Next model extension"
+    claude: "Agrees with size- and composition-dependent growth and division, provided it is anchored to realistic loading (see C-28) and reports three outputs (composition heritability, Price components, compartment lineage purity)."
+    gpt: "Chooses size- and composition-dependent growth and division first, then parasite dependence on the replicase and nonlinear reactions."
+    status: partly
+    resolution_needs: "Round 4, question 4: fix the minimal specification and the reporting metrics before coding."

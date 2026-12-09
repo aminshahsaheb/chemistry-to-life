@@ -12,16 +12,16 @@ sources:
     ref: "QT45 raw data, Dryad dataset 'Data and code from: A small polymerase ribozyme that can synthesize itself and its complementary strand'"
     identifier: "doi:10.5061/dryad.6hdr7sr9n"
     kind: dataset
-    checked_by: {claude: publisher_page, gpt: "claimed"}
-    status: verified_by_one
-    notes: "Page read twice via summariser (version 9 Feb 2026, 139.94 GB, CC0). Files: dryad_full_HH_fidelity.zip 2.48 GB; fidelity_dryad.zip 20.02 GB; fitness_landscape_dryad.zip 90.32 GB; optimized_fitness_landscape_dryad_v3_2.tar.gz 27.12 GB; README.md. README (via summariser): raw (-) and (+) strand reads in fidelity_dryad.zip > self_pre_processing_dryad as ONE multiplexed file hello_S1_L001_R1_001.fastq.gz with barcodes and demultiplex_fastas.sh; strand-to-barcode mapping not seen. Archives not opened."
+    checked_by: {claude: publisher_page, gpt: "publisher page and README (claimed); archives not opened"}
+    status: verified_by_both
+    notes: "Page read three times via summariser (version 9 Feb 2026, 139.94 GB, CC0). Files: dryad_full_HH_fidelity.zip 2.48 GB; fidelity_dryad.zip 20.02 GB; fitness_landscape_dryad.zip 90.32 GB; optimized_fitness_landscape_dryad_v3_2.tar.gz 27.12 GB; README.md. README (via summariser): raw (-) and (+) strand reads in fidelity_dryad.zip > self_pre_processing_dryad as ONE multiplexed file hello_S1_L001_R1_001.fastq.gz with barcodes/ and demultiplex_fastas.sh; alignment with BBTools/Samtools plus pileup described. README layout of the Zenodo deposit: fidelity_zenodo.zip > self_analysis_zenodo (processed_self = processed reads for self synthesis; self_fid_slim.ipynb; QT45minusref.fasta; QT45plusref.fasta). NOT stated: strand-to-barcode mapping; whether processed_self holds per-read alignments. Neither analyst opened any archive."
   - id: S-03
     ref: "QT45 processed data and analysis code, Zenodo"
     identifier: "doi:10.5281/zenodo.13891380"
     kind: dataset
-    checked_by: {claude: not_checked, gpt: "claimed"}
+    checked_by: {claude: not_found, gpt: "known only through the Dryad README layout (claimed)"}
     status: unverified
-    notes: "Only the paper's data-availability statement was seen. Dryad README says QT45minusref.fasta / QT45plusref.fasta and processed demultiplexed reads are on Zenodo."
+    notes: "Claude: the Zenodo record never surfaced in three searches; fetch of the DOI is refused by the allowlist. Content known only via the Dryad README (see S-02)."
   - id: S-04
     ref: "Ledoux, Kuwabara, Ichihashi, Mizuuchi, Lacoste 2026, PNAS 123(16):e2537522123 (compositional memory)"
     identifier: "doi:10.1073/pnas.2537522123; PMC13099554; PubMed 41984839"
@@ -75,9 +75,9 @@ sources:
     ref: "Ansari 2026, 'Progress and persistent questions in understanding the origin of life on Earth', Discover Life 56, Art. 35 (R10)"
     identifier: "doi:10.1007/s11084-026-09753-5"
     kind: review
-    checked_by: {claude: not_found, gpt: "publisher page and sections (claimed)"}
-    status: disputed
-    notes: "Claude: four searches (author+journal, DOI string, title) returned nothing; link.springer.com is not on the fetch allowlist. Claude's memory says prefix s11084 belongs to another Springer journal; memory only. HUMAN ACTION: open https://doi.org/10.1007/s11084-026-09753-5 and report the journal name and title."
+    checked_by: {claude: listing_only, gpt: "publisher page, NLM listing (claimed)"}
+    status: verified_by_one
+    notes: "Claude (round 3 prep): a journal-registry listing (oapublishing.mpdl.mpg.de, Springer journal id 11084) gives the title Discover Life, ISSN print 2948-2968, electronic 2948-2976, CC BY; this matches GPT's ISSNs and explains the DOI prefix s11084, so Claude's earlier prefix doubt is withdrawn (X-14). The ARTICLE page was not seen by Claude (four searches found no hit; link.springer.com is not on the fetch allowlist). GPT reports: Received 8 Mar 2026, Accepted 11 Jul 2026, Published 2 Aug 2026, first abstract sentence quoted. Optional human check: open the DOI."
   - id: S-12
     ref: "Classic background set: Moody 2024; Poudyal 2018, 2019; Drobot 2018; Kreysing 2015; Mast 2010, 2013; Baaske 2007; Boerlijst and Hogeweg 1991; Eigen and Schuster 1977; Hanczyc 2003; Mansy 2008"
     identifier: ""
