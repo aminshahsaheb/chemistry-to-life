@@ -16,6 +16,6 @@
 4. [`rounds/`](../rounds): mensajes y respuestas originales (en persa).
 
 ## Estado (2026-12-10)
-La ronda 4 está cerrada y la ronda 5 está preparada (máximo 5). Abiertos: la lista de tripletes de la cadena (+), la hipótesis de agrupación de errores por triplete (requiere datos a nivel de lectura) y la magnitud observable que distinga «protocélula primero» de «ARN primero». Detalles: [`PROJECT_STATE.md`](../PROJECT_STATE.md).
+El ciclo 1 (cinco rondas) está cerrado. Decisión de ambos analistas: continuación limitada, sin iniciar S2 ni S4 ([`decisions/001_cycle1_decision.md`](../decisions/001_cycle1_decision.md)). Abiertos: la lista de tripletes de la cadena (+), la hipótesis de agrupación de errores por triplete (requiere datos a nivel de lectura) y la magnitud observable que distinga «protocélula primero» de «ARN primero». Detalles: [`PROJECT_STATE.md`](../PROJECT_STATE.md).
 
 Licencia sugerida: código MIT, texto CC BY 4.0.

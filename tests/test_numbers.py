@@ -171,3 +171,16 @@ def test_hexamer_site_ends_are_consistent_for_one_site_only():
     assert r["(-)"]["22-27"] is True                 # AUCAAU = reverse complement of pppAUUGAU
     assert not any(v for k, v in r["(+)"].items())
     assert r["(-)"]["25-30"] is False                # G25-C30 is satisfied by neither strand
+
+
+def test_random_mixing_null_has_between_compartment_variance_one_over_N0():
+    """GPT's M_RNA0 null (round 5): with random mixing (s = 1) and binomial loading of N0 molecules,
+    V_C = p(1-p)/N0, so r = 1/N0. Checked in the toy (mean over cycles with 0 < p < 1)."""
+    import warnings
+    warnings.filterwarnings("ignore")
+    for N0 in (2, 5):
+        rs = []
+        for sd in range(1, 4):
+            rs += [x["r"] for x in M.simulate(N0=N0, s=1.0, seed=sd, cycles=60)
+                   if x["t"] >= 10 and np.isfinite(x["r"])]
+        assert np.mean(rs) == pytest.approx(1.0 / N0, rel=0.05)

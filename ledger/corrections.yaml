@@ -101,3 +101,33 @@ corrections:
     now: "The cycle-threshold wording is claim C-06 (C-28 is the vesicle-sizing claim)."
     round: 5
     where_fixed: "PROJECT_STATE.md, PROJECT_STATE.fa.md"
+  - id: X-18
+    by: claude
+    was: "C-30 and the decision note: 'No source yet connects all three (fidelity, composition memory, compartment lineage) with data'"
+    now: "Scope narrowed after GPT's round-5 point: in the sources checked in this cycle, no single experiment was found that measures all three together. Absence in unchecked literature is not shown."
+    round: 5
+    where_fixed: "ledger/claims.yaml C-30, decisions/001_cycle1_decision.md"
+  - id: X-19
+    by: gpt
+    was: "Round 4: the 13-triplet list is correct and the 45-nt (+) sequence is consistent with the Fig. 4C block order, confidence high"
+    now: "Round 5: sequence withdrawn (no independent support; tiling was circular); the triplet list stays 'disputed, confidence medium' until compared with QT45plusref.fasta."
+    round: 5
+    where_fixed: "ledger/claims.yaml C-26, C-35; disagreements D-02"
+  - id: X-20
+    by: gpt
+    was: "Round 4: Lambda_preRNA = h_comp x beta_C proposed as a measure of pre-RNA reproductive advantage"
+    now: "Round 5: withdrawn as a principal metric (log W undefined at W = 0; mean response independent of s in the toy; a product hides which factor is missing). Replaced by separate outputs (C-41)."
+    round: 5
+    where_fixed: "ledger/claims.yaml C-33 (withdrawn), C-41"
+  - id: X-21
+    by: gpt
+    was: "Round 4: two citation cards attached to the Hanczyc 2003 and Mansy 2008 statements pointed to other papers"
+    now: "Round 5: GPT accepts they were wrong attachments and takes responsibility; the three DOIs (Hanczyc 2003, Mansy 2008, Kurihara 2011) are the references. The two card entries are kept as withdrawn in sources.yaml (S-17, S-18)."
+    round: 5
+    where_fixed: "ledger/sources.yaml S-14..S-18"
+  - id: X-22
+    by: claude
+    was: "Round 4/5: Mansy 2008 described as template copying inside vesicles (C-37, S-15, round-5 message item 3)"
+    now: "The copied template was DNA and the activated nucleotide was a non-natural 2'-amino analogue, not RNA; it is not a full vesicle-reproduction experiment."
+    round: 5
+    where_fixed: "ledger/claims.yaml C-37, ledger/sources.yaml S-15"

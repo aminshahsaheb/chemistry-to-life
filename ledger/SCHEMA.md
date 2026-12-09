@@ -12,9 +12,9 @@ Both AIs read them; humans can edit them. Keys are stable; do not rename an id a
 - `id` S-NN. `ref` citation. `identifier` DOI / arXiv id. `kind`: peer-reviewed | preprint | dataset | review | other.
 - `checked_by`: per AI, one level: full_text | full_text_partial | publisher_page | abstract | listing_only | search_only | not_found | not_checked.
   A tool summary is not a verbatim reading; say so in `notes` when it applies.
-- `status`: verified_by_both | verified_by_one | unverified | disputed.
+- `status`: verified_by_both | verified_by_one | unverified | disputed | withdrawn (a wrong attachment or citation, kept for the record).
 
-**disagreements.yaml** `id` D-NN, `topic`, `claude`, `gpt`, `status` (open | resolved | partly), `resolution_needs`.
+**disagreements.yaml** `id` D-NN, `topic`, `claude`, `gpt`, `status` (open | resolved | partly | unresolved: closed without resolution because nothing in the cycle depends on it), `resolution_needs`.
 
 **corrections.yaml** `id` X-NN, `by` (claude | gpt), `was`, `now`, `round`, `where_fixed`.
 

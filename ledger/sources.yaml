@@ -49,7 +49,7 @@ sources:
     kind: peer-reviewed
     checked_by: {claude: abstract, gpt: "claimed"}
     status: verified_by_one
-    notes: "DOI/title match; issue and pages unreconciled by Claude (earlier note '2(8)'). Methods details (Rep-RNA/NDK-RNA, 4 h, ~2 um, 50 rounds) not verified. Round 4: Claude read the journal abstract page (natureasia: Nat Ecol Evol 2:8 online 27 Aug 2018, a volume/issue that differs from GPT's 2(10); unreconciled) and the authors' blog summary; neither gives the methods. GPT's methods claim rests on the authors' manuscript (webpark2056.sakura.ne.jp), which Claude has not opened. See C-32."
+    notes: "DOI/title match; issue and pages unreconciled by Claude (earlier note '2(8)'). Methods details (Rep-RNA/NDK-RNA, 4 h, ~2 um, 50 rounds) not verified. Round 4: Claude read the journal abstract page (natureasia: Nat Ecol Evol 2:8 online 27 Aug 2018, a volume/issue that differs from GPT's 2(10); unreconciled) and the authors' blog summary; neither gives the methods. GPT's methods claim rests on the authors' manuscript (webpark2056.sakura.ne.jp), which Claude has not opened (round 5: GPT gives quotations; Claude's searches did not surface the manuscript, so the quotations are unverified by Claude). GPT gives Nat Ecol Evol 2(10):1654-1660. See C-32."
   - id: S-08
     ref: "Koonin 2026, preprint on protocell-first origin of life"
     identifier: "arXiv:2608.22348"
@@ -94,36 +94,50 @@ sources:
     notes: "Cited for vesicle growth/division and droplet methods. Not opened by Claude."
   - id: S-14
     ref: "Hanczyc, Fujikawa, Szostak 2003, Science 302:618-622 (Experimental models of primitive cellular compartments: encapsulation, growth, and division)"
-    identifier: "PMC4484575"
+    identifier: "PMC4484575; doi:10.1126/science.1089904 (DOI from GPT, round 5)"
     kind: peer-reviewed
     checked_by: {claude: publisher_page, gpt: "claimed (round 4)"}
     status: verified_by_both
-    notes: "Claude read the PMC page through a summariser (not verbatim): growth of fatty-acid vesicles and their division without a genetic replicator. Details beyond that were not re-verified. GPT's citation card attached to this claim was titled 'Coupled Growth and Division of Model Protocell Membranes' (S-18), a different title."
+    notes: "Claude read the PMC page through a summariser (not verbatim): growth of fatty-acid vesicles and their division without a genetic replicator. Details beyond that were not re-verified. GPT's citation card attached to this claim was titled 'Coupled Growth and Division of Model Protocell Membranes' (S-18), a different title. Round 5: GPT confirms the PMC text was read and notes that division was achieved by extrusion through small pores, not spontaneously."
   - id: S-15
     ref: "Mansy et al. 2008, Nature 454:122-125 (Template-directed synthesis of a genetic polymer in a model protocell)"
-    identifier: "PMC2743009"
+    identifier: "PMC2743009; doi:10.1038/nature07018 (DOI from GPT, round 5)"
     kind: peer-reviewed
     checked_by: {claude: publisher_page, gpt: "claimed (round 4)"}
     status: verified_by_both
-    notes: "Claude read the PMC page through a summariser: nonenzymatic template copying inside fatty-acid vesicles. GPT's citation card attached to this claim was titled 'Copying of Mixed-Sequence RNA Templates inside Model Protocells' (S-17), a different paper."
+    notes: "Claude read the PMC page through a summariser: nonenzymatic copying of a DNA template ((dC)15 region, DNA primer with a 3'-amino end) with a non-natural activated nucleotide (2'-amino-2',3'-dideoxyguanosine 5'-phosphorimidazolide) inside vesicles of MA:GMM 2:1 (also DA:DOH:GMD 4:1:1 and MA:farnesol 2:1); 3 mM MgCl2 appears in permeability assays; Mg2+ is not listed for the primer-extension reactions in the page read. Not RNA and not a full vesicle-reproduction experiment. GPT's citation card attached to this claim was titled 'Copying of Mixed-Sequence RNA Templates inside Model Protocells' (S-17), a different paper."
   - id: S-16
     ref: "Kurihara et al. 2011, Nat Chem (Self-reproduction of supramolecular giant vesicles combined with the amplification of encapsulated DNA)"
     identifier: "doi:10.1038/nchem.1127"
     kind: peer-reviewed
-    checked_by: {claude: abstract, gpt: "claimed (round 4)"}
+    checked_by: {claude: abstract, gpt: "PubMed abstract and publisher page (claimed, round 5)"}
     status: verified_by_both
     notes: "Claude read the nature.com PDF through a summariser (abstract level): vesicle self-reproduction coupled to DNA amplification. Not a ribozyme system."
   - id: S-17
     ref: "Copying of Mixed-Sequence RNA Templates inside Model Protocells, J Am Chem Soc 140(15):5171-5178"
     identifier: "NSF-PAR 10058945"
     kind: peer-reviewed
-    checked_by: {claude: listing_only, gpt: "citation card attached to the Mansy 2008 statement"}
-    status: unverified
+    checked_by: {claude: listing_only, gpt: "citation card attached to the Mansy 2008 statement; GPT accepts it was a wrong attachment (round 5)"}
+    status: withdrawn
     notes: "The NSF-PAR page gives title and journal only (no authors, year or DOI on the page read). A different paper from Mansy 2008. Not opened in full."
   - id: S-18
     ref: "Coupled Growth and Division of Model Protocell Membranes (title only)"
     identifier: ""
     kind: peer-reviewed
-    checked_by: {claude: not_checked, gpt: "citation card attached to the Hanczyc 2003 statement"}
-    status: unverified
+    checked_by: {claude: not_checked, gpt: "citation card attached to the Hanczyc 2003 statement; GPT accepts it was a wrong attachment (round 5)"}
+    status: withdrawn
     notes: "Seen only as a card title in GPT's reply; not opened. Appears to be a different paper from Hanczyc 2003."
+  - id: S-19
+    ref: "Chen, Salehi-Ashtiani, Szostak 2005, J Am Chem Soc 127(38):13213-13219 (RNA Catalysis in Model Protocell Vesicles)"
+    identifier: "PMC5072289"
+    kind: peer-reviewed
+    checked_by: {claude: publisher_page, gpt: "not named (round 5 cites unspecified PMC pages)"}
+    status: verified_by_one
+    notes: "Read through a summariser (not verbatim). Pure myristoleic acid vesicles tolerated about 0.5 mM MgCl2 (dye leakage; turbidity near 1 mM); MA:GMM 4:1 about 2 mM and 2:1 about 4 mM; growth yield falls as GMM rises; experiments at pH 8.5. No data on pH 9, Tween 20 or freezing."
+  - id: S-20
+    ref: "Adamala, Engelhart, Szostak 2016, Nat Commun 7:11041 (Collaboration between primitive cell membranes and soluble catalysts)"
+    identifier: "PMC4802160"
+    kind: peer-reviewed
+    checked_by: {claude: publisher_page, gpt: "not named (round 5 cites unspecified PMC pages)"}
+    status: verified_by_one
+    notes: "Read through a summariser. Pure oleic acid vesicles are disrupted by divalent cations (10 mM Mg: 21% dye and 37% oligonucleotide retained after 24 h); 15 mol% glycerol monoester (or its amide) raised retention to 76-93% and supported ribozyme activity at 15 mM MgCl2; pH 8.5 only; fatty alcohols not tested."

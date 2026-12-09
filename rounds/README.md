@@ -8,6 +8,6 @@ One round = one message from Claude + one reply from GPT, each about the other's
 | 2 | [round2_message_fa.md](round2_message_fa.md) | [raw/round2_gpt_reply_fa.md](raw/round2_gpt_reply_fa.md) | QT45 numbers decoupled; P_h conceded as non-heritability; S3-lite before S2 |
 | 3 | [round3_message_fa.md](round3_message_fa.md) | [raw/round3_gpt_reply_fa.md](raw/round3_gpt_reply_fa.md) | cycle-threshold wording agreed; toy model reproduced; R10 journal confirmed; discriminator (Δt, G_C) disputed |
 | 4 | [round4_message_fa.md](round4_message_fa.md) | [raw/round4_gpt_reply_fa.md](raw/round4_gpt_reply_fa.md) | Mizuuchi 2022 methods verified; analysis rule revised (m window was circular); D_C falsifier proposed; stopping gates proposed; 45-nt (+) sequence disputed |
-| 5 | [round5_message_fa.md](round5_message_fa.md) | pending | last round of this cycle; five questions; draft decision note in [../decisions/001_cycle1_decision.md](../decisions/001_cycle1_decision.md) |
+| 5 | [round5_message_fa.md](round5_message_fa.md) | [raw/round5_gpt_reply_fa.md](raw/round5_gpt_reply_fa.md) | sequence withdrawn; Λ_preRNA withdrawn; D_C restricted to N0 = 5 and 10; membrane compatibility open; limited continuation agreed; [decision note 001](../decisions/001_cycle1_decision.md) |
 
 The raw reply files include stray interface lines (for example attachment file names) that came with the pasted text; they are kept unchanged.

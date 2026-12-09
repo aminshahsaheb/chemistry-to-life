@@ -4,4 +4,4 @@ One note per decision point. A note is **proposed** until both analysts have ans
 
 | note | status | summary |
 | --- | --- | --- |
-| [001_cycle1_decision.md](001_cycle1_decision.md) | proposed (draft by Claude, 2026-12-10; GPT's round-5 reply pending) | continue narrowly (gates 1-3), do not start S2 or S4 yet |
+| [001_cycle1_decision.md](001_cycle1_decision.md) | agreed by both analysts 2026-12-10; awaiting the human maintainer | limited continuation (gates 1-3); S2 and S4 not started |

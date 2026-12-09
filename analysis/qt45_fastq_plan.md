@@ -29,3 +29,15 @@ Report all of: DeltaBIC between every pair, the interval for m, the held-out lik
 
 ## What this does NOT show
 Even a strong result is a statement about error structure in this dataset. It is not evidence about self-replication, error catastrophe or the origin of life.
+
+## Order of work (agreed in round 5, C-44)
+Start from the processed Zenodo data and `self_fid_slim.ipynb`, not from the 20 GB FASTQ. Processed files may still need alignment and error calling, so their existence does not mean the N x T matrix is ready. Fall back to the raw Dryad FASTQ only if the processed data are insufficient. The existence of `QT45plusref.fasta` rests on the Dryad README; nobody has opened the Zenodo record.
+
+## Runbook for an agent with network access (for example Claude Code run in this repository)
+```
+git clone https://github.com/aminshahsaheb/chemistry-to-life && cd chemistry-to-life
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pytest -q
+claude
+```
+Prompt to give the agent:
+> Read PROJECT_STATE.md, decisions/001_cycle1_decision.md and analysis/qt45_fastq_plan.md. Execute gate 2 only. (1) Open the Zenodo record 10.5281/zenodo.13891380 and the Dryad dataset 10.5061/dryad.6hdr7sr9n; list the files; read the READMEs and self_fid_slim.ipynb; write down what you actually opened. (2) Run the analysis.qt45_sequence_check logic on QT45plusref.fasta and QT45minusref.fasta and compare the reference with the triplet list. (3) Write the quality-filter rules and the analysis choices into a file before looking at any result. (4) Build the three read datasets and run analysis.qt45_error_models under the reporting rule above, per replicate and per filter variant. (5) Save outputs under analysis/results/, add source-check levels to ledger/sources.yaml and report in the ledger format. Do not alter files in rounds/raw/, do not cherry-pick, and say plainly if the data cannot answer the question. Work on a branch.

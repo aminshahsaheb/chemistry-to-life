@@ -16,6 +16,6 @@
 4. [`rounds/`](../rounds) : messages et réponses brutes (en persan).
 
 ## État (2026-12-10)
-Le tour 4 est clos et le tour 5 est prêt (maximum 5). Ouverts : la liste des triplets du brin (+), l'hypothèse d'un regroupement des erreurs par triplet (il faut des données au niveau des lectures) et la grandeur observable qui distingue « protocellule d'abord » de « ARN d'abord ». Détails : [`PROJECT_STATE.md`](../PROJECT_STATE.md).
+Le cycle 1 (cinq tours) est clos. Décision des deux analystes : poursuite limitée, sans lancer S2 ni S4 ([`decisions/001_cycle1_decision.md`](../decisions/001_cycle1_decision.md)). Ouverts : la liste des triplets du brin (+), l'hypothèse d'un regroupement des erreurs par triplet (il faut des données au niveau des lectures) et la grandeur observable qui distingue « protocellule d'abord » de « ARN d'abord ». Détails : [`PROJECT_STATE.md`](../PROJECT_STATE.md).
 
 Licence suggérée : code MIT, texte CC BY 4.0.
