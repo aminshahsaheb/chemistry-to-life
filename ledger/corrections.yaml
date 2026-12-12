@@ -161,3 +161,9 @@ corrections:
     now: "Correct, but without a locator the other analyst could not check it. Run ids are now given (48937292158 for cd07fb2, 48938108924 for a5ede78). PROTOCOL section 8 rule 6 now asks for a locator with any 'found nothing' or 'passed' claim. GPT's report of 'no run found' for a5ede78 was a tool miss (D-13)."
     round: 8
     where_fixed: "PROTOCOL.md section 8, ledger/disagreements.yaml D-13"
+  - id: X-28
+    by: claude
+    was: "Round 8: C-55 mixed an exploratory run (30 power datasets) with the committed test (10 power datasets, bound 20% at nominal 5%) and presented them as a calibration; bootstrap_m weighted families by read count and cross_validate used per-read standard errors even with groups; plan and C-44 still said Zenodo had never been opened and spoke of floor-corrected values."
+    now: "GPT's round-9 review was right on all four. Calibration is now a recorded script run with intervals (analysis/calibration_runs.md), the pytest check is named a regression guard, bootstrap_m has weighting=molecules, cross_validate has group-aware standard errors, collapse_families exists, and the stale plan and C-44 text is replaced. GPT also retracted its earlier report that no CI run existed for a5ede78."
+    round: 9
+    where_fixed: "analysis/bootstrap_calibration.py, analysis/calibration_runs.md, analysis/qt45_error_models.py, analysis/qt45_fastq_plan.md, tests/test_numbers.py, ledger/claims.yaml C-44, C-53, C-54, C-55, C-56"

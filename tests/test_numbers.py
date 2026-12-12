@@ -220,10 +220,11 @@ def _dup_data(rng, G, gen, noise=0.0):
     return X, fam
 
 
-def test_family_aware_bootstrap_is_calibrated_and_has_power():
-    # Calibration under the null (independent errors) with variable family sizes, with exact and
-    # with near-identical copies; and power under real clustering. Fixed seeds, coarse thresholds
-    # (K = 30, nominal 5%): the naive bootstrap rejects far too often, the family-aware one does not.
+def test_family_aware_bootstrap_regression_guard():
+    # REGRESSION GUARD, not a calibration proof: 30 null datasets (variable family sizes, exact and
+    # near-identical copies) and 10 power datasets, B = 40, fixed seeds, a coarse bound of 20% on
+    # the rejection rate at nominal 5%. The real calibration (K = 200, B = 199, with intervals) is
+    # analysis/bootstrap_calibration.py; its recorded output is in analysis/calibration_runs.md.
     for noise in (0.0, 0.2):
         rng = np.random.default_rng(11)
         naive, aware = [], []
@@ -239,3 +240,32 @@ def test_family_aware_bootstrap_is_calibrated_and_has_power():
         X, fam = _dup_data(rng, 400, lambda r, n: Q.sim_clu(r, n, tau=0.137))
         hits.append(Q.parametric_delta_bic(X, "ind", "clu", B=40, seed=k, families=fam)["p_mc"] < 0.05)
     assert np.mean(hits) >= 0.8
+
+
+def test_molecule_level_estimand_helpers():
+    rng = np.random.default_rng(8)
+    G = 200
+    mols = Q.sim_clu(rng, G, tau=0.137)
+    sizes = rng.geometric(0.2, size=G)
+    sizes[:20] = 60  # a few heavily amplified families
+    fam = np.repeat(np.arange(G), sizes)
+    X = np.repeat(mols, sizes, axis=0)
+    # collapse: one read per family, deterministic for a seed
+    C, keep = Q.collapse_families(X, fam, seed=3)
+    assert C.shape[0] == G and len(set(fam[keep])) == G
+    assert np.array_equal(C, Q.collapse_families(X, fam, seed=3)[0])
+    # molecule-weighted m equals the m of the unique molecules when copies are identical;
+    # read-weighted m is pulled towards the amplified families
+    bm = Q.bootstrap_m(X, B=200, seed=1, groups=fam, weighting="molecules")
+    br = Q.bootstrap_m(X, B=200, seed=1, groups=fam, weighting="reads")
+    m_mol = Q.bootstrap_m(mols, B=10, seed=1)["m"]
+    assert bm["m"] == pytest.approx(m_mol) and bm["weighting"] == "molecules"
+    assert br["m"] != pytest.approx(m_mol, abs=1e-6)
+    with pytest.raises(ValueError):
+        Q.bootstrap_m(X, B=5, groups=fam, weighting="nonsense")
+    # cross_validate: the group-aware SE is much larger than the naive one on duplicated data
+    two = ("ind", "clu")
+    cv_naive = Q.cross_validate(X, k=5, seed=0, models=two)
+    cv_grp = Q.cross_validate(X, k=5, seed=0, groups=fam, models=two)
+    assert cv_naive["best"] == cv_grp["best"] == "clu"
+    assert cv_grp["models"]["ind"]["se"] > 3 * cv_naive["models"]["ind"]["se"]

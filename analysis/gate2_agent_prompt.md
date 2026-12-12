@@ -47,9 +47,9 @@ Rules
 Stage A: inventory (no model fitting)
 1. Download fidelity_zenodo.zip only. Check its md5 against the record page. List every file in
    it with size and SHA256, and the first 3 records of each FASTA (header and length only).
-   (GPT reports seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
+   (GPT reports, from the Zenodo archive PREVIEW and not from an extracted ZIP, seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
    QTminusbyQT_NNN, QTminusbyQT_def, QTplusby5TU_def, QTplusby5TU_defhex and QTplusbyQT_defhex,
-   two reference FASTAs and one notebook; confirm or correct this list yourself.)
+   four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number probably belongs to the separate full-hammerhead archives; do not search this 57 MB archive for it, and if it is absent say so.)
 2. Read the notebook text. Write down, step by step, what it does to the data (cleaning,
    reverse complement, read selection, alignment, pileup) and which parts are already applied to
    the processed files. Record the quality filter and the FASTQ-to-FASTA conversion as the
@@ -76,9 +76,12 @@ Stage B: pre-registration (still no model fitting)
    their variants are limited to alignment, length and indel criteria; quality-score variants
    (Q20, Q25, Q30) need the raw FASTQ and a decision by me about the 20 GB download; variants are
    chosen from the notebook or the read-length distribution, not from any model output;
-   (b) the unit of independence (UMI family if identifiable, otherwise each library replicate
-   analysed separately, with the consequence that 'clustering supported' is not allowed when
-   duplicates cannot be identified); (c) the error-floor handling: only a known-sequence control
+   (b) the unit of independence and the estimand: error per independent molecule. If duplicates are
+   identifiable (UMI or PCR family), the primary analysis runs on collapse_families output (one
+   read per family, fixed seed), per library replicate, and read-level runs (families= in
+   parametric_delta_bic, weighting='molecules' in bootstrap_m, groups= in cross_validate) are
+   sensitivity checks; otherwise each library replicate is analysed separately, and 'clustering
+   supported' is not allowed when duplicates cannot be identified; (c) the error-floor handling: only a known-sequence control
    that went through the same library preparation counts; product data such as the hammerhead
    sets do not; if none exists, report the floor as unknown and give a sensitivity analysis
    instead of subtracting a constant; (d) the four models and the decision rule of the plan's

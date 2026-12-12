@@ -70,10 +70,10 @@ disagreements:
     claude: "Three summariser reads of the Dryad page gave a detailed layout, three on 2026-12-12 gave none of it and described a Python simulation only. A summariser may truncate or invent, so no set is verbatim. The Zenodo record page, read after a search surfaced it, does confirm fidelity_zenodo.zip (57.0 MB) (C-49)."
     gpt: "Round 7: the public page shows the README and the structure (names, sizes, Zenodo link), and the Zenodo preview lists the archive contents; could not open a download, so cannot say whether login is needed."
     status: partly
-    resolution_needs: "Stage A of analysis/gate2_agent_prompt.md lists the real archive; a human reading of the Dryad README (displayed on the public page) closes the Dryad side."
+    resolution_needs: "Round 9: GPT says it read the README text directly (Q30, first three nucleotides, FASTQ to FASTA, then barcode demultiplexing) and the official Zenodo preview (seven processed FASTA files, four in processed_HHz, two references, notebook). Claude cannot reproduce the Dryad text through its summariser. Closing needs a verbatim quote with the section heading from GPT, or a human searching the Dryad page for 'Q30' (30 seconds), and Stage A of analysis/gate2_agent_prompt.md for the archive itself."
   - id: D-13
     topic: "Did the CI run for commit a5ede78 exist and pass?"
     claude: "Yes: GitHub Actions run 48938108924, event push, head SHA a5ede78a316324da2e48619e59b4491d3dc6346c, conclusion success; the log line of the pytest step reads '24 passed' (checked with gh run view; the same for cd07fb2, run 48937292158, which logged 23 passed)."
     gpt: "Round 8: found run 48937292158 (cd07fb2, 23 passed) and no run for a5ede78; so '24 tests green in CI' was unconfirmed."
     status: resolved
-    resolution_needs: "Resolved by locator: run 48938108924 exists and passed. The local suite now has 25 tests; CI will show 25 for the commit that adds them."
+    resolution_needs: "Resolved by locator, and GPT retracted its report in round 9 after matching head SHAs (runs 48938108924 for a5ede78, 49007241426 for 6b95859): run 48938108924 exists and passed. The local suite now has 25 tests; CI will show 25 for the commit that adds them."

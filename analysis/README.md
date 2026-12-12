@@ -14,6 +14,7 @@ Run from the repository root: `python -m analysis.<module>`.
 | `qt45_sequence_check.py` | tests a candidate QT45 sequence against the base pairs named in the paper text (independent of the figure the candidate came from), with a shuffle null | check, computed |
 | `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
+| `bootstrap_calibration.py`, `calibration_runs.md` | simulation check of the family-aware parametric bootstrap and its recorded outputs | run, simulation only |
 | `gate2_agent_prompt.md` | human steps, guardrails and the prompt for whoever runs gate 2 with network access | not executed |
 
 `legacy/check_round2_original.py` is the superseded round-2 script (flawed Price toy, see `ledger/corrections.yaml` X-11), kept only to reproduce the numbers in the Persian supplement.

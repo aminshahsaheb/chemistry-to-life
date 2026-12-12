@@ -157,11 +157,19 @@ def simulate_from(fit, N, T, rng):
     return np.where(wrong, j, 0)
 
 
-def bootstrap_m(counts, B=1000, seed=0, groups=None):
+def bootstrap_m(counts, B=1000, seed=0, groups=None, weighting="reads"):
     """Percentile 95% interval for the measured m = mean number of wrong nt per wrong triplet.
-    Resamples reads, or whole groups (library replicate / UMI family) when `groups` is given."""
+    Resamples reads, or whole groups (library replicate / UMI family) when `groups` is given.
+
+    weighting (only with groups): "reads" = a group contributes in proportion to its number of
+    reads (estimand: error per read); "molecules" = every group contributes the mean of its reads,
+    i.e. weight 1 (estimand: error per independent molecule; use this when groups are UMI or PCR
+    families, because family size can be an artefact of amplification). The point estimate m uses
+    the same weighting as the interval."""
     rng = np.random.default_rng(seed)
     N = counts.shape[0]
+    if weighting not in ("reads", "molecules"):
+        raise ValueError("weighting must be 'reads' or 'molecules'")
     per_read = np.stack([(counts == j).sum(axis=1) for j in (1, 2, 3)], axis=1).astype(float)
     if groups is None:
         units = per_read
@@ -169,21 +177,26 @@ def bootstrap_m(counts, B=1000, seed=0, groups=None):
         _, inv = np.unique(np.asarray(groups), return_inverse=True)
         units = np.zeros((inv.max() + 1, 3))
         np.add.at(units, inv, per_read)
+        if weighting == "molecules":
+            units = units / np.bincount(inv)[:, None]
     n_u = units.shape[0]
     ms = np.empty(B)
     w = np.array([1.0, 2.0, 3.0])
     for i in range(B):
         t = units[rng.integers(0, n_u, n_u)].sum(axis=0)
         ms[i] = (t @ w) / t.sum() if t.sum() > 0 else np.nan
-    t0 = per_read.sum(axis=0)
+    t0 = units.sum(axis=0)
     return dict(m=float((t0 @ w) / t0.sum()), lo=float(np.nanpercentile(ms, 2.5)),
-                hi=float(np.nanpercentile(ms, 97.5)), B=B, resampled="groups" if groups is not None else "reads")
+                hi=float(np.nanpercentile(ms, 97.5)), B=B, resampled="groups" if groups is not None else "reads",
+                weighting=weighting if groups is not None else "reads")
 
 
 def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het", "cluhet")):
     """k-fold held-out log-likelihood. Folds are blocks of reads (or whole groups).
-    Returns total held-out LL per model and, for each model, the paired per-read difference to the
-    best model with its standard error (a large |diff|/se favours the best model out of sample)."""
+    Returns total held-out LL per model and, for each model, the paired difference to the best
+    model with its standard error (a large |diff|/se favours the best model out of sample).
+    With `groups` the standard error is computed from per-group sums of the differences, so reads of
+    one family do not count as independent evidence; without `groups` reads are treated as independent."""
     rng = np.random.default_rng(seed)
     N = counts.shape[0]
     if groups is None:
@@ -199,11 +212,33 @@ def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het"
     tot = {m: float(held[m].sum()) for m in models}
     best = max(tot, key=tot.get)
     out = {}
+    if groups is not None:
+        _, inv = np.unique(np.asarray(groups), return_inverse=True)
     for m in models:
         d = held[m] - held[best]
-        out[m] = dict(heldout_ll=tot[m], diff_to_best=float(d.sum()),
-                      se=float(d.std(ddof=1) * math.sqrt(N)) if m != best else 0.0)
+        if m == best:
+            se = 0.0
+        elif groups is None:
+            se = float(d.std(ddof=1) * math.sqrt(N))
+        else:
+            dg = np.bincount(inv, weights=d)
+            se = float(dg.std(ddof=1) * math.sqrt(len(dg)))
+        out[m] = dict(heldout_ll=tot[m], diff_to_best=float(d.sum()), se=se)
     return dict(best=best, models=out)
+
+
+def collapse_families(counts, families, seed=0):
+    """One read per family (chosen at random with a fixed seed): a molecule-level matrix.
+    Primary analysis of gate 2 is run on this matrix; read-level analyses are sensitivity checks.
+    Returns (collapsed counts, indices of the kept reads)."""
+    fam = np.asarray(families)
+    if len(fam) != counts.shape[0]:
+        raise ValueError("families must have one id per read")
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(fam))
+    _, first = np.unique(fam[order], return_index=True)
+    keep = np.sort(order[first])
+    return counts[keep], keep
 
 
 def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0, families=None):
