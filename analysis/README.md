@@ -15,6 +15,7 @@ Run from the repository root: `python -m analysis.<module>`.
 | `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
 | `bootstrap_calibration.py`, `calibration_runs.md` | simulation check of the family-aware parametric bootstrap and its recorded outputs | run, simulation only |
+| `stage_a_inventory.py` | stage A of gate 2 as one command on a downloaded zip; writes DATA_INVENTORY_DRAFT.md | tested on synthetic zips only |
 | `gate2_agent_prompt.md` | human steps, guardrails and the prompt for whoever runs gate 2 with network access | not executed |
 
 `legacy/check_round2_original.py` is the superseded round-2 script (flawed Price toy, see `ledger/corrections.yaml` X-11), kept only to reproduce the numbers in the Persian supplement.

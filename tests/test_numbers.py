@@ -269,3 +269,50 @@ def test_molecule_level_estimand_helpers():
     cv_grp = Q.cross_validate(X, k=5, seed=0, groups=fam, models=two)
     assert cv_naive["best"] == cv_grp["best"] == "clu"
     assert cv_grp["models"]["ind"]["se"] > 3 * cv_naive["models"]["ind"]["se"]
+
+
+def test_guards_family_ids_and_collapse_sensitivity():
+    rng = np.random.default_rng(4)
+    X = Q.sim_clu(rng, 300, tau=0.137)
+    # a single group cannot be resampled; fewer groups than folds is not estimable
+    with pytest.raises(ValueError):
+        Q.bootstrap_m(X, B=5, groups=np.zeros(300, dtype=int))
+    with pytest.raises(ValueError):
+        Q.cross_validate(X, k=5, groups=np.repeat([0, 1, 2], 100))
+    assert Q.bootstrap_m(X, B=20, seed=0)["n_units"] == 300  # independent rows: resample reads
+    # (replicate, UMI) ids: the same UMI in two libraries must not merge
+    fam = Q.make_family_ids(["r1", "r1", "r2", "r2"], ["AAA", "AAA", "AAA", "CCC"])
+    assert fam[0] == fam[1] and fam[2] != fam[0] and fam[2] != fam[3] and len(set(fam)) == 3
+    # seed sensitivity of the one-read-per-family matrix: small spread of m and the same winner
+    sizes = rng.geometric(0.25, size=300)
+    famid = np.repeat(np.arange(300), sizes)
+    Xd = np.repeat(X, sizes, axis=0)
+    rows = Q.collapse_sensitivity(Xd, famid, seeds=range(8), null="ind", alt="clu")
+    ms = np.array([r["m"] for r in rows])
+    assert len(rows) == 8 and ms.std() < 0.08 and {r["best_bic"] for r in rows} <= {"clu", "cluhet"}
+
+
+def test_stage_a_inventory_on_synthetic_zip(tmp_path):
+    import json
+    import zipfile
+    from analysis import stage_a_inventory as S
+    zp = tmp_path / "fake.zip"
+    nb = {"cells": [{"cell_type": "code", "source": ["import os\n", "os.system('echo SHOULD_NOT_RUN')\n"]},
+                    {"cell_type": "markdown", "source": ["text"]}]}
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("a/QT45plusref.fasta", ">ref\nGCCCCCGAGAUCGGAAACAUUGAUGACUCGCAGGCGGCAAGGGGC\n")
+        z.writestr("a/processed_self/reads.fasta", "".join(f">read{i}\n{'ACGU' * (10 + i % 3)}\n" for i in range(50)))
+        z.writestr("a/nb.ipynb", json.dumps(nb))
+        z.writestr("../evil.txt", "x")
+    out = tmp_path / "out"
+    S.main([str(zp), "--count", "--out", str(out)])
+    text = (out / "DATA_INVENTORY_DRAFT.md").read_text(encoding="utf-8")
+    assert "DIFFERS FROM" in text                       # md5 of the fake zip is not the expected one
+    assert "SUSPICIOUS NAME" in text                    # hostile member flagged, never extracted
+    assert not (tmp_path / "evil.txt").exists()
+    assert "records: 50" in text and "length min/median/max" in text
+    assert "GCCCCCGAGAUCGGAAACAUUGAUGACUCGCAGGCGGCAAGGGGC" in text and "identities at natural numbering" in text
+    assert "NOT DETERMINED" in text and "UMI" in text
+    code = (out / "notebooks" / "nb.ipynb.code.txt").read_text(encoding="utf-8")
+    assert "os.system" in code                          # copied as text only, not executed
+    assert not any(p.name == "SHOULD_NOT_RUN" for p in tmp_path.iterdir())

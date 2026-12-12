@@ -8,6 +8,11 @@
 1. The Zenodo record `https://doi.org/10.5281/zenodo.13891380` is public (MIT licence, no login). Its file `fidelity_zenodo.zip` is 57.0 MB (md5 80e57bd2dc2b5eed17f11abb6bb4c71a on the record page); this is all that gate 2 needs at first. Dryad downloads (including its 35 KB README.md) need a login, but the README text is displayed on the public Dryad page `https://doi.org/10.5061/dryad.6hdr7sr9n`.
 2. Optional but valuable: open the Dryad README in your browser and paste the file list and the sentences about barcodes, replicates and Zenodo into `analysis/results/DATA_README_NOTES.md`. Claude's summariser reads of that page disagree with each other and with GPT's reading (D-12); a human reading settles it. If you skip this, the agent records which of the two it could see.
 3. Do **not** download the 20 GB raw archive yet.
+3b. Stage A can be done without any agent, in one command, on the machine that holds the downloaded zip (nothing is extracted or executed; see the docstring of the script):
+```
+python3 -I analysis/stage_a_inventory.py /path/to/fidelity_zenodo.zip --count
+```
+It writes `analysis/results/DATA_INVENTORY_DRAFT.md` (sizes, SHA256, first records, record counts, the reference sequences with the identity check, the notebook code as text). `--count` gives counts and length distributions, which are descriptive inventory, not results. The questions that need direct evidence are left marked NOT DETERMINED. Give the draft to both analysts.
 4. Setup (Mac or Linux):
 ```
 git clone https://github.com/aminshahsaheb/chemistry-to-life && cd chemistry-to-life
@@ -45,8 +50,10 @@ Rules
   differently. If you believe there is a bug, write a failing test first and report it.
 
 Stage A: inventory (no model fitting)
-1. Download fidelity_zenodo.zip only. Check its md5 against the record page. List every file in
-   it with size and SHA256, and the first 3 records of each FASTA (header and length only).
+1. Download fidelity_zenodo.zip only. Check its md5 against the record page. Run
+   `python3 -I analysis/stage_a_inventory.py <zip> --count` (it lists every file with size and
+   SHA256, the first 3 records of each FASTA, record counts, the references and the notebook code
+   as text) and then complete its NOT DETERMINED items yourself, from direct evidence only.
    (GPT reports, from the Zenodo archive PREVIEW and not from an extracted ZIP, seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
    QTminusbyQT_NNN, QTminusbyQT_def, QTplusby5TU_def, QTplusby5TU_defhex and QTplusbyQT_defhex,
    four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number probably belongs to the separate full-hammerhead archives; do not search this 57 MB archive for it, and if it is absent say so.)
@@ -76,19 +83,34 @@ Stage B: pre-registration (still no model fitting)
    their variants are limited to alignment, length and indel criteria; quality-score variants
    (Q20, Q25, Q30) need the raw FASTQ and a decision by me about the 20 GB download; variants are
    chosen from the notebook or the read-length distribution, not from any model output;
-   (b) the unit of independence and the estimand: error per independent molecule. If duplicates are
-   identifiable (UMI or PCR family), the primary analysis runs on collapse_families output (one
-   read per family, fixed seed), per library replicate, and read-level runs (families= in
-   parametric_delta_bic, weighting='molecules' in bootstrap_m, groups= in cross_validate) are
-   sensitivity checks; otherwise each library replicate is analysed separately, and 'clustering
-   supported' is not allowed when duplicates cannot be identified; (c) the error-floor handling: only a known-sequence control
+   (b) the estimand (error per independent molecule) and three SEPARATE analysis paths, each with
+   its own calls (never mix the arguments of one path into another):
+     PATH 1, primary: per library replicate, collapse_families(counts, family_ids, seed) gives a
+       matrix with one row per molecule. Fit the four models on it; bootstrap_m(groups=None),
+       cross_validate(groups=None) and parametric_delta_bic WITHOUT families= (its rows are
+       independent molecules by construction). The random read kept per family is a choice, so run
+       collapse_sensitivity over 20 seeds listed in PREREG and report the spread of m and DeltaBIC
+       and the share of seeds with each winner; the classification must hold for all of them or be
+       reported with that share.
+     PATH 2, sensitivity with all reads: parametric_delta_bic(families=family_ids),
+       bootstrap_m(groups=family_ids, weighting='molecules'), cross_validate(groups=family_ids)
+       with k not larger than the number of families.
+     PATH 3, across replicates: only files that are true replicates of the SAME reaction; files
+       with different conditions (for example different ribozymes or triplet sets) are never
+       replicates. Leave-replicate-out CV only if the number of replicates is at least k (k fixed
+       in PREREG); otherwise record 'not estimable'. bootstrap_m(groups=replicate) only with at
+       least 2 replicates, and report n_units: with very few replicates the interval is unreliable
+       and must be called that. Report each replicate on its own first.
+   Family ids are unique per library: use make_family_ids(replicate_ids, umis), so the same UMI
+   string in two libraries is not one family. If duplicates cannot be identified, only PATH 1 on
+   each replicate's rows is possible, with the consequence that 'clustering supported' is not
+   allowed (best case: inconclusive, anticonservative); (c) the error-floor handling: only a known-sequence control
    that went through the same library preparation counts; product data such as the hammerhead
    sets do not; if none exists, report the floor as unknown and give a sensitivity analysis
    instead of subtracting a constant; (d) the four models and the decision rule of the plan's
    reporting rule; (e) the parametric bootstrap: B >= 2000 for the primary comparison (winner
-   against runner-up), fixed seed, `families=` set when duplicates are identifiable, and report
-   B, seed, p, p_mc and p_se; the same family or replicate ids are used in bootstrap_m,
-   cross_validate and parametric_delta_bic; (f) which datasets are analysed: full-length ungapped,
+   against runner-up), fixed seed; report B, seed, p, p_mc and p_se; `families=` only in PATH 2;
+   the 20 collapse seeds and k are listed; (f) which datasets are analysed: full-length ungapped,
    truncated, indel reads, each with its fraction. Later changes go in a new commit with a reason.
 STOP. Show me PREREG.md. The other analyst reviews the statistic (DeltaBIC, the unit of
 independence, the family-aware bootstrap) before stage C is allowed.

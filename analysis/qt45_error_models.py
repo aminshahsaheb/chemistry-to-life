@@ -175,6 +175,9 @@ def bootstrap_m(counts, B=1000, seed=0, groups=None, weighting="reads"):
         units = per_read
     else:
         _, inv = np.unique(np.asarray(groups), return_inverse=True)
+        if inv.max() + 1 < 2:
+            raise ValueError("bootstrap_m: groups has a single id; there is nothing to resample. "
+                             "Use groups=None for independent rows (e.g. a collapsed matrix) or give family ids.")
         units = np.zeros((inv.max() + 1, 3))
         np.add.at(units, inv, per_read)
         if weighting == "molecules":
@@ -187,7 +190,8 @@ def bootstrap_m(counts, B=1000, seed=0, groups=None, weighting="reads"):
         ms[i] = (t @ w) / t.sum() if t.sum() > 0 else np.nan
     t0 = units.sum(axis=0)
     return dict(m=float((t0 @ w) / t0.sum()), lo=float(np.nanpercentile(ms, 2.5)),
-                hi=float(np.nanpercentile(ms, 97.5)), B=B, resampled="groups" if groups is not None else "reads",
+                hi=float(np.nanpercentile(ms, 97.5)), B=B, n_units=int(n_u),
+                resampled="groups" if groups is not None else "reads",
                 weighting=weighting if groups is not None else "reads")
 
 
@@ -203,6 +207,10 @@ def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het"
         fold = rng.permutation(N) % k
     else:
         u, inv = np.unique(np.asarray(groups), return_inverse=True)
+        if len(u) < k:
+            raise ValueError(f"cross_validate: {len(u)} groups but k = {k} folds; leave-group-out is not "
+                             "estimable. Lower k (at most the number of groups) or use groups=None on "
+                             "independent rows (a collapsed matrix).")
         fold = (rng.permutation(len(u)) % k)[inv]
     held = {m: np.zeros(N) for m in models}
     for f in range(k):
@@ -225,6 +233,31 @@ def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het"
             se = float(dg.std(ddof=1) * math.sqrt(len(dg)))
         out[m] = dict(heldout_ll=tot[m], diff_to_best=float(d.sum()), se=se)
     return dict(best=best, models=out)
+
+
+def make_family_ids(replicate_ids, umis):
+    """Family id = (replicate, UMI), so that the same UMI string in two libraries does not merge
+    two molecules into one family. Returns an integer id per read."""
+    rep = np.asarray(replicate_ids).astype(str)
+    umi = np.asarray(umis).astype(str)
+    if len(rep) != len(umi):
+        raise ValueError("replicate_ids and umis must have the same length")
+    return np.unique(np.char.add(np.char.add(rep, "\x1f"), umi), return_inverse=True)[1]
+
+
+def collapse_sensitivity(counts, families, seeds=range(20), null="ind", alt="clu"):
+    """How much do m and DeltaBIC change with the random read kept per family? One row per seed:
+    (seed, m, dbic = BIC(null) - BIC(alt), best model by BIC). Report the spread, not one seed."""
+    rows = []
+    for sd in seeds:
+        C, _ = collapse_families(counts, families, seed=sd)
+        fits = compare(C)
+        fn, fa = FITTERS[null](C), FITTERS[alt](C)
+        n = C.shape[0]
+        rows.append(dict(seed=int(sd), m=bootstrap_m(C, B=2, seed=0)["m"],
+                         dbic=float((fn["k"] - fa["k"]) * math.log(n) - 2 * (fn["ll"] - fa["ll"])),
+                         best_bic=fits["best_bic"]))
+    return rows
 
 
 def collapse_families(counts, families, seed=0):

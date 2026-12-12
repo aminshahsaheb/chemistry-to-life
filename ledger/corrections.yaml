@@ -167,3 +167,9 @@ corrections:
     now: "GPT's round-9 review was right on all four. Calibration is now a recorded script run with intervals (analysis/calibration_runs.md), the pytest check is named a regression guard, bootstrap_m has weighting=molecules, cross_validate has group-aware standard errors, collapse_families exists, and the stale plan and C-44 text is replaced. GPT also retracted its earlier report that no CI run existed for a5ede78."
     round: 9
     where_fixed: "analysis/bootstrap_calibration.py, analysis/calibration_runs.md, analysis/qt45_error_models.py, analysis/qt45_fastq_plan.md, tests/test_numbers.py, ledger/claims.yaml C-44, C-53, C-54, C-55, C-56"
+  - id: X-29
+    by: claude
+    was: "Round 9 prompt, stage B: use collapse_families for the primary analysis AND pass families= to parametric_delta_bic AND use the same family or replicate ids in all functions; cross_validate default k = 5 and bootstrap_m(groups=replicate) allowed with one replicate."
+    now: "GPT (round 10) was right: after collapsing there is one row per molecule, so families= must not be passed; three separate paths are defined (C-57); bootstrap_m raises for a single group, cross_validate raises when groups < k; family ids are (replicate, UMI); different conditions are never replicates."
+    round: 10
+    where_fixed: "analysis/gate2_agent_prompt.md, analysis/qt45_fastq_plan.md, analysis/qt45_error_models.py, tests/test_numbers.py, ledger/claims.yaml C-57"
