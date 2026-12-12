@@ -205,3 +205,37 @@ def test_parametric_bootstrap_families_is_more_conservative_with_duplicates():
     assert again["p"] == naive["p"] and again["null_mean"] == naive["null_mean"]
     with pytest.raises(ValueError):
         Q.parametric_delta_bic(dup, null="ind", alt="clu", B=5, families=fam[:-1])
+
+
+def _dup_data(rng, G, gen, noise=0.0):
+    mols = gen(rng, G)
+    sizes = rng.geometric(0.2, size=G)  # variable family sizes, mean 5
+    fam = np.repeat(np.arange(G), sizes)
+    X = np.repeat(mols, sizes, axis=0).copy()
+    if noise > 0:  # near-copies: extra independent single-triplet errors in some reads
+        hit = np.where(rng.random(len(X)) < noise)[0]
+        pos = rng.integers(0, X.shape[1], size=len(X))
+        for i in hit:
+            X[i, pos[i]] = min(3, X[i, pos[i]] + 1)
+    return X, fam
+
+
+def test_family_aware_bootstrap_is_calibrated_and_has_power():
+    # Calibration under the null (independent errors) with variable family sizes, with exact and
+    # with near-identical copies; and power under real clustering. Fixed seeds, coarse thresholds
+    # (K = 30, nominal 5%): the naive bootstrap rejects far too often, the family-aware one does not.
+    for noise in (0.0, 0.2):
+        rng = np.random.default_rng(11)
+        naive, aware = [], []
+        for k in range(30):
+            X, fam = _dup_data(rng, 120, Q.sim_ind, noise)
+            naive.append(Q.parametric_delta_bic(X, "ind", "clu", B=40, seed=k)["p_mc"] < 0.05)
+            aware.append(Q.parametric_delta_bic(X, "ind", "clu", B=40, seed=k, families=fam)["p_mc"] < 0.05)
+        assert np.mean(naive) > 0.25
+        assert np.mean(aware) <= 0.20
+    rng = np.random.default_rng(21)
+    hits = []
+    for k in range(10):
+        X, fam = _dup_data(rng, 400, lambda r, n: Q.sim_clu(r, n, tau=0.137))
+        hits.append(Q.parametric_delta_bic(X, "ind", "clu", B=40, seed=k, families=fam)["p_mc"] < 0.05)
+    assert np.mean(hits) >= 0.8

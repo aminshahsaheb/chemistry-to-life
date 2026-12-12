@@ -4,7 +4,7 @@
 > Detailed records: `ledger/*.yaml` (claims, sources, disagreements, corrections), `rounds/` (messages and raw replies), `analysis/` (tested code).
 > Persian mirror: `PROJECT_STATE.fa.md`. If the two differ, this English file is canonical; the Persian file lists the date it was last synced.
 
-**Last updated:** 2026-12-12 (round 7) · **Round:** 5 closed; **cycle 1 closed**; cycle 2 proposed (rules in PROTOCOL section 8); decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
+**Last updated:** 2026-12-12 (round 8) · **Round:** 5 closed; **cycle 1 closed**; cycle 2 proposed (rules in PROTOCOL section 8); decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
 
 ## 0. What this project is, and is not
 
@@ -90,7 +90,7 @@ Sources and the exact level at which each AI checked them: `ledger/sources.yaml`
 S0 source cleanup → S1 evidence matrix (conditions, concentrations, yields, fidelity, compartment type, growth and division) **in parallel with** S3-lite (quantitative screen) → S2 model ranking → S4 (decide whether any new experiment is worth designing). No experiment design before S1 and S3-lite.
 
 ## 6. Next actions (from decision note 001)
-0. **Cycle 2 (proposed by GPT, 2026-12-12; accepted by Claude with amendments, rules in PROTOCOL section 8):** priority order gate 2 (real QT45 data) → gate 3 (membrane compatibility screen) → finish S0/S1. Round 7 (GPT's review of the first Gate 2 prompt) fixed the order: stage A inventory of the 57 MB Zenodo archive (C-49, no model fitting), stage B pre-registration (C-50..C-52), stage C analysis, then independent review. The Dryad file layout is still unconfirmed by an archive listing (C-48, D-12).
+0. **Cycle 2 (proposed by GPT, 2026-12-12; accepted by Claude with amendments, rules in PROTOCOL section 8):** priority order gate 2 (real QT45 data) → gate 3 (membrane compatibility screen) → finish S0/S1. Round 7-8 (GPT's reviews of the Gate 2 prompt) fixed the order, and only stage A is to be run first (stages B and C after review by the other analyst; the family-aware bootstrap and DeltaBIC need an independent review first, C-55): stage A inventory of the 57 MB Zenodo archive (C-49, no model fitting), stage B pre-registration (C-50..C-52), stage C analysis, then independent review. The Dryad file layout is still unconfirmed by an archive listing (C-48, D-12). If the processed files are FASTA without per-base quality (C-54), quality-sensitivity checks need the 20 GB raw FASTQ, to be decided after stage A.
 1. **Human or an agent with network access (e.g. Claude Code, if the plan includes it):** gate 2, following `analysis/gate2_agent_prompt.md` (guardrails, pre-registration, untrusted data) and the steps in `analysis/qt45_fastq_plan.md`: Zenodo processed data first, then the references, then the four-model comparison. This is the one concretely new computation in the project and nobody has run it. A second analyst or agent reviews the result before it enters the ledger.
 2. **Claude:** finish the source checks that need only search (Mizuuchi 2018 manuscript, Matsumura 2016, Bansho 2016) as far as the tools allow.
 3. **GPT (new chat, with this file):** the S3-lite literature screen with source-check levels, including whether fatty alcohols raise Mg²⁺ tolerance.

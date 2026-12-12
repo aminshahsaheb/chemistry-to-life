@@ -155,3 +155,9 @@ corrections:
     now: "Demultiplex only if per-reaction processed files do not exist; stages A (inventory), B (pre-registration with B >= 2000) and C (analysis) with a stop after each; the Zenodo 57 MB archive first. Also noted: the claim 'CI green' for cd07fb2 was correct (run 48937292158, push, success), contrary to GPT's report that no run was found."
     round: 7
     where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-52"
+  - id: X-27
+    by: claude
+    was: "Rounds 6-7: 'CI is green' reported for cd07fb2 and a5ede78 without giving the run ids."
+    now: "Correct, but without a locator the other analyst could not check it. Run ids are now given (48937292158 for cd07fb2, 48938108924 for a5ede78). PROTOCOL section 8 rule 6 now asks for a locator with any 'found nothing' or 'passed' claim. GPT's report of 'no run found' for a5ede78 was a tool miss (D-13)."
+    round: 8
+    where_fixed: "PROTOCOL.md section 8, ledger/disagreements.yaml D-13"

@@ -18,12 +18,13 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -r requirement
 
 ## Prompt
 ```
-Mission: execute gate 2 of this repository in stages, and nothing else. Stop after each stage
-marked STOP and show me what you found.
+Mission: execute gate 2 of this repository in stages, and nothing else. Run STAGE A ONLY and
+then stop. Stages B and C start only when I say so in a new message, after the other analyst
+has reviewed your output.
 
 Read first: PROJECT_STATE.md, PROTOCOL.md (section 8), decisions/001_cycle1_decision.md,
 analysis/qt45_fastq_plan.md (steps and reporting rule), ledger/claims.yaml (C-20, C-27, C-35,
-C-36, C-44, C-47..C-52), ledger/disagreements.yaml (D-02, D-03, D-12).
+C-36, C-44, C-47..C-55), ledger/disagreements.yaml (D-02, D-03, D-12).
 
 Rules
 - Work only on the branch analysis/qt45-gate2. Do not modify main, rounds/raw/, or existing
@@ -46,23 +47,35 @@ Rules
 Stage A: inventory (no model fitting)
 1. Download fidelity_zenodo.zip only. Check its md5 against the record page. List every file in
    it with size and SHA256, and the first 3 records of each FASTA (header and length only).
+   (GPT reports seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
+   QTminusbyQT_NNN, QTminusbyQT_def, QTplusby5TU_def, QTplusby5TU_defhex and QTplusbyQT_defhex,
+   two reference FASTAs and one notebook; confirm or correct this list yourself.)
 2. Read the notebook text. Write down, step by step, what it does to the data (cleaning,
-   reverse complement, read selection, alignment, pileup) and which parts of that are already
-   applied to the processed files.
-3. Establish, from the files only: which file belongs to which reaction (strand, condition),
-   how many independent replicates there are, whether each FASTA record is one read, whether any
-   field is a UMI or molecule id, and whether duplicates of one molecule can be identified.
-   Write all of this in analysis/results/DATA_INVENTORY.md with "not determinable" where it is.
+   reverse complement, read selection, alignment, pileup) and which parts are already applied to
+   the processed files. Record the quality filter and the FASTQ-to-FASTA conversion as the
+   notebook or README states them, with a short verbatim quote. Do not reconstruct quality
+   scores that a FASTA does not contain.
+3. Establish, from direct evidence in the files only: which file belongs to which reaction
+   (strand, which ribozyme made it, which triplet set), which of the paper's four measured
+   numbers (92.6, 94.1, 10.9, 43.4 %; claims C-01..C-03) it corresponds to, if any; how many
+   independent replicates there are; whether each FASTA record is one read; whether any field
+   is a UMI or molecule id; whether duplicates of one molecule can be identified. Do not assume
+   that files are replicates of each other, and do not guess a UMI from a barcode, a header or a
+   file name. Write all of this in analysis/results/DATA_INVENTORY.md with "not determinable"
+   where it is.
 4. Run the identity logic of analysis/qt45_sequence_check.py on the real reference FASTAs.
    Record the answer to D-02 (length, hexamer site, triplet segmentation from the reference
    itself) whichever way it goes.
+5. Compute no statistical result and fit no model. No push, no change on main.
 STOP. Show me DATA_INVENTORY.md.
 
 Stage B: pre-registration (still no model fitting)
 5. Write analysis/results/PREREG.md and commit it before computing any model result. It must
-   fix: (a) the read-selection and quality rules, with the three variants defined relative to
-   the authors' own filter (default = the authors' rule; strict and loose = stated numeric
-   changes), chosen from the quality distribution or the notebook, not from any model output;
+   fix: (a) the read-selection rules, with variants defined relative to the authors' own
+   processing (default = the authors' rule). Processed FASTA files carry no per-base quality, so
+   their variants are limited to alignment, length and indel criteria; quality-score variants
+   (Q20, Q25, Q30) need the raw FASTQ and a decision by me about the 20 GB download; variants are
+   chosen from the notebook or the read-length distribution, not from any model output;
    (b) the unit of independence (UMI family if identifiable, otherwise each library replicate
    analysed separately, with the consequence that 'clustering supported' is not allowed when
    duplicates cannot be identified); (c) the error-floor handling: only a known-sequence control
@@ -71,9 +84,11 @@ Stage B: pre-registration (still no model fitting)
    instead of subtracting a constant; (d) the four models and the decision rule of the plan's
    reporting rule; (e) the parametric bootstrap: B >= 2000 for the primary comparison (winner
    against runner-up), fixed seed, `families=` set when duplicates are identifiable, and report
-   B, seed, p, p_mc and p_se; (f) which datasets are analysed: full-length ungapped,
+   B, seed, p, p_mc and p_se; the same family or replicate ids are used in bootstrap_m,
+   cross_validate and parametric_delta_bic; (f) which datasets are analysed: full-length ungapped,
    truncated, indel reads, each with its fraction. Later changes go in a new commit with a reason.
-STOP. Show me PREREG.md.
+STOP. Show me PREREG.md. The other analyst reviews the statistic (DeltaBIC, the unit of
+independence, the family-aware bootstrap) before stage C is allowed.
 
 Stage C: analysis (only after I approve stages A and B)
 6. Run only the processing steps that the processed files do not already contain. Do not
