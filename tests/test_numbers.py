@@ -311,7 +311,7 @@ def test_stage_a_inventory_on_synthetic_zip(tmp_path):
     assert "SUSPICIOUS NAME" in text                    # hostile member flagged, never extracted
     assert not (tmp_path / "evil.txt").exists()
     assert "records: 50" in text and "length min/median/max" in text
-    assert "GCCCCCGAGAUCGGAAACAUUGAUGACUCGCAGGCGGCAAGGGGC" in text and "identities at natural numbering" in text
+    assert "GCCCCCGAGAUCGGAAACAUUGAUGACUCGCAGGCGGCAAGGGGC" in text and "best window" in text
     assert "NOT DETERMINED" in text and "UMI" in text
     code = (out / "notebooks" / "nb.ipynb.code.txt").read_text(encoding="utf-8")
     assert "os.system" in code                          # copied as text only, not executed
@@ -329,3 +329,34 @@ def test_stage_a_inventory_friendly_errors(tmp_path):
     with pytest.raises(SystemExit) as e:
         S.main([str(bad), "--out", str(tmp_path / "o")])
     assert "not a readable zip" in str(e.value)
+
+
+# Real reference sequences from the Zenodo archive fidelity_zenodo.zip (10.5281/zenodo.13891380, MIT licence),
+# files QT45plusref.fasta / QT45minusref.fasta, as listed by analysis/stage_a_inventory.py (round 11).
+REF_PLUS = "GGGCUGCCAACCGGGCAGGGCAGCGCAGUCGGACAUUGAUAACGGAAUCGAGCCCGCCGGGUCGGCAUGGCAUC"
+REF_MINUS = "GGGCUGCCAACCGGGGCGGGCUCGAUUCCGUUAUCAAUGUCCGACUGCGCUGCCCUGCGGGUCGGCAUGGCAUC"
+REF_HH = "GGAUUCACUGCGAUAGAGUCCUGCCAACCGGCUCGACUGAUGAGGCGCGGGUCGGCAUGGCAUC"
+GPT_TRIPLETS = {"GCC", "CCC", "GAG", "AUC", "GGA", "AAC", "GAC", "UCG", "CAG", "GCG", "GCA", "AGG", "GGC"}
+
+
+def test_real_reference_window_matches_paper_identities_and_triplets():
+    from analysis import qt45_sequence_check as SC
+    assert len(REF_PLUS) == len(REF_MINUS) == 74
+    rp = SC.scan_windows(REF_PLUS, n_null=300, seed=0)
+    assert rp["best"] == (14, "as given", 13) and rp["runner_up"] <= 8 and rp["p_null"] == 0.0
+    assert rp["window"] == "GGCAGGGCAGCGCAGUCGGACAUUGAUAACGGAAUCGAGCCCGCC"
+    rm = SC.scan_windows(REF_MINUS, n_null=300, seed=0)
+    assert rm["best"][0] == 14 and rm["best"][1] == "revcomp" and rm["runner_up"] <= 8
+    # the minus-reference window (read on its reverse-complement strand) equals the plus window at
+    # positions 2-45; position 1 differs (C versus G) and is not constrained by the paper identities
+    assert rm["window"][1:] == rp["window"][1:] and rm["window"][0] != rp["window"][0]
+    # a hammerhead reference is not a QT45 reference
+    assert SC.scan_windows(REF_HH, n_null=300, seed=0)["best"][0] < 12
+    before, hexamer, after = SC.tile_window(rp["window"])
+    assert hexamer == "AUUGAU" and len(before) == 7 and len(after) == 6
+    triplets = before + after
+    assert len(set(triplets)) == 13 and set(triplets) == GPT_TRIPLETS
+    # GPT's block order (round 4) is the reverse of the 5'->3' tiling; its concatenation is not the sequence
+    gpt_blocks = ["GCC", "CCC", "GAG", "AUC", "GGA", "AAC", "AUUGAU", "GAC", "UCG", "CAG", "GCG", "GCA", "AGG", "GGC"]
+    assert "".join(reversed(gpt_blocks)) == rp["window"]
+    assert "".join(gpt_blocks) == SC.GPT_ROUND4_PLUS and SC.GPT_ROUND4_PLUS != rp["window"]

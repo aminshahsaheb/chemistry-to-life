@@ -9,8 +9,8 @@ disagreements:
     topic: "(+)-strand triplet count, list (13 triplets + hexamer pppAUUGAU) and the 45-nt (+) sequence"
     claude: "Not in the text. GPT's sequence was built from the block order, so the tiling check is circular; against the 14 nucleotide identities implied by base pairs named in the text it matches 1 of 14 (C-35). One consistency (A22-U27 on the reverse complement), one inconsistency (G25-C30 on neither strand)."
     gpt: "Round 5: withdraws the reconstructed sequence after rerunning the independent check (1 of 14; null 23.4%); list stays disputed, medium; the comparison with the FASTA was not done."
-    status: open
-    resolution_needs: "Carried to gate 2: compare with QT45plusref.fasta (or Fig. 4C read by a human). Until then the sequence is withdrawn and the 13-triplet list is disputed, confidence medium."
+    status: resolved
+    resolution_needs: "Round 11: resolved by the real reference (C-59, C-60). The 45-nt window of QT45plusref.fasta reproduces all 14 paper identities and the hexamer position, and its tiling gives exactly GPT's 13 triplets; GPT's block order was reversed, so its concatenated sequence was wrong (9 of 45 identical). Pending GPT's independent reproduction of the window scan."
   - id: D-03
     topic: "Triplet-clustering hypothesis (m ~ 1.29)"
     claude: "A fitted hypothesis; the pass window m in 1.1-1.5 was circular (X-15); new rule in C-36 with a combined clustered + heterogeneous model."

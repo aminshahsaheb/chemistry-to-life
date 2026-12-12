@@ -15,6 +15,7 @@ Run from the repository root: `python -m analysis.<module>`.
 | `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
 | `bootstrap_calibration.py`, `calibration_runs.md` | simulation check of the family-aware parametric bootstrap and its recorded outputs | run, simulation only |
+| `results/` | outputs of gate 2: `DATA_INVENTORY_DRAFT_run1.md` (raw script output of run 1, unchanged) and `DATA_INVENTORY.md` (reviewed) | stage A done, B and C not started |
 | `stage_a_inventory.py` | stage A of gate 2 as one command on a downloaded zip; writes DATA_INVENTORY_DRAFT.md | tested on synthetic zips only |
 | `gate2_agent_prompt.md` | human steps, guardrails and the prompt for whoever runs gate 2 with network access | not executed |
 

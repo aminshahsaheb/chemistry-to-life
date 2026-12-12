@@ -173,3 +173,15 @@ corrections:
     now: "GPT (round 10) was right: after collapsing there is one row per molecule, so families= must not be passed; three separate paths are defined (C-57); bootstrap_m raises for a single group, cross_validate raises when groups < k; family ids are (replicate, UMI); different conditions are never replicates."
     round: 10
     where_fixed: "analysis/gate2_agent_prompt.md, analysis/qt45_fastq_plan.md, analysis/qt45_error_models.py, tests/test_numbers.py, ledger/claims.yaml C-57"
+  - id: X-30
+    by: claude
+    was: "analysis/stage_a_inventory.py (round 10): applied the whole-sequence identity check of qt45_sequence_check to every small FASTA, assuming 45-nt references; the first real output reported 5 of 14 and 6 of 14 for the 74-nt references (and 5 of 14 for a hammerhead)."
+    now: "Not applicable to 74-nt references with flanks. Replaced by scan_windows (every 45-nt window of both strands against the 14 identities, with a shuffle null) and tile_window; the macOS metadata members are now ignored instead of failing to parse. Result: C-60."
+    round: 11
+    where_fixed: "analysis/qt45_sequence_check.py, analysis/stage_a_inventory.py, tests/test_numbers.py"
+  - id: X-31
+    by: claude
+    was: "Rounds 4-5 (C-26, C-35, D-02): the 13-triplet list was recorded as a single figure reading, disputed, to be used only with caution, and the 45-nt sequence as unsupported by the paper text."
+    now: "The caution was right to ask for an independent check, and the sequence was indeed wrong, but the triplet list was correct (C-26, C-60). The error was the ORDER: the figure draws the blocks in the reverse of the 5' to 3' order of the product. Neither analyst could see this without the reference file; the dispute is resolved by data, not by agreement."
+    round: 11
+    where_fixed: "ledger/claims.yaml C-26, C-35, C-60, ledger/disagreements.yaml D-02"

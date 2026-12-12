@@ -101,6 +101,46 @@ def report(seq, n_null=1000, seed=0):
                 p_best_ge=sum(1 for x in null if x >= best[0]) / len(null))
 
 
+def scan_windows(seq, L=45, n_null=1000, seed=0):
+    """Real references (round 11) are 74 nt: the 45-nt ribozyme sits between constant flanks. Scan every
+    L-nt window of both strands and count how many of the PAPER_CONSTRAINTS identities each reproduces
+    at natural numbering INSIDE the window; compare the best window with the best window of
+    composition-preserving shuffles of the whole sequence.
+    Returns dict(best=(score, strand, offset), window, runner_up, null_q95, p_null, n_windows)."""
+    def windows(s):
+        for strand, t in (("as given", s), ("revcomp", revcomp(s))):
+            for o in range(0, len(t) - L + 1):
+                yield strand, o, t[o:o + L]
+
+    def score(w):
+        return sum(1 for p, b in PAPER_CONSTRAINTS.items() if w[p - 1] == b)
+
+    rows = sorted(((score(w), strand, o, w) for strand, o, w in windows(seq)), key=lambda r: (-r[0], r[1], r[2]))
+    rng = random.Random(seed)
+    best_null = []
+    for _ in range(n_null):
+        l = list(seq)
+        rng.shuffle(l)
+        best_null.append(max(score(w) for _, _, w in windows("".join(l))))
+    best_null.sort()
+    b = rows[0]
+    return dict(best=(b[0], b[1], b[2]), window=b[3], runner_up=rows[1][0] if len(rows) > 1 else None,
+                null_q95=best_null[int(0.95 * (len(best_null) - 1))],
+                p_null=sum(1 for x in best_null if x >= b[0]) / n_null, n_windows=len(rows),
+                constraints=len(PAPER_CONSTRAINTS))
+
+
+def tile_window(window, hexamer="AUUGAU", hexamer_start=22):
+    """Triplets of a 45-nt window if the hexamer sits at 1-based positions hexamer_start..+5: the
+    triplets before it, the hexamer, the triplets after it. Returns None if the hexamer is not there."""
+    h0 = hexamer_start - 1
+    if window[h0:h0 + 6] != hexamer or h0 % 3 or (len(window) - h0 - 6) % 3:
+        return None
+    before = [window[i:i + 3] for i in range(0, h0, 3)]
+    after = [window[i:i + 3] for i in range(h0 + 6, len(window), 3)]
+    return before, window[h0:h0 + 6], after
+
+
 GPT_ROUND4_PLUS = "GCCCCCGAGAUCGGAAACAUUGAUGACUCGCAGGCGGCAAGGGGC"
 GPT_ROUND4_BLOCKS = ["GCC", "CCC", "GAG", "AUC", "GGA", "AAC", "AUUGAU", "GAC", "UCG", "CAG", "GCG",
                      "GCA", "AGG", "GGC"]

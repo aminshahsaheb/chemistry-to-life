@@ -56,6 +56,11 @@ def hash_member(zf, info):
     return s.hexdigest()
 
 
+def macos_junk(name):
+    p = Path(name.replace("\\", "/"))
+    return "__MACOSX" in p.parts or p.name.startswith("._") or p.name == ".DS_Store"
+
+
 def suspicious(name):
     return name.startswith(("/", "\\")) or ".." in Path(name.replace("\\", "/")).parts or "\x00" in name
 
@@ -119,7 +124,10 @@ def main(argv=None):
         for i in infos:
             flag = "SUSPICIOUS NAME" if suspicious(i.filename) else ""
             L.append(f"| `{i.filename!r}` | {i.file_size} | {i.compress_size} | {i.CRC:08x} | `{hash_member(zf, i)}` | {flag} |")
-        fastas = [i for i in infos if i.filename.lower().endswith(FASTA_EXT) and not suspicious(i.filename)]
+        junk = [i for i in infos if macos_junk(i.filename)]
+        if junk:
+            L.insert(L.index("## Members"), f"- ignored below: {len(junk)} macOS metadata members (__MACOSX/, ._*, .DS_Store); they are still listed in the table.")
+        fastas = [i for i in infos if i.filename.lower().endswith(FASTA_EXT) and not suspicious(i.filename) and not macos_junk(i.filename)]
         L += ["", "## FASTA members (headers are printed, not interpreted)"]
         refs = []
         for i in fastas:
@@ -137,21 +145,25 @@ def main(argv=None):
                              f"most common lengths (length: count) {top}")
             if i.file_size <= SMALL_FASTA:
                 refs.append(i)
-        L += ["", "## Small FASTA files (candidate references), full sequence and identity check",
-              "The check counts how many of the paper-text base identities (PAPER_CONSTRAINTS) a sequence reproduces at the natural 1-based numbering, "
-              "which the paper does not state; a low count does not prove the numbering wrong. For comparison the best shifted alignment and a shuffled null are given."]
+        L += ["", "## Small FASTA files (candidate references): full sequence and best 45-nt window",
+              "References are longer than the 45-nt ribozyme (constant flanks), so every 45-nt window of both strands is scored by how many of the "
+              "14 base identities named in the paper text (PAPER_CONSTRAINTS) it reproduces at natural numbering inside the window; the best window "
+              "is compared with the best window of 1000 composition-preserving shuffles. A file that is not a QT45 reference (for example a hammerhead) scores low, as expected."]
         for i in refs:
             for h, n, seq in fasta_records(zf, i):
                 s = clean_rna(seq)
                 L.append(f"- `{i.filename!r}` `{h[:80]!r}`: length {n}, sequence `{s}`")
-                if 20 <= len(s) <= 100:
-                    for label, sq in (("as given", s), ("reverse complement", SC.revcomp(s))):
-                        r = SC.report(sq, n_null=1000, seed=0)
-                        L.append(f"  - {label}: {r['no_shift_matches']} of {r['constraints']} identities at natural numbering; best alignment {r['best_alignment']}; "
-                                 f"shuffled-null 95th percentile {r['null_q95']}; share of null at least as good {r['p_best_ge']:.3f}")
+                if 45 <= len(s) <= 120:
+                    r = SC.scan_windows(s, L=45, n_null=1000, seed=0)
+                    sc, strand, off = r["best"]
+                    L.append(f"  - best window: {sc} of {r['constraints']} identities, strand {strand}, 0-based offset {off}, window `{r['window']}`; "
+                             f"runner-up window {r['runner_up']}; shuffled-null 95th percentile {r['null_q95']}; share of shuffles at least as good {r['p_null']:.4f}")
+                    tl = SC.tile_window(r["window"])
+                    if tl:
+                        L.append(f"  - hexamer AUUGAU sits at window positions 22-27; triplets before {tl[0]}, after {tl[2]} (an inference from the tiling)")
         L += ["", "## Notebooks (code copied as text, NOT executed)"]
         for i in infos:
-            if i.filename.lower().endswith(".ipynb") and not suspicious(i.filename):
+            if i.filename.lower().endswith(".ipynb") and not suspicious(i.filename) and not macos_junk(i.filename):
                 try:
                     nb = json.loads(zf.read(i).decode("utf-8", "replace"))
                     cells = [c for c in nb.get("cells", []) if c.get("cell_type") == "code"]
