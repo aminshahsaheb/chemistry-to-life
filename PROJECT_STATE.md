@@ -4,7 +4,7 @@
 > Detailed records: `ledger/*.yaml` (claims, sources, disagreements, corrections), `rounds/` (messages and raw replies), `analysis/` (tested code).
 > Persian mirror: `PROJECT_STATE.fa.md`. If the two differ, this English file is canonical; the Persian file lists the date it was last synced.
 
-**Last updated:** 2026-12-10 · **Round:** 5 closed; **cycle 1 closed**; decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
+**Last updated:** 2026-12-12 · **Round:** 5 closed; **cycle 1 closed**; cycle 2 proposed (rules in PROTOCOL section 8); decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
 
 ## 0. What this project is, and is not
 
@@ -84,13 +84,14 @@ S3-lite before model ranking (D-06). P_h is not a heritability proxy (D-07). Cyc
 | GPT's 45-nt (+) sequence (withdrawn) vs 14 nucleotide identities named in the paper text | 1 of 14 at natural numbering; best alignment 9 of 14 (shuffle null: 22.5% reach ≥ 9) | `qt45_sequence_check.py` |
 
 ## 4. Reading list status
-Sources and the exact level at which each AI checked them: `ledger/sources.yaml`. Checked by Claude in rounds 4-5 (through a summariser, not verbatim): Mizuuchi 2022 Methods, Hanczyc 2003, Mansy 2008, Chen et al. 2005 and Adamala et al. 2016 (publisher/PMC pages), Kurihara 2011 (abstract), the QT45 Fig. 4 caption. Still unverified by Claude: the Mizuuchi 2018 manuscript (GPT quotes it; Claude's searches did not surface it), Zenodo contents and every reference file, the R10 article page, the 13-triplet list, Matsumura 2016, Bansho 2016, Kurihara 2015, Restrepo Sierra, and the classic background set (Moody, Poudyal, Drobot, Kreysing, Mast, Baaske, Boerlijst and Hogeweg, Eigen and Schuster). GPT's claim that fatty alcohols raise Mg²⁺ tolerance was not found in the pages Claude read (only glycerol monoesters).
+Sources and the exact level at which each AI checked them: `ledger/sources.yaml`. Checked by Claude in rounds 4-5 (through a summariser, not verbatim): Mizuuchi 2022 Methods, Hanczyc 2003, Mansy 2008, Chen et al. 2005 and Adamala et al. 2016 (publisher/PMC pages), Kurihara 2011 (abstract), the QT45 Fig. 4 caption. Added 2026-12-12: the paper's data-availability statement (via summariser) confirms the Zenodo DOI exists (C-47); the Dryad file layout is not confirmed (C-48). Still unverified by Claude: the Mizuuchi 2018 manuscript (GPT quotes it; Claude's searches did not surface it), Zenodo contents and every reference file, the R10 article page, the 13-triplet list, Matsumura 2016, Bansho 2016, Kurihara 2015, Restrepo Sierra, and the classic background set (Moody, Poudyal, Drobot, Kreysing, Mast, Baaske, Boerlijst and Hogeweg, Eigen and Schuster). GPT's claim that fatty alcohols raise Mg²⁺ tolerance was not found in the pages Claude read (only glycerol monoesters).
 
 ## 5. Work order
 S0 source cleanup → S1 evidence matrix (conditions, concentrations, yields, fidelity, compartment type, growth and division) **in parallel with** S3-lite (quantitative screen) → S2 model ranking → S4 (decide whether any new experiment is worth designing). No experiment design before S1 and S3-lite.
 
 ## 6. Next actions (from decision note 001)
-1. **Human or an agent with network access (e.g. Claude Code in this repository):** gate 2, following the runbook at the end of `analysis/qt45_fastq_plan.md`: Zenodo processed data first, then `QT45plusref.fasta`, then the four-model comparison. This is the one concretely new computation in the project and nobody has run it.
+0. **Cycle 2 (proposed by GPT, 2026-12-12; accepted by Claude with amendments, rules in PROTOCOL section 8):** priority order gate 2 (real QT45 data) → gate 3 (membrane compatibility screen) → finish S0/S1. A person must first open the Dryad README in a browser (downloads need a login) because the file layout is unconfirmed (C-48, D-12).
+1. **Human or an agent with network access (e.g. Claude Code, if the plan includes it):** gate 2, following `analysis/gate2_agent_prompt.md` (guardrails, pre-registration, untrusted data) and the steps in `analysis/qt45_fastq_plan.md`: Zenodo processed data first, then the references, then the four-model comparison. This is the one concretely new computation in the project and nobody has run it. A second analyst or agent reviews the result before it enters the ledger.
 2. **Claude:** finish the source checks that need only search (Mizuuchi 2018 manuscript, Matsumura 2016, Bansho 2016) as far as the tools allow.
 3. **GPT (new chat, with this file):** the S3-lite literature screen with source-check levels, including whether fatty alcohols raise Mg²⁺ tolerance.
 4. **Human (optional):** open Fig. 4C and check the triplet list; open the R10 DOI; accept or amend `decisions/001_cycle1_decision.md`.

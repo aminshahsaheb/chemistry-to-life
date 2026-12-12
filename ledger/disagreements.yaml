@@ -65,3 +65,9 @@ disagreements:
     gpt: "Round 5: agrees with limited continuation and the amendments; its final table labels gate 4 'S4' and gate 5 'A3 / multilevel selection'."
     status: resolved
     resolution_needs: "Agreed in round 5: gates 1-5 with Claude's amendments (C-36, C-43, C-45); decisions/001_cycle1_decision.md. One label mismatch: GPT's final table calls gate 5 'A3 / multilevel selection'; the repo uses the round-4 numbering (gate 4 = S2, gate 5 = S4) and does not define A3."
+  - id: D-12
+    topic: "What the Dryad README actually says (layout of the QT45 deposits)"
+    claude: "Three earlier summariser reads gave a detailed layout; two reads on 2026-12-12 gave none of it. A summariser may hallucinate or truncate, so neither set is verbatim. Confidence in the layout lowered (C-20, C-48)."
+    gpt: "Round 3-5: uses the layout as stated by the README (claimed); the cycle-2 proposal (2026-12-12) treats Zenodo 10.5281/zenodo.13891380 and the file names as known and tells the agent to inspect them."
+    status: open
+    resolution_needs: "A human downloads or opens README.md from the Dryad dataset in a browser (login needed for downloads) and pastes the file list and the sentences about barcodes and Zenodo into rounds/ or the issue tracker."

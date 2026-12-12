@@ -131,3 +131,9 @@ corrections:
     now: "The copied template was DNA and the activated nucleotide was a non-natural 2'-amino analogue, not RNA; it is not a full vesicle-reproduction experiment."
     round: 5
     where_fixed: "ledger/claims.yaml C-37, ledger/sources.yaml S-15"
+  - id: X-23
+    by: claude
+    was: "Rounds 4-5: the Dryad README layout (file names, Zenodo structure) was recorded as read three times (S-02, C-20) and used to plan gate 2 (C-27, C-44)."
+    now: "Two later reads did not reproduce the layout. Confidence lowered to low and status open (C-20, C-48, D-12). The paper's own data-availability statement does confirm that the Zenodo DOI exists and what kind of material it holds (C-47), which the earlier sources entry listed as not found."
+    round: 6
+    where_fixed: "ledger/sources.yaml S-02 and S-03, ledger/claims.yaml C-20, C-27, C-44, C-47, C-48, ledger/disagreements.yaml D-12"

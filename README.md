@@ -41,7 +41,7 @@ Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](deci
 
 ```bash
 pip install -r requirements.txt
-pytest                                  # 13 tests
+pytest                                  # runs the full test suite
 python -m analysis.eigen_threshold      # error-threshold numbers
 python -m analysis.multilevel_sim       # cooperator/parasite toy sweep
 python -m analysis.qt45_error_models    # validation on synthetic reads
