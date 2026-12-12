@@ -137,3 +137,21 @@ corrections:
     now: "Two later reads did not reproduce the layout. Confidence lowered to low and status open (C-20, C-48, D-12). The paper's own data-availability statement does confirm that the Zenodo DOI exists and what kind of material it holds (C-47), which the earlier sources entry listed as not found."
     round: 6
     where_fixed: "ledger/sources.yaml S-02 and S-03, ledger/claims.yaml C-20, C-27, C-44, C-47, C-48, ledger/disagreements.yaml D-12"
+  - id: X-24
+    by: claude
+    was: "analysis/qt45_fastq_plan.md step 8 (rounds 4-6): hammerhead sets may serve as the error-floor control; report the result with the floor subtracted from e and tau."
+    now: "Withdrawn (GPT, round 7, accepted): hammerhead sets contain real synthesis errors and are not a known-sequence control; subtracting a constant needs a stated model. Replaced by C-50 (control of known sequence through the same library preparation, otherwise a sensitivity analysis)."
+    round: 7
+    where_fixed: "analysis/qt45_fastq_plan.md step 8, analysis/gate2_agent_prompt.md stage B, ledger/claims.yaml C-50"
+  - id: X-25
+    by: claude
+    was: "analysis/qt45_error_models.py (rounds 4-6): groups handled in bootstrap_m and cross_validate; parametric_delta_bic treated every read as an independent molecule; the plan said 'carry the UMI or replicate id into every interval'."
+    now: "That was not true for parametric_delta_bic. It now accepts families= (copies of one molecule) and reports p_mc, p_se, B and seed; with 10-fold duplicates the naive bootstrap gave a spurious p = 0.00 (family-aware p = 0.33)."
+    round: 7
+    where_fixed: "analysis/qt45_error_models.py, tests/test_numbers.py, analysis/qt45_fastq_plan.md step 9 and 11, ledger/claims.yaml C-51"
+  - id: X-26
+    by: claude
+    was: "analysis/gate2_agent_prompt.md of 2026-12-12 (commit cd07fb2): 'plan steps 4-9: demultiplex, ...' as a fixed procedure, no fixed bootstrap size, filter variants unspecified, one-shot execution."
+    now: "Demultiplex only if per-reaction processed files do not exist; stages A (inventory), B (pre-registration with B >= 2000) and C (analysis) with a stop after each; the Zenodo 57 MB archive first. Also noted: the claim 'CI green' for cd07fb2 was correct (run 48937292158, push, success), contrary to GPT's report that no run was found."
+    round: 7
+    where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-52"

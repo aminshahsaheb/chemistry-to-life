@@ -184,3 +184,24 @@ def test_random_mixing_null_has_between_compartment_variance_one_over_N0():
             rs += [x["r"] for x in M.simulate(N0=N0, s=1.0, seed=sd, cycles=60)
                    if x["t"] >= 10 and np.isfinite(x["r"])]
         assert np.mean(rs) == pytest.approx(1.0 / N0, rel=0.05)
+
+
+def test_parametric_bootstrap_families_is_more_conservative_with_duplicates():
+    # 150 independent molecules from the independent model, each read 10 times (PCR duplicates).
+    # Treating the 1500 reads as independent inflates the evidence for a richer model; telling the
+    # bootstrap about the families must widen the null distribution (worst case: identical copies).
+    rng = np.random.default_rng(5)
+    mols = Q.sim_ind(rng, 150)
+    dup = np.repeat(mols, 10, axis=0)
+    fam = np.repeat(np.arange(150), 10)
+    naive = Q.parametric_delta_bic(dup, null="ind", alt="clu", B=60, seed=2)
+    aware = Q.parametric_delta_bic(dup, null="ind", alt="clu", B=60, seed=2, families=fam)
+    assert naive["observed"] == pytest.approx(aware["observed"])
+    assert aware["null_q95"] > 2 * max(naive["null_q95"], 1.0)
+    assert aware["p"] >= naive["p"]
+    assert aware["B"] == 60 and 0 < aware["p_mc"] <= 1
+    # without families the old behaviour is unchanged
+    again = Q.parametric_delta_bic(dup, null="ind", alt="clu", B=60, seed=2)
+    assert again["p"] == naive["p"] and again["null_mean"] == naive["null_mean"]
+    with pytest.raises(ValueError):
+        Q.parametric_delta_bic(dup, null="ind", alt="clu", B=5, families=fam[:-1])

@@ -206,22 +206,48 @@ def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het"
     return dict(best=best, models=out)
 
 
-def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0):
+def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0, families=None):
     """Parametric bootstrap for 'alt beats null by this much': simulate from the fitted NULL model,
     refit both, and compare the observed BIC(null) - BIC(alt) (positive favours alt) with the
-    simulated distribution. p = fraction of simulated values >= observed."""
+    simulated distribution. p = fraction of simulated values >= observed.
+
+    families: optional array (one id per read) marking reads that are copies of ONE molecule (UMI
+    or PCR family). Without it every read is treated as an independent molecule, which is
+    anticonservative when duplicates exist (duplicates multiply the log-likelihood gain). With it,
+    the null model is fitted on one read per family and each simulated molecule is copied to the
+    observed family size, i.e. the worst case in which all reads of a family are identical. Do NOT
+    pass library-replicate ids here: replicates are independent sets of molecules; analyse them
+    separately instead.
+    Returns also p_mc = (1 + #{sim >= obs}) / (B + 1), the Monte Carlo standard error p_se of p,
+    and B and seed, to be reported with the result."""
     rng = np.random.default_rng(seed)
     N, T = counts.shape
+    sizes, fit_data = None, counts
+    if families is not None:
+        fam = np.asarray(families)
+        if len(fam) != N:
+            raise ValueError("families must have one id per read")
+        uniq, first, sizes = np.unique(fam, return_index=True, return_counts=True)
+        fit_data = counts[np.sort(first)]
+        sizes = sizes[np.argsort(first)]  # sizes in the same order as fit_data rows
 
     def dbic(x):
         fn, fa = FITTERS[null](x), FITTERS[alt](x)
         return (fn["k"] - fa["k"]) * math.log(N) - 2 * (fn["ll"] - fa["ll"])
 
+    def draw(fit_null):
+        if sizes is None:
+            return simulate_from(fit_null, N, T, rng)
+        return np.repeat(simulate_from(fit_null, len(sizes), T, rng), sizes, axis=0)
+
     obs = dbic(counts)
-    fit_null = FITTERS[null](counts)
-    sim = np.array([dbic(simulate_from(fit_null, N, T, rng)) for _ in range(B)])
+    fit_null = FITTERS[null](fit_data)
+    sim = np.array([dbic(draw(fit_null)) for _ in range(B)])
+    k = int((sim >= obs).sum())
+    p = k / B
     return dict(observed=float(obs), null_mean=float(sim.mean()), null_q95=float(np.quantile(sim, 0.95)),
-                p=float((sim >= obs).mean()), B=B)
+                p=float(p), p_mc=float((1 + k) / (B + 1)), p_se=float(math.sqrt(max(p * (1 - p), 1e-12) / B)),
+                B=B, seed=seed)
 
 
 def compare(counts):
