@@ -93,14 +93,23 @@ def main(argv=None):
     ap.add_argument("--out", default="analysis/results")
     ap.add_argument("--md5", default=EXPECTED_MD5)
     a = ap.parse_args(argv)
+    zp = Path(a.zip_path).expanduser()
+    if zp.is_dir():
+        sys.exit(f"{zp} is a folder, not a zip. If your browser unpacked the download automatically (Safari does by default), "
+                 "download again with automatic opening switched off, or with curl, and pass the .zip file.")
+    if not zp.exists():
+        sys.exit(f"file not found: {zp}\nDownload fidelity_zenodo.zip from the Zenodo record first, then pass its real path "
+                 "(for example ~/Downloads/fidelity_zenodo.zip). Any placeholder path in instructions (such as /path/to/...) must be replaced by the real one.")
+    if not zipfile.is_zipfile(zp):
+        sys.exit(f"{zp} is not a readable zip file (an interrupted download? compare its size with 57.0 MB).")
     out = Path(a.out)
     (out / "notebooks").mkdir(parents=True, exist_ok=True)
-    md5, sha = hash_file(a.zip_path)
+    md5, sha = hash_file(zp)
     L = ["# DATA_INVENTORY (draft written by analysis/stage_a_inventory.py)", "",
          "Stage A inventory. Facts below were computed from the archive; nothing was extracted, executed or fitted.", "",
-         "## Archive", f"- file: `{Path(a.zip_path).name}`", f"- md5: `{md5}` ({'MATCHES' if md5 == a.md5 else 'DIFFERS FROM'} the expected `{a.md5}`)",
+         "## Archive", f"- file: `{zp.name}`", f"- md5: `{md5}` ({'MATCHES' if md5 == a.md5 else 'DIFFERS FROM'} the expected `{a.md5}`)",
          f"- sha256: `{sha}`"]
-    with zipfile.ZipFile(a.zip_path) as zf:
+    with zipfile.ZipFile(zp) as zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         total = sum(i.file_size for i in infos)
         if total > MAX_TOTAL_UNCOMPRESSED:

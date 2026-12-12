@@ -10,8 +10,9 @@
 3. Do **not** download the 20 GB raw archive yet.
 3b. Stage A can be done without any agent, in one command, on the machine that holds the downloaded zip (nothing is extracted or executed; see the docstring of the script):
 ```
-python3 -I analysis/stage_a_inventory.py /path/to/fidelity_zenodo.zip --count
+python3 -I analysis/stage_a_inventory.py ~/Downloads/fidelity_zenodo.zip --count
 ```
+Use the real path of the file you downloaded (here the usual Downloads folder). On a Mac, Safari unpacks zip files automatically and deletes the zip; if you only find a folder, switch off Safari > Settings > General > "Open safe files after downloading" and download again, or use Chrome, or `curl -L -o ~/Downloads/fidelity_zenodo.zip "https://zenodo.org/records/13891380/files/fidelity_zenodo.zip?download=1"` (the usual Zenodo file-URL pattern; not verified for this record).
 It writes `analysis/results/DATA_INVENTORY_DRAFT.md` (sizes, SHA256, first records, record counts, the reference sequences with the identity check, the notebook code as text). `--count` gives counts and length distributions, which are descriptive inventory, not results. The questions that need direct evidence are left marked NOT DETERMINED. Give the draft to both analysts.
 4. Setup (Mac or Linux):
 ```

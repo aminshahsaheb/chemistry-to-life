@@ -316,3 +316,16 @@ def test_stage_a_inventory_on_synthetic_zip(tmp_path):
     code = (out / "notebooks" / "nb.ipynb.code.txt").read_text(encoding="utf-8")
     assert "os.system" in code                          # copied as text only, not executed
     assert not any(p.name == "SHOULD_NOT_RUN" for p in tmp_path.iterdir())
+
+
+def test_stage_a_inventory_friendly_errors(tmp_path):
+    from analysis import stage_a_inventory as S
+    for arg, needle in ((str(tmp_path / "nope.zip"), "file not found"), (str(tmp_path), "is a folder")):
+        with pytest.raises(SystemExit) as e:
+            S.main([arg, "--out", str(tmp_path / "o")])
+        assert needle in str(e.value)
+    bad = tmp_path / "bad.zip"
+    bad.write_bytes(b"not a zip")
+    with pytest.raises(SystemExit) as e:
+        S.main([str(bad), "--out", str(tmp_path / "o")])
+    assert "not a readable zip" in str(e.value)
