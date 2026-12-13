@@ -185,3 +185,9 @@ corrections:
     now: "The caution was right to ask for an independent check, and the sequence was indeed wrong, but the triplet list was correct (C-26, C-60). The error was the ORDER: the figure draws the blocks in the reverse of the 5' to 3' order of the product. Neither analyst could see this without the reference file; the dispute is resolved by data, not by agreement."
     round: 11
     where_fixed: "ledger/claims.yaml C-26, C-35, C-60, ledger/disagreements.yaml D-02"
+  - id: X-32
+    by: claude
+    was: "analysis/qt45_error_models.py (rounds 1-11): the four models pool all triplet positions, so data in which some positions are simply harder could be classified as clustered (clu beating ind) with no clustering at all. scan_windows returned p_null = 0.0, and the inventory and C-26 quoted 'about 1 in 1.3e13' for the 13-triplet match as if it were a chance probability."
+    now: "Added ind_pos and clu_pos (position-specific rates) and the rule that 'clustering supported' needs clu_pos to beat ind_pos on one pre-specified pair (C-65, C-66): simulated independent position-dependent errors give p_mc = 0.005 for ind vs clu but 0.86 for ind_pos vs clu_pos. scan_windows now returns p_mc = (1+k)/(n+1), never 0, and the 1/C(64,13) figure is described as an illustration of specificity, not a p-value (C-67). Not corrected: heterogeneity between molecules is not position-adjusted (C-65)."
+    round: 12
+    where_fixed: "analysis/qt45_error_models.py, analysis/qt45_sequence_check.py, analysis/stage_a_inventory.py, tests/test_numbers.py, analysis/qt45_fastq_plan.md, analysis/gate2_agent_prompt.md, analysis/results/DATA_INVENTORY.md, ledger/claims.yaml C-26, C-54, C-64..C-67"

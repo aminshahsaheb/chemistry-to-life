@@ -344,6 +344,7 @@ def test_real_reference_window_matches_paper_identities_and_triplets():
     assert len(REF_PLUS) == len(REF_MINUS) == 74
     rp = SC.scan_windows(REF_PLUS, n_null=300, seed=0)
     assert rp["best"] == (14, "as given", 13) and rp["runner_up"] <= 8 and rp["p_null"] == 0.0
+    assert rp["p_mc"] == pytest.approx(1 / 301) and rp["n_null"] == 300  # never reported as p = 0
     assert rp["window"] == "GGCAGGGCAGCGCAGUCGGACAUUGAUAACGGAAUCGAGCCCGCC"
     rm = SC.scan_windows(REF_MINUS, n_null=300, seed=0)
     assert rm["best"][0] == 14 and rm["best"][1] == "revcomp" and rm["runner_up"] <= 8
@@ -360,3 +361,29 @@ def test_real_reference_window_matches_paper_identities_and_triplets():
     gpt_blocks = ["GCC", "CCC", "GAG", "AUC", "GGA", "AAC", "AUUGAU", "GAC", "UCG", "CAG", "GCG", "GCA", "AGG", "GGC"]
     assert "".join(reversed(gpt_blocks)) == rp["window"]
     assert "".join(gpt_blocks) == SC.GPT_ROUND4_PLUS and SC.GPT_ROUND4_PLUS != rp["window"]
+
+
+def test_position_models_are_consistent_and_nested():
+    rng = np.random.default_rng(5)
+    X = Q.sim_clu_pos(rng, 4000)
+    for name in ("ind_pos", "clu_pos"):
+        fit = Q.FITTERS[name](X)
+        assert Q.read_loglik(fit, X).sum() == pytest.approx(fit["ll"], rel=1e-9)  # fitter and per-read likelihood agree
+    assert Q.fit_ind_pos(X)["ll"] >= Q.fit_ind(X)["ll"] - 1e-6   # ind is nested in ind_pos
+    assert Q.fit_clu_pos(X)["ll"] >= Q.fit_clu(X)["ll"] - 1e-6   # clu is nested in clu_pos
+    fit = Q.fit_ind_pos(Q.sim_ind_pos(rng, 60000))
+    assert fit["params"]["e"] == pytest.approx(np.linspace(0.01, 0.15, 15), abs=0.004)  # generator recovered
+    sim = Q.simulate_from(Q.fit_clu_pos(X), 60000, 15, np.random.default_rng(1))
+    assert Q.fit_clu_pos(sim)["params"]["tau"] == pytest.approx(Q.fit_clu_pos(X)["params"]["tau"], abs=0.02)
+
+
+def test_position_effects_alone_fake_clustering_unless_position_is_modelled():
+    rng = np.random.default_rng(3)
+    X = Q.sim_ind_pos(rng, 6000)                      # independent errors, hard and easy positions
+    assert Q.compare(X)["best_bic"] in ("clu", "cluhet")                    # the four pooled models are fooled
+    assert Q.compare(X, models=Q.ALL_MODELS)["best_bic"] == "ind_pos"       # the position-aware set is not
+    assert Q.parametric_delta_bic(X, "ind", "clu", B=39, seed=1)["p_mc"] <= 0.05          # false 'clustering'
+    assert Q.parametric_delta_bic(X, "ind_pos", "clu_pos", B=39, seed=1)["p_mc"] > 0.05  # no clustering beyond position
+    Y = Q.sim_clu_pos(rng, 6000)                      # real clustering on top of position effects
+    assert Q.compare(Y, models=Q.ALL_MODELS)["best_bic"] == "clu_pos"
+    assert Q.parametric_delta_bic(Y, "ind_pos", "clu_pos", B=39, seed=1)["p_mc"] <= 0.05

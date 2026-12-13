@@ -17,6 +17,12 @@ Models (nt-level errors inside T*3 positions):
         that a triplet is wrong; a wrong triplet has j wrong nt with probabilities (pi1, pi2, pi3).
         k = 4 (a, b, pi1, pi2). Nests `clu` (a, b -> infinity). Added after GPT's round-4 critique:
         the three simple models are not mutually exclusive mechanisms.
+  ind_pos : independent errors, but each triplet position t has its own rate e_t.   k = T
+  clu_pos : clustered errors with a position-specific triplet-error probability tau_t and a common
+        (pi1, pi2, pi3).   k = T + 2. Added after GPT's round-12 review: the four models above pool all
+        positions, so on data in which some positions are simply harder, `clu` can beat `ind` without any
+        clustering. 'Clustering beyond position effects' is ind_pos vs clu_pos (use compare(..., models=ALL_MODELS)).
+        Between-molecule heterogeneity (`het`) is NOT position-adjusted in this module (limitation, C-65).
 Selection by BIC (and AIC). Same data, same likelihood scale (probability of the observed matrix).
 BIC alone does not show that the winner is the true mechanism; also report the bootstrap interval
 for m, the cross-validated log-likelihood and the parametric-bootstrap p-value (functions below).
@@ -26,6 +32,7 @@ Independence caveat: reads that share a PCR/UMI family are not independent molec
 import math
 import numpy as np
 from scipy.optimize import minimize
+from scipy.special import xlogy
 
 C3 = np.array([1.0, 3.0, 3.0, 1.0])  # binomial(3, j) coefficients
 
@@ -118,7 +125,34 @@ def fit_cluhet(counts):
                             pi=pi.tolist(), m=m))
 
 
-FITTERS = {"ind": fit_ind, "clu": fit_clu, "het": fit_het, "cluhet": fit_cluhet}
+def fit_ind_pos(counts):
+    """Independent errors with a position-specific rate e_t for every triplet position t (binomial(3, e_t)).
+    The null that separates 'some positions are hard' from 'errors cluster inside a triplet'. k = T."""
+    N, T = counts.shape
+    S = counts.sum(axis=0).astype(float)
+    e = S / (3.0 * N)
+    ll = _logC3(counts) + float((xlogy(S, e) + xlogy(3.0 * N - S, 1.0 - e)).sum())
+    return dict(model="ind_pos", k=T, ll=float(ll), params=dict(e=e.tolist()))
+
+
+def fit_clu_pos(counts):
+    """Clustered errors with a position-specific triplet-error probability tau_t and a common split
+    (pi1, pi2, pi3) of the number of wrong nt inside a wrong triplet. k = T + 2. Position effects are
+    absorbed in both ind_pos and clu_pos, so ind_pos vs clu_pos asks about clustering beyond position."""
+    N, T = counts.shape
+    n0 = (counts == 0).sum(axis=0).astype(float)
+    tau = 1.0 - n0 / N
+    nj = np.array([(counts == j).sum() for j in (1, 2, 3)], dtype=float)
+    pi = nj / nj.sum() if nj.sum() > 0 else np.array([1.0, 0.0, 0.0])
+    ll = float(xlogy(n0, 1.0 - tau).sum() + xlogy(N - n0, tau).sum() + xlogy(nj, pi).sum())
+    m = float((pi * np.array([1, 2, 3])).sum())
+    return dict(model="clu_pos", k=T + 2, ll=ll, params=dict(tau=tau.tolist(), pi=pi.tolist(), m=m))
+
+
+FITTERS = {"ind": fit_ind, "clu": fit_clu, "het": fit_het, "cluhet": fit_cluhet,
+           "ind_pos": fit_ind_pos, "clu_pos": fit_clu_pos}
+BASE_MODELS = ("ind", "clu", "het", "cluhet")
+ALL_MODELS = BASE_MODELS + ("ind_pos", "clu_pos")
 
 
 def read_loglik(fit, counts):
@@ -138,6 +172,15 @@ def read_loglik(fit, counts):
         pi = np.maximum(np.array(P["pi"]), 1e-300)
         lp = np.concatenate([[0.0], np.log(pi)])[counts].sum(axis=1)
         return lp + _bb_terms(P["a"], P["b"], (counts > 0).sum(axis=1), T)
+    if fit["model"] == "ind_pos":
+        e = np.clip(np.array(P["e"]), 1e-12, 1 - 1e-12)
+        return (np.log(C3[counts]).sum(axis=1) + (counts * np.log(e)).sum(axis=1)
+                + ((3 - counts) * np.log1p(-e)).sum(axis=1))
+    if fit["model"] == "clu_pos":
+        tau = np.clip(np.array(P["tau"]), 1e-12, 1 - 1e-12)
+        pi = np.maximum(np.array(P["pi"]), 1e-300)
+        wrong = np.log(tau)[None, :] + np.concatenate([[0.0], np.log(pi)])[counts]
+        return np.where(counts == 0, np.log1p(-tau)[None, :], wrong).sum(axis=1)
     raise ValueError(fit["model"])
 
 
@@ -148,6 +191,12 @@ def simulate_from(fit, N, T, rng):
         return rng.binomial(3, P["e"], size=(N, T))
     if fit["model"] == "het":
         return rng.binomial(3, rng.beta(P["a"], P["b"], size=N)[:, None], size=(N, T))
+    if fit["model"] == "ind_pos":
+        return rng.binomial(3, np.array(P["e"])[None, :], size=(N, T))
+    if fit["model"] == "clu_pos":
+        wrong = rng.random((N, T)) < np.array(P["tau"])[None, :]
+        j = rng.choice([1, 2, 3], size=(N, T), p=np.array(P["pi"]) / np.sum(P["pi"]))
+        return np.where(wrong, j, 0)
     if fit["model"] == "clu":
         tau = np.full((N, 1), P["tau"])
     else:
@@ -195,7 +244,7 @@ def bootstrap_m(counts, B=1000, seed=0, groups=None, weighting="reads"):
                 weighting=weighting if groups is not None else "reads")
 
 
-def cross_validate(counts, k=5, seed=0, groups=None, models=("ind", "clu", "het", "cluhet")):
+def cross_validate(counts, k=5, seed=0, groups=None, models=BASE_MODELS):
     """k-fold held-out log-likelihood. Folds are blocks of reads (or whole groups).
     Returns total held-out LL per model and, for each model, the paired difference to the best
     model with its standard error (a large |diff|/se favours the best model out of sample).
@@ -318,9 +367,11 @@ def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0, families=
                 B=B, seed=seed)
 
 
-def compare(counts):
+def compare(counts, models=BASE_MODELS):
+    """Fit and compare models (default: the four of rounds 1-10; pass models=ALL_MODELS to include the
+    position-specific ind_pos and clu_pos, which the primary clustering test of gate 2 uses)."""
     N = counts.shape[0]
-    fits = [fit_ind(counts), fit_clu(counts), fit_het(counts), fit_cluhet(counts)]
+    fits = [FITTERS[m](counts) for m in models]
     for f in fits:
         f["aic"] = 2 * f["k"] - 2 * f["ll"]
         f["bic"] = f["k"] * math.log(N) - 2 * f["ll"]
@@ -338,6 +389,18 @@ def sim_clu(rng, N, T=15, tau=0.137, pi=(0.80, 0.18, 0.02)):
     wrong = rng.random((N, T)) < tau
     j = rng.choice([1, 2, 3], size=(N, T), p=pi)
     return np.where(wrong, j, 0)
+
+
+def sim_ind_pos(rng, N, T=15, lo=0.01, hi=0.15):
+    """Independent errors whose rate differs between triplet positions (hard and easy positions)."""
+    return rng.binomial(3, np.linspace(lo, hi, T)[None, :], size=(N, T))
+
+
+def sim_clu_pos(rng, N, T=15, lo=0.04, hi=0.25, pi=(0.80, 0.18, 0.02)):
+    """Clustered errors on top of position-specific triplet-error probabilities."""
+    tau = np.linspace(lo, hi, T)[None, :]
+    wrong = rng.random((N, T)) < tau
+    return np.where(wrong, rng.choice([1, 2, 3], size=(N, T), p=pi), 0)
 
 
 def sim_het(rng, N, T=15, a=2.0, b=32.0):
@@ -360,13 +423,13 @@ def load_counts_tsv(path):
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1:
-        res = compare(load_counts_tsv(sys.argv[1]))
+        res = compare(load_counts_tsv(sys.argv[1]), models=ALL_MODELS)
         print(res["summary"], "best by BIC:", res["best_bic"])
         for f in res["fits"]:
-            print(f"{f['model']:4s} k={f['k']} LL={f['ll']:.1f} AIC={f['aic']:.1f} BIC={f['bic']:.1f} {f['params']}")
+            print(f"{f['model']:8s} k={f['k']} LL={f['ll']:.1f} AIC={f['aic']:.1f} BIC={f['bic']:.1f} {f['params']}")
     else:
         rng = np.random.default_rng(11)
-        for name, gen in (("ind", sim_ind), ("clu", sim_clu), ("het", sim_het)):
-            res = compare(gen(rng, 20000))
+        for name, gen in (("ind", sim_ind), ("clu", sim_clu), ("het", sim_het), ("ind_pos", sim_ind_pos), ("clu_pos", sim_clu_pos)):
+            res = compare(gen(rng, 20000), models=ALL_MODELS)
             print(f"generated by {name}: best by BIC = {res['best_bic']}; perfect={res['summary']['perfect_fraction']:.3f}; "
                   f"nt fidelity={res['summary']['nt_fidelity']:.3f}")

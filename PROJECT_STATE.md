@@ -4,7 +4,7 @@
 > Detailed records: `ledger/*.yaml` (claims, sources, disagreements, corrections), `rounds/` (messages and raw replies), `analysis/` (tested code).
 > Persian mirror: `PROJECT_STATE.fa.md`. If the two differ, this English file is canonical; the Persian file lists the date it was last synced.
 
-**Last updated:** 2026-12-13 (round 11) · **Round:** 5 closed; **cycle 1 closed**; cycle 2 proposed (rules in PROTOCOL section 8); decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
+**Last updated:** 2026-12-13 (round 12) · **Round:** 5 closed; **cycle 1 closed**; cycle 2 proposed (rules in PROTOCOL section 8); decision note 001 agreed by both analysts, awaiting the human maintainer · **Maintainers:** a human, plus Claude and GPT as analysts.
 
 ## 0. What this project is, and is not
 
@@ -45,6 +45,7 @@ It **is not**: original experimental research, a peer-reviewed review, or a clai
 
 - **Decision (note 001, both analysts):** limited continuation. Gates 1 (sources and evidence matrix), 2 (QT45 read analysis) and 3 (membrane/chemistry window) first; **S2 and S4 are not started** (`decisions/001_cycle1_decision.md`).
 - **The reconstructed 45-nt (+) sequence was wrong, the 13-triplet list was right** (round 11, real data; C-26, C-35, C-60, D-02 resolved, pending GPT's reproduction): the 74-nt reference `QT45plusref.fasta` holds the ribozyme window `GGCAGGGCAGCGCAGUCGGACAUUGAUAACGGAAUCGAGCCCGCC` (14 of 14 paper identities, hexamer at 22-27), whose tiling gives exactly GPT's 13 triplets, but in the reverse of the figure's block order.
+- **Position effects must be modelled before 'clustering' is claimed** (round 12; C-65, C-66, C-64, C-67, X-32): on simulated independent data with position-dependent rates the pooled models report false clustering (p_mc 0.005), while the position-specific pair `ind_pos` vs `clu_pos` does not (p_mc 0.86). The pre-registration fixes ONE primary pair (`ind_pos` vs `clu_pos`), reports the pre-joined hexamer separately from the triplet columns, and quotes window-scan results as Monte-Carlo p (never 0). Heterogeneity between molecules is not position-adjusted (limitation). No model has been fitted to real reads yet.
 - **Λ_preRNA is withdrawn** (C-33). Replaced by separate outputs h_comp, Δh, β_C, V_C, r (+ P_h, K_eff, Price, extinction) and the null M_RNA0 with r_null = 1/N0 (C-41, C-42, checked in the toy). No discriminator between protocell-first and RNA-first views is known (C-46).
 - **D_C falsifier** (C-34, C-43): principal at N0 = 5 and 10, sensitivity at N0 = 2 and 50; GPT's independent rerun agrees.
 - **Membrane compatibility with QT45 conditions is not shown** (C-45): pure myristoleic acid vesicles tolerated about 0.5 mM Mg (pH 8.5); QT45 runs at 0.4 mM Mg, pH 9, 0.01 % Tween 20, −7 °C; nothing read tests those together.
@@ -52,7 +53,7 @@ It **is not**: original experimental research, a peer-reviewed review, or a clai
 ### 2.2 Open (see disagreements.yaml)
 | id | topic | carried to |
 | --- | --- | --- |
-| D-12 | Dryad README text (Q30 quote by GPT, not reproduced by Claude); the Zenodo side is settled by the inventory | stage A notebook text |
+| D-12 | Dryad README text (Q30: GPT's direct reading of the official page, rounds 10 and 12, not reproduced by Claude, consistent with the archive; C-54); the Zenodo side is settled by the inventory | human search of the page for 'Q30' (optional) |
 | D-03 | triplet-clustering hypothesis, m ≈ 1.29; four-model comparison on real reads | gate 2 |
 | D-01 | R10 article page (unresolved; no gate depends on it; optional: human opens `10.1007/s11084-026-09753-5`) | none |
 | C-45 | is any membrane type compatible with the QT45 conditions? | gate 3 |
@@ -91,10 +92,10 @@ S0 source cleanup → S1 evidence matrix (conditions, concentrations, yields, fi
 
 ## 6. Next actions (from decision note 001)
 0. **Cycle 2 (proposed by GPT, 2026-12-12; accepted by Claude with amendments, rules in PROTOCOL section 8):** priority order gate 2 (real QT45 data) → gate 3 (membrane compatibility screen) → finish S0/S1. Round 7-8 (GPT's reviews of the Gate 2 prompt) fixed the order, and only stage A is to be run first (stages B and C after review by the other analyst; the family-aware bootstrap and DeltaBIC need an independent review first, C-55; the primary estimand is error per independent molecule, C-56; stage A was run by the maintainer on 2026-12-12 (`analysis/results/DATA_INVENTORY.md`, C-53, C-59..C-63): the archive matches its md5, the references are 74 nt, the processed files are FASTA (no quality), all seven come from one run and no replicate or UMI is visible; the notebook code text (`analysis/results/notebooks/*.code.txt`) still has to be read to say which file is which reaction; the analysis paths are fixed in C-57; GPT quotes the Q30 sentence of the Dryad README, which Claude has not reproduced, C-54): stage A inventory of the 57 MB Zenodo archive (C-49, no model fitting), stage B pre-registration (C-50..C-52), stage C analysis, then independent review. The Dryad file layout is still unconfirmed by an archive listing (C-48, D-12). If the processed files are FASTA without per-base quality (C-54), quality-sensitivity checks need the 20 GB raw FASTQ, to be decided after stage A.
-1. **Human or an agent with network access (e.g. Claude Code, if the plan includes it):** gate 2, following `analysis/gate2_agent_prompt.md` (guardrails, pre-registration, untrusted data) and the steps in `analysis/qt45_fastq_plan.md`: Zenodo processed data first, then the references, then the four-model comparison. This is the one concretely new computation in the project and nobody has run it. A second analyst or agent reviews the result before it enters the ledger.
+1. **Human or an agent with network access (e.g. Claude Code, if the plan includes it):** gate 2, following `analysis/gate2_agent_prompt.md` (guardrails, pre-registration, untrusted data) and the steps in `analysis/qt45_fastq_plan.md`: Zenodo processed data first, then the references, then the six-model comparison (four pooled models plus the position-specific `ind_pos` and `clu_pos`; primary pair `ind_pos` vs `clu_pos`). This is the one concretely new computation in the project and nobody has run it. A second analyst or agent reviews the result before it enters the ledger.
 2. **Claude:** finish the source checks that need only search (Mizuuchi 2018 manuscript, Matsumura 2016, Bansho 2016) as far as the tools allow.
 3. **GPT (new chat, with this file):** the S3-lite literature screen with source-check levels, including whether fatty alcohols raise Mg²⁺ tolerance.
-4. **Human (optional):** open Fig. 4C and check the triplet list; open the R10 DOI; accept or amend `decisions/001_cycle1_decision.md`.
+4. **Human:** attach the notebook text `analysis/results/notebooks/self_fid_slim.ipynb.code.txt` (17 code cells, written by the stage A script, never executed) to the next message to both analysts; it answers the NOT DETERMINED items (C-62). Optional: search the public Dryad page for 'Q30' (closes D-12); open the R10 DOI; accept or amend `decisions/001_cycle1_decision.md`.
 5. **After gates 1-3:** decide on S2 in a new decision note. Then return to the wider path (cooperation → major transitions → intelligence → other planets).
 
 ## 7. How to resume in a new chat

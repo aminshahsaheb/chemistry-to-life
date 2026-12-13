@@ -106,7 +106,10 @@ def scan_windows(seq, L=45, n_null=1000, seed=0):
     L-nt window of both strands and count how many of the PAPER_CONSTRAINTS identities each reproduces
     at natural numbering INSIDE the window; compare the best window with the best window of
     composition-preserving shuffles of the whole sequence.
-    Returns dict(best=(score, strand, offset), window, runner_up, null_q95, p_null, n_windows)."""
+    Returns dict(best=(score, strand, offset), window, runner_up, null_q95, p_null, p_mc, n_null, n_windows).
+    Report p_mc = (1 + k) / (n_null + 1), k = shuffles at least as good as the best window: it is never 0
+    and says 'fewer than 1 in n_null+1'. p_null is the raw share, 0.0 when no shuffle reaches the score,
+    and must not be quoted as a probability of zero (GPT, round 12)."""
     def windows(s):
         for strand, t in (("as given", s), ("revcomp", revcomp(s))):
             for o in range(0, len(t) - L + 1):
@@ -126,7 +129,8 @@ def scan_windows(seq, L=45, n_null=1000, seed=0):
     b = rows[0]
     return dict(best=(b[0], b[1], b[2]), window=b[3], runner_up=rows[1][0] if len(rows) > 1 else None,
                 null_q95=best_null[int(0.95 * (len(best_null) - 1))],
-                p_null=sum(1 for x in best_null if x >= b[0]) / n_null, n_windows=len(rows),
+                p_null=sum(1 for x in best_null if x >= b[0]) / n_null,
+                p_mc=(1 + sum(1 for x in best_null if x >= b[0])) / (n_null + 1), n_null=n_null, n_windows=len(rows),
                 constraints=len(PAPER_CONSTRAINTS))
 
 

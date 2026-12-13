@@ -1,6 +1,6 @@
 # Gate 2: prompt for an agent that has network access
 
-**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); what remains of stage A is reading the notebook code text and answering the NOT DETERMINED items (C-62); stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance.
+**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); what remains of stage A is reading the notebook code text and answering the NOT DETERMINED items (C-62); stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance. Round 12 (GPT's review of stage A): the position-specific models `ind_pos` and `clu_pos`, ONE pre-specified primary pair, the hexamer reported separately, p_mc instead of p = 0 (C-64..C-67, X-32).
 **Who runs it:** a person, or any coding agent, on a computer with network access (for example Claude Code; check yourself whether your plan includes it. The prompt is tool-agnostic and every step can also be done by hand).
 **What it settles:** D-02 (the 13-triplet list), D-03 (clustered vs independent vs heterogeneous errors), and whether the real data can answer the question at all. It does not show anything about self-replication or the origin of life (see the last section of `qt45_fastq_plan.md`).
 
@@ -108,18 +108,24 @@ Stage B: pre-registration (still no model fitting)
    allowed (best case: inconclusive, anticonservative); (c) the error-floor handling: only a known-sequence control
    that went through the same library preparation counts; product data such as the hammerhead
    sets do not; if none exists, report the floor as unknown and give a sensitivity analysis
-   instead of subtracting a constant; (d) the four models and the decision rule of the plan's
-   reporting rule; (e) the parametric bootstrap: B >= 2000 for the primary comparison (winner
-   against runner-up), fixed seed; report B, seed, p, p_mc and p_se; `families=` only in PATH 2;
+   instead of subtracting a constant; (d) the six models (ind, clu, het, cluhet and the position-specific ind_pos, clu_pos;
+   compare(counts, models=ALL_MODELS)) and the decision rule of the plan's reporting rule;
+   (e) the parametric bootstrap: ONE primary pair fixed here before any result, ind_pos vs
+   clu_pos (a winner vs runner-up chosen from the data is not allowed as the primary test; any
+   other pair is exploratory and Holm-adjusted if reported), B >= 2000, fixed seed; report B, seed, p, p_mc and p_se; `families=` only in PATH 2;
    the 20 collapse seeds and k are listed; (f) which datasets are analysed: full-length ungapped,
-   truncated, indel reads, each with its fraction. Later changes go in a new commit with a reason.
+   truncated, indel reads, each with its fraction; (g) the matrix definition: (-) strand T = 15 with
+   the triplet frame taken from the notebook and the reference (not yet determined, C-62); (+)
+   strand 13 triplet columns with the pre-joined hexamer reported separately (0..6 wrong nt), the
+   hexamer as two triplets only as a labelled sensitivity analysis (C-64). Later changes go in a
+   new commit with a reason.
 STOP. Show me PREREG.md. The other analyst reviews the statistic (DeltaBIC, the unit of
 independence, the family-aware bootstrap) before stage C is allowed.
 
 Stage C: analysis (only after I approve stages A and B)
 6. Run only the processing steps that the processed files do not already contain. Do not
    repeat demultiplexing if per-reaction files exist.
-7. Build the N x T matrices, run the four-model comparison under the PREREG rules per replicate
+7. Build the N x T matrices, run the six-model comparison under the PREREG rules per replicate
    and per filter variant, and report every item of the reporting rule.
 8. Classify the outcome as exactly one of: clustering supported; heterogeneity between
    molecules; independence; inconclusive. If the data cannot answer the question, say so

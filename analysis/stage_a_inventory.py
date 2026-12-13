@@ -157,7 +157,7 @@ def main(argv=None):
                     r = SC.scan_windows(s, L=45, n_null=1000, seed=0)
                     sc, strand, off = r["best"]
                     L.append(f"  - best window: {sc} of {r['constraints']} identities, strand {strand}, 0-based offset {off}, window `{r['window']}`; "
-                             f"runner-up window {r['runner_up']}; shuffled-null 95th percentile {r['null_q95']}; share of shuffles at least as good {r['p_null']:.4f}")
+                             f"runner-up window {r['runner_up']}; shuffled-null 95th percentile {r['null_q95']}; Monte-Carlo p = (1+k)/(n+1) = {r['p_mc']:.4f} with n = {r['n_null']} shuffles (never 0; read it as 'fewer than about 1 in n', not as a probability of zero)")
                     tl = SC.tile_window(r["window"])
                     if tl:
                         L.append(f"  - hexamer AUUGAU sits at window positions 22-27; triplets before {tl[0]}, after {tl[2]} (an inference from the tiling)")

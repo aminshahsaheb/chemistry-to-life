@@ -10,8 +10,8 @@ Run from the repository root: `python -m analysis.<module>`.
 | `triplet_cluster_fit.py` | triplet-clustering hypothesis (m), mixture example | hypothesis |
 | `price_check.py` | multilevel Price identity on synthetic data (weights n_k/n) | accounting identity |
 | `multilevel_sim.py` | cooperator–parasite–compartment toy with composition memory s | toy model |
-| `qt45_error_models.py` | compares independent / triplet-cluster / heterogeneity / clustered+heterogeneous error models on read-level counts; bootstrap interval for m (group-aware), cross-validated likelihood, parametric bootstrap | tool, validated on synthetic data only |
-| `qt45_sequence_check.py` | tests a candidate QT45 sequence against the base pairs named in the paper text (independent of the figure the candidate came from), with a shuffle null | check, computed |
+| `qt45_error_models.py` | compares independent / triplet-cluster / heterogeneity / clustered+heterogeneous error models and the position-specific `ind_pos` / `clu_pos` on read-level counts; bootstrap interval for m (group-aware), cross-validated likelihood, parametric bootstrap (family-aware) | tool, validated on synthetic data only |
+| `qt45_sequence_check.py` | tests a candidate QT45 sequence against the base pairs named in the paper text (independent of the figure the candidate came from), with a shuffle null; `scan_windows` finds the 45-nt window in the 74-nt references (Monte-Carlo p, never 0) | check, computed on the real reference files (C-60) |
 | `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
 | `bootstrap_calibration.py`, `calibration_runs.md` | simulation check of the family-aware parametric bootstrap and its recorded outputs | run, simulation only |
@@ -21,4 +21,4 @@ Run from the repository root: `python -m analysis.<module>`.
 
 `legacy/check_round2_original.py` is the superseded round-2 script (flawed Price toy, see `ledger/corrections.yaml` X-11), kept only to reproduce the numbers in the Persian supplement.
 
-Nothing here has been run on real QT45 sequencing data. Do not cite any output as a QT45 result until `qt45_error_models.py` has been run on it.
+Nothing here has been fitted to real QT45 sequencing reads (only the reference-window scan has used real files, C-60). Do not cite any output as a QT45 result until `qt45_error_models.py` has been run on it.
