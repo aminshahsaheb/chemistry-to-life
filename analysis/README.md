@@ -12,6 +12,7 @@ Run from the repository root: `python -m analysis.<module>`.
 | `multilevel_sim.py` | cooperator–parasite–compartment toy with composition memory s | toy model |
 | `qt45_error_models.py` | compares independent / triplet-cluster / heterogeneity / clustered+heterogeneous error models and the position-specific `ind_pos` / `clu_pos` on read-level counts; bootstrap interval for m (group-aware), cross-validated likelihood, parametric bootstrap (family-aware) | tool, validated on synthetic data only |
 | `qt45_sequence_check.py` | tests a candidate QT45 sequence against the base pairs named in the paper text (independent of the figure the candidate came from), with a shuffle null; `scan_windows` finds the 45-nt window in the 74-nt references (Monte-Carlo p, never 0) | check, computed on the real reference files (C-60) |
+| `track_a_authors_filter.py` | applies the authors' own read filter (notebook cells 1-2) to the processed FASTA files and prints reads, kept reads, perfect reads and fractions, next to the prediction registered in C-70 | tool for the maintainer's machine; tested on synthetic data only, not yet run on the real archive |
 | `dc_baseline.py` | D_C falsifier baseline for the toy (bootstrap interval over seeds) | toy model |
 | `qt45_fastq_plan.md` | how to produce the input for the tool from the public QT45 data | plan |
 | `bootstrap_calibration.py`, `calibration_runs.md` | simulation check of the family-aware parametric bootstrap and its recorded outputs | run, simulation only |

@@ -191,3 +191,9 @@ corrections:
     now: "Added ind_pos and clu_pos (position-specific rates) and the rule that 'clustering supported' needs clu_pos to beat ind_pos on one pre-specified pair (C-65, C-66): simulated independent position-dependent errors give p_mc = 0.005 for ind vs clu but 0.86 for ind_pos vs clu_pos. scan_windows now returns p_mc = (1+k)/(n+1), never 0, and the 1/C(64,13) figure is described as an illustration of specificity, not a p-value (C-67). Not corrected: heterogeneity between molecules is not position-adjusted (C-65)."
     round: 12
     where_fixed: "analysis/qt45_error_models.py, analysis/qt45_sequence_check.py, analysis/stage_a_inventory.py, tests/test_numbers.py, analysis/qt45_fastq_plan.md, analysis/gate2_agent_prompt.md, analysis/results/DATA_INVENTORY.md, ledger/claims.yaml C-26, C-54, C-64..C-67"
+  - id: X-33
+    by: claude
+    was: "analysis/gate2_agent_prompt.md (rounds 9-10): 'The 92.6% number probably belongs to the separate full-hammerhead archives; do not search this 57 MB archive for it.'"
+    now: "The 57 MB archive does contain a hammerhead branch (HHz_analysis_zenodo: four FASTA files, p10HHp1.fasta and HHz_fid_slim.ipynb; C-61), and GPT (round 13) names it as the place of the 92.6 % (seq0-HH; not yet verified, C-70). The guess was unfounded and already contradicted by the round-11 inventory. Text corrected; the HHz notebook text is requested."
+    round: 13
+    where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-70"

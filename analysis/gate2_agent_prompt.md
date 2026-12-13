@@ -1,6 +1,6 @@
 # Gate 2: prompt for an agent that has network access
 
-**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); what remains of stage A is reading the notebook code text and answering the NOT DETERMINED items (C-62); stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance. Round 12 (GPT's review of stage A): the position-specific models `ind_pos` and `clu_pos`, ONE pre-specified primary pair, the hexamer reported separately, p_mc instead of p = 0 (C-64..C-67, X-32).
+**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); the notebook code text was read by both analysts in round 13 (C-68 to C-73); Track A (the authors' own filter, `analysis/track_a_authors_filter.py`) is the next real-data step; stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance. Round 12 (GPT's review of stage A): the position-specific models `ind_pos` and `clu_pos`, ONE pre-specified primary pair, the hexamer reported separately, p_mc instead of p = 0 (C-64..C-67, X-32).
 **Who runs it:** a person, or any coding agent, on a computer with network access (for example Claude Code; check yourself whether your plan includes it. The prompt is tool-agnostic and every step can also be done by hand).
 **What it settles:** D-02 (the 13-triplet list), D-03 (clustered vs independent vs heterogeneous errors), and whether the real data can answer the question at all. It does not show anything about self-replication or the origin of life (see the last section of `qt45_fastq_plan.md`).
 
@@ -14,6 +14,12 @@ python3 -I analysis/stage_a_inventory.py ~/Downloads/fidelity_zenodo.zip --count
 ```
 Use the real path of the file you downloaded (here the usual Downloads folder). On a Mac, Safari unpacks zip files automatically and deletes the zip; if you only find a folder, switch off Safari > Settings > General > "Open safe files after downloading" and download again, or use Chrome, or `curl -L -o ~/Downloads/fidelity_zenodo.zip "https://zenodo.org/records/13891380/files/fidelity_zenodo.zip?download=1"` (the usual Zenodo file-URL pattern; not verified for this record).
 It writes `analysis/results/DATA_INVENTORY_DRAFT.md` (sizes, SHA256, first records, record counts, the reference sequences with the identity check, the notebook code as text). `--count` gives counts and length distributions, which are descriptive inventory, not results. The questions that need direct evidence are left marked NOT DETERMINED. Give the draft to both analysts.
+3c. Track A, the authors' own read filter, in one command (read-only on the zip, no model, takes a minute or two; `--limit 100000` first if you want a quick smoke test, which writes a file marked PARTIAL):
+```
+cd ~/chemistry-to-life && git pull
+python3 -I analysis/track_a_authors_filter.py ~/Downloads/fidelity_zenodo.zip
+```
+It writes `analysis/results/TRACK_A_DRAFT.md`: per file the reads, the reads that pass the notebook's filter, the perfect reads and the fractions, next to the prediction registered before the run (C-70). Send that file to both analysts.
 4. Setup (Mac or Linux):
 ```
 git clone https://github.com/aminshahsaheb/chemistry-to-life && cd chemistry-to-life
@@ -57,7 +63,7 @@ Stage A: inventory (no model fitting)
    as text) and then complete its NOT DETERMINED items yourself, from direct evidence only.
    (GPT reports, from the Zenodo archive PREVIEW and not from an extracted ZIP, seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
    QTminusbyQT_NNN, QTminusbyQT_def, QTplusby5TU_def, QTplusby5TU_defhex and QTplusbyQT_defhex,
-   four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number probably belongs to the separate full-hammerhead archives; do not search this 57 MB archive for it, and if it is absent say so.)
+   four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number belongs to hammerhead synthesis (seq0-HH), that is, to the HHz_analysis_zenodo branch of this same archive (GPT, round 13; the HHz notebook has not been read yet; an earlier version of this line guessed wrongly that it was in other archives, X-33); do not look for it among the seven self files.)
 2. Read the notebook text. Write down, step by step, what it does to the data (cleaning,
    reverse complement, read selection, alignment, pileup) and which parts are already applied to
    the processed files. Record the quality filter and the FASTQ-to-FASTA conversion as the
@@ -78,6 +84,7 @@ Stage A: inventory (no model fitting)
 STOP. Show me DATA_INVENTORY.md.
 
 Stage B: pre-registration (still no model fitting)
+4b. Track A (the authors' own filter, no model) is run by the maintainer before this stage (Human steps, 3c). Read analysis/results/TRACK_A_DRAFT.md, compare it with the prediction registered in C-70 and say which file-to-number mapping holds; a mismatch is a result, not a bug to hide.
 5. Write analysis/results/PREREG.md and commit it before computing any model result. It must
    fix: (a) the read-selection rules, with variants defined relative to the authors' own
    processing (default = the authors' rule). Processed FASTA files carry no per-base quality, so
@@ -115,7 +122,7 @@ Stage B: pre-registration (still no model fitting)
    other pair is exploratory and Holm-adjusted if reported), B >= 2000, fixed seed; report B, seed, p, p_mc and p_se; `families=` only in PATH 2;
    the 20 collapse seeds and k are listed; (f) which datasets are analysed: full-length ungapped,
    truncated, indel reads, each with its fraction; (g) the matrix definition: (-) strand T = 15 with
-   the triplet frame taken from the notebook and the reference (not yet determined, C-62); (+)
+   ONE triplet frame fixed from the paper's methods or figure legend, never from the data, the other as a labelled sensitivity analysis (two candidates, C-72); (+)
    strand 13 triplet columns with the pre-joined hexamer reported separately (0..6 wrong nt), the
    hexamer as two triplets only as a labelled sensitivity analysis (C-64). Later changes go in a
    new commit with a reason.

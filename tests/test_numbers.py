@@ -387,3 +387,54 @@ def test_position_effects_alone_fake_clustering_unless_position_is_modelled():
     Y = Q.sim_clu_pos(rng, 6000)                      # real clustering on top of position effects
     assert Q.compare(Y, models=Q.ALL_MODELS)["best_bic"] == "clu_pos"
     assert Q.parametric_delta_bic(Y, "ind_pos", "clu_pos", B=39, seed=1)["p_mc"] <= 0.05
+
+
+def test_track_a_constants_are_the_notebooks_and_equal_the_reference_files():
+    from analysis import track_a_authors_filter as TA
+    assert TA.CORRECT["plus"] == REF_PLUS.replace("U", "T") and TA.CORRECT["minus"] == REF_MINUS.replace("U", "T")
+    r = TA.rc_dna(TA.CORRECT["plus"])
+    assert r.index(TA.LEFT) == 0 and r.index(TA.RIGHT) + len(TA.RIGHT) == 74     # the filter cuts exactly the whole 74 nt
+    assert TA.authors_filter("ACGTACGTAC" + r + "TTGCA") == TA.CORRECT["plus"]
+    # the analysis window of the notebook, [13:-16], is the window found independently from the paper's identities (C-60)
+    w = TA.CORRECT["plus"][13:-16]
+    assert len(w) == 45 and SC.scan_windows(REF_PLUS, n_null=20)["window"].replace("U", "T") == w
+    # the (-) window of the same slice is NOT the reverse complement of the (+) window: it is shifted by one nucleotide (C-69)
+    wm = TA.CORRECT["minus"][13:-16]
+    assert wm != TA.rc_dna(w) and wm == "G" + TA.rc_dna(w)[:-1]
+
+
+def test_track_a_on_synthetic_zip_and_friendly_errors(tmp_path):
+    import zipfile
+    from analysis import track_a_authors_filter as TA
+    rcm, rcp = TA.rc_dna(TA.CORRECT["minus"]), TA.rc_dna(TA.CORRECT["plus"])
+
+    def mut(s, i):
+        return s[:i] + ("A" if s[i] != "A" else "C") + s[i + 1:]
+
+    flank = lambda s: "ACGTACGTAC" + s + "TTGCA"
+    minus = ([flank(rcm)] * 5 + [flank(mut(rcm, 30))] * 3 + [flank(mut(rcm, 3))] * 2          # 5 perfect, 3 window errors, 2 primer errors
+             + [flank(rcm[:40] + "G" + rcm[40:])] * 2 + [flank(rcm[:40] + rcm[41:])]            # insertion, deletion: length != 74
+             + [TA.CORRECT["minus"]])                                                            # wrong orientation
+    plus = [flank(rcp)] * 4 + [flank(mut(rcp, 30))] * 4
+    zp = tmp_path / "fake.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("a/self_analysis_zenodo/QT45minusref.fasta", ">m\n" + TA.CORRECT["minus"].replace("T", "U") + "\n")
+        z.writestr("a/self_analysis_zenodo/QT45plusref.fasta", ">p\n" + TA.CORRECT["plus"] + "\n")
+        z.writestr("a/self_analysis_zenodo/processed_self/QTminusbyQT_NNN.fasta", "".join(f">r{i}\n{s}\n" for i, s in enumerate(minus)))
+        z.writestr("a/self_analysis_zenodo/processed_self/QTplusbyQT_defhex.fasta", "".join(f">r{i}\n{s}\n" for i, s in enumerate(plus)))
+        z.writestr("a/self_analysis_zenodo/processed_self/QTplusby5TU_def.fasta", ">x\nACGT\n")
+        z.writestr("__MACOSX/a/self_analysis_zenodo/processed_self/._QTminusbyQT_def.fasta", "junk")
+        z.writestr("../evil.fasta", ">e\nACGT\n")
+    out = tmp_path / "out"
+    TA.main([str(zp), "--out", str(out)])
+    text = (out / "TRACK_A_DRAFT.md").read_text(encoding="utf-8")
+    # 14 reads: 5 perfect + 3 window errors are kept (8); a primer error, an insertion, a deletion and a wrong orientation are dropped
+    assert "| `QTminusbyQT_NNN` | minus | 14 | 8 | 0.5714 | 5 | 0.6250 |" in text
+    assert "| `QTplusbyQT_defhex` | plus | 8 | 8 | 1.0000 | 4 | 0.5000 |" in text
+    assert "minus True, plus True" in text and "NO |" in text                              # prediction not met by the fake data
+    assert "QTminusby5TU_NNN" in text and "NOT found" in text                               # missing expected files are listed
+    assert not (tmp_path / "evil.fasta").exists()
+    with pytest.raises(SystemExit):
+        TA.main([str(tmp_path / "nope.zip")])
+    with pytest.raises(SystemExit):
+        TA.main([str(tmp_path)])
