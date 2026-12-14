@@ -148,3 +148,10 @@ sources:
     checked_by: {claude: publisher_page, gpt: not_checked}
     status: verified_by_one
     notes: "Read through a summariser (round 14 follow-up). TruSeq indexes as read: 1 ATCACG, 2 CGATGT, 3 TTAGGC, 4 TGACCA, 5 ACAGTG, 6 GCCAAT, 7 CAGATC, 8 ACTTGA, 9 GATCAG, 10 TAGCTT, 11 GGCTAC, 12 CTTGTA, 13 AGTCAA, 14 AGTTCC. In the small-RNA adapters RPI1 contains CGTGAT and RPI2 ACATCG (the reverse complements of indexes 1 and 2). Illumina's own TruSeq Small RNA Indexes page lists pooling sets but no sequences. Vendor table, not a peer-reviewed source; the PDF itself has not been opened by Claude."
+  - id: S-22
+    ref: "Illumina, Illumina Adapter Sequences (document 1000000002694, v19), TruSeq Small RNA index adapters table, support-docs.illumina.com"
+    identifier: "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_19_illumina_adapter_sequences.pdf"
+    kind: other
+    checked_by: {claude: full_text_partial, gpt: publisher_page}
+    status: verified_by_both
+    notes: "Claude read the table through a summariser (characters 100000 onward of the PDF; the TruSeq Small RNA section starts on page 64). Columns: Index Name, Six-Base Sequence in Adapter, Six-Base Sequence for Sample Sheet. RPI1 CGTGAT / ATCACG; RPI2 ACATCG / CGATGT; RPI4 TGGTCA / TGACCA; RPI6 ATTGGC / GCCAAT; RPI8 TCAAGT / ACTTGA; RPI10 AAGCTA / TAGCTT; RPI13 TTGACT / AGTCAA; RPI14 GGAACT / AGTTCC. The document does not say the two columns are reverse complements; by code they are, in all eight rows. GPT read the HTML page support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm (Claude's fetch of that page was refused by the allowlist). Vendor document, not peer-reviewed."

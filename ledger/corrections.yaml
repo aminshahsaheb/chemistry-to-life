@@ -203,3 +203,9 @@ corrections:
     now: "X-33 was itself wrong. I accepted GPT's round-13 claim without first checking it against C-01 (92.6 % = full hammerhead seq0-HH synthesis) and against the Zenodo file list (a separate zenodo_full_HH_fidelity.zip, 329.9 MB). Once the HHz notebook was read, it is the mini-hammerhead experiment with an 18-position window (C-75), and GPT retracted its claim in round 14. The original note stands: the full-HH data are in a separate archive. The place inside that archive (notebook seq0HHsynthesis_fidelity.ipynb, Fig. 3D, Supp. Fig. 24) is GPT's reading of the Dryad README and is not reproduced by Claude. Lesson applied: a claim that corrects an earlier ledger entry is checked against the entries it touches before it is recorded as a correction."
     round: 14
     where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-62, C-70, C-75, analysis/results/DATA_INVENTORY.md"
+  - id: X-35
+    by: claude
+    was: "C-61 (round 11), DATA_INVENTORY section 1 and the plan: many records are one nucleotide shorter than the longest, so alignment with indels must precede mismatch counting."
+    now: "The reason was incomplete. After the extra nucleotides were profiled (C-78), the one-nucleotide length variation of the kept reads lies in the 3' tail, outside the 74-nt span; inside the span the kept reads have exactly 74 nt by the authors' filter, so no indel alignment is needed for a position-by-position comparison of that set (C-82). Compensating insertion and deletion pairs inside the span are still possible and get a banded-alignment sensitivity analysis. For the rejected reads the length variation is not explained."
+    round: 16
+    where_fixed: "ledger/claims.yaml C-61 and C-82, analysis/results/DATA_INVENTORY.md section 1, analysis/results/PREREG.md"
