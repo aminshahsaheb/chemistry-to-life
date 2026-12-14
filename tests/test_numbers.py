@@ -476,3 +476,23 @@ def test_extra_nt_profile_labels_and_synthetic_zip(tmp_path):
         E.main([str(tmp_path / "nope.zip")])
     with pytest.raises(SystemExit):
         E.main([str(tmp_path)])
+
+
+def test_figure4_reading_matches_the_references():
+    """Fig. 4C and 4D of the QT45 paper as read by eye from a screenshot (GPT and Claude independently, round 15, C-77, C-80):
+    the printed products and the substrate lists must reproduce the notebook window [13:58] of the reference files."""
+    from analysis import track_a_authors_filter as TA
+    tr = lambda s: s.replace("U", "T")
+    minus_d = "GGG CGG GCU CGA UUC CGU UAU CAA UGU CCG ACU GCG CUG CCC UGC".split()                       # panel D, (-), 5' to 3'
+    minus_c_top_to_bottom = "UGC CCC CUG GCG ACU CCG UGU CAA UAU CGU UUC CGA GCU CGG GGG".split()          # panel C, (-), 15 substrates
+    plus_d = "GGC AGG GCA GCG CAG UCG GAC AUUGAU AAC GGA AUC GAG CCC GCC".split()                           # panel D, (+), hexamer in one block
+    plus_c_top_to_bottom = "GCC CCC GAG AUC GGA AAC AUUGAU GAC UCG CAG GCG GCA AGG GGC".split()            # panel C, (+), 14 substrates
+    assert len(minus_d) == 15 and len(minus_c_top_to_bottom) == 15 and len(plus_d) == 14 and len(plus_c_top_to_bottom) == 14
+    assert minus_c_top_to_bottom[::-1] == minus_d and plus_c_top_to_bottom[::-1] == plus_d                  # read in the order of synthesis
+    assert tr("".join(minus_d)) == TA.CORRECT["minus"][13:58]                                               # candidate A of C-77
+    assert tr("".join(plus_d)) == TA.CORRECT["plus"][13:58]
+    assert "".join(plus_d).index("AUUGAU") + 1 == 22                                                         # hexamer at window positions 22 to 27
+    assert tr("CUGCCAACCG") == TA.CORRECT["minus"][3:13] == TA.CORRECT["plus"][3:13]                         # primer part printed before the product
+    # candidates B and C of round 14 are not the printed frame
+    b = TA.rc_dna(TA.CORRECT["plus"][13:58])
+    assert b != tr("".join(minus_d)) and TA.CORRECT["minus"][14:59] != tr("".join(minus_d))
