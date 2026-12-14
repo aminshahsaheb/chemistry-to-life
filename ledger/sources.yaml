@@ -141,3 +141,10 @@ sources:
     checked_by: {claude: publisher_page, gpt: "not named (round 5 cites unspecified PMC pages)"}
     status: verified_by_one
     notes: "Read through a summariser. Pure oleic acid vesicles are disrupted by divalent cations (10 mM Mg: 21% dye and 37% oligonucleotide retained after 24 h); 15 mol% glycerol monoester (or its amide) raised retention to 76-93% and supported ribozyme activity at 15 mM MgCl2; pH 8.5 only; fatty alcohols not tested."
+  - id: S-21
+    ref: "Illumina adapter sequences (February 2016 edition), as hosted by the UConn Genome Center; TruSeq Small RNA RPI indexes and TruSeq index adapters 1 to 27"
+    identifier: "https://draft.genome.center.uconn.edu/wp-content/uploads/sites/3988/2018/02/illumina-adapter-sequences_February2016.pdf"
+    kind: other
+    checked_by: {claude: publisher_page, gpt: not_checked}
+    status: verified_by_one
+    notes: "Read through a summariser (round 14 follow-up). TruSeq indexes as read: 1 ATCACG, 2 CGATGT, 3 TTAGGC, 4 TGACCA, 5 ACAGTG, 6 GCCAAT, 7 CAGATC, 8 ACTTGA, 9 GATCAG, 10 TAGCTT, 11 GGCTAC, 12 CTTGTA, 13 AGTCAA, 14 AGTTCC. In the small-RNA adapters RPI1 contains CGTGAT and RPI2 ACATCG (the reverse complements of indexes 1 and 2). Illumina's own TruSeq Small RNA Indexes page lists pooling sets but no sequences. Vendor table, not a peer-reviewed source; the PDF itself has not been opened by Claude."
