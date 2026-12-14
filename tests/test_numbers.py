@@ -438,3 +438,41 @@ def test_track_a_on_synthetic_zip_and_friendly_errors(tmp_path):
         TA.main([str(tmp_path / "nope.zip")])
     with pytest.raises(SystemExit):
         TA.main([str(tmp_path)])
+
+
+def test_extra_nt_profile_labels_and_synthetic_zip(tmp_path):
+    import random
+    import zipfile
+    from collections import Counter
+    from analysis import extra_nt_profile as E
+    from analysis import track_a_authors_filter as TA
+    core = TA.rc_dna(TA.CORRECT["plus"])
+    assert E.split_read("ACGT" + core + "TTTTT") == ("ACGT", "TTTTT")
+    assert E.split_read("ACGT" + core[:-1] + "TT") is None                       # span != 74: the authors' filter drops it
+    rng = random.Random(1)
+    few = Counter({"ACGTAC": 1000, "GGGTTT": 900})
+    assert E.label(few).startswith("few distinct")
+    uni = Counter("".join(rng.choice("ACGT") for _ in range(8)) for _ in range(30000))
+    assert E.label(uni).startswith("diverse and near-uniform")
+    skew = Counter("".join(rng.choice("AC") for _ in range(8)) for _ in range(30000))
+    assert E.label(skew).startswith("undetermined")                              # 256 distinct, two bases only
+    # synthetic zip: file A has a constant 5' index and random 6-nt 3' tags; file B has no extras
+    pre, tags = "ACGTAC", ["".join(rng.choice("ACGT") for _ in range(6)) for _ in range(40)]
+    a = [pre + core + t for t in tags]
+    b = [core] * 5
+    zp = tmp_path / "fake.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("x/self_analysis_zenodo/processed_self/QTminusbyQT_NNN.fasta", "".join(f">r{i}\n{s}\n" for i, s in enumerate(a)))
+        z.writestr("x/self_analysis_zenodo/processed_self/QTplusbyQT_defhex.fasta", "".join(f">r{i}\n{s}\n" for i, s in enumerate(b)))
+        z.writestr("__MACOSX/x/self_analysis_zenodo/processed_self/._QTminusbyQT_def.fasta", "junk")
+    out = tmp_path / "out"
+    E.main([str(zp), "--out", str(out)])
+    text = (out / "EXTRA_NT_DRAFT.md").read_text(encoding="utf-8")
+    assert "`QTminusbyQT_NNN` (minus), kept reads 40" in text and "ACGTAC" in text
+    assert "few distinct (index or barcode-like): 1 distinct at modal length 6" in text          # 5' constant
+    assert "no extra nucleotides" in text                                                        # file B has none
+    assert "NOT found" in text
+    with pytest.raises(SystemExit):
+        E.main([str(tmp_path / "nope.zip")])
+    with pytest.raises(SystemExit):
+        E.main([str(tmp_path)])

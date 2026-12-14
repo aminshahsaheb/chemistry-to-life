@@ -1,6 +1,6 @@
-# DATA_INVENTORY (stage A of gate 2, reviewed by Claude, round 11; notebook section added in round 13)
+# DATA_INVENTORY (stage A of gate 2, reviewed by Claude, round 11; notebook section added in round 13; Track A and HHz notebook added in round 14)
 
-**Source:** the raw output of `analysis/stage_a_inventory.py`, run by the human maintainer on 2026-12-12 on a Mac against the downloaded `fidelity_zenodo.zip`; the unchanged output is kept as `analysis/results/DATA_INVENTORY_DRAFT_run1.md` (the script itself writes `DATA_INVENTORY_DRAFT.md`). Nothing was extracted, executed or fitted. Facts are separated from inferences below; anything that needs the notebook text or another direct source is listed as NOT DETERMINED. **The notebook code text (`analysis/results/notebooks/*.code.txt`, written on the maintainer's machine) has not been seen by either analyst yet.**
+**Source:** the raw output of `analysis/stage_a_inventory.py`, run by the human maintainer on 2026-12-12 on a Mac against the downloaded `fidelity_zenodo.zip`; the unchanged output is kept as `analysis/results/DATA_INVENTORY_DRAFT_run1.md` (the script itself writes `DATA_INVENTORY_DRAFT.md`). Nothing was extracted, executed or fitted. Facts are separated from inferences below; anything that needs the notebook text or another direct source is listed as NOT DETERMINED. The self notebook code text was read by both analysts in round 13 (section 2b), the HHz notebook text in round 14 (section 2c), and Track A was run on the real archive in round 14 (section 2c).
 
 ## 1. Facts (from the script output)
 - Archive: `fidelity_zenodo.zip`, md5 `80e57bd2dc2b5eed17f11abb6bb4c71a` = the value on the Zenodo record page (C-49); sha256 `55ef6094a1ec706d34535acd329ef5ddcb9a9ef1adb29b780930efb15eda95ee`; 49 members of which 31 are macOS metadata (`__MACOSX/`, `._*`, `.DS_Store`); 755.7 MB uncompressed.
@@ -36,7 +36,7 @@
 - The file names suggest `QTplus`/`QTminus` = strand made, `by5TU`/`byQT` = polymerase (an earlier ribozyme or QT45), `NNN`/`def`/`defhex` = triplet pool (all 64, a defined set, a defined set with the hexamer). Which reaction and which paper number (92.6, 94.1, 10.9, 43.4 %) each file is, is NOT determined.
 - The processed records are single reads 1 (`1:N:0:1`); the 86 and 87 nt read lengths against the 74 nt references mean the reads carry about 12 to 13 extra nucleotides (barcode, primer or a UMI are all possible); alignment with indels must come before mismatch counting because 21 to 59 % of the records are one nucleotide shorter than the longest.
 - All seven files come from one sequencing run, so each condition appears once in the archive and no replicate pair is visible; this does not exclude replicates elsewhere (Dryad raw data).
-- (round 13) Strand, polymerase and NNN-versus-defined are read from the notebook's own labels (section 2b). That `defhex` means the pre-joined hexamer, and which file gives which paper number, are inferences: 94.1 % and 10.9 % from `QTminusbyQT_NNN`, 43.4 % from `QTplusbyQT_defhex` (GPT, round 13; consistent with C-01 to C-03); 92.6 % (hammerhead seq0-HH) from the hammerhead data in `HHz_analysis_zenodo` (the HHz notebook has not been read). None is verified by reproducing the number. Track A is that test.
+- (round 13) Strand, polymerase and NNN-versus-defined are read from the notebook's own labels (section 2b). That `defhex` means the pre-joined hexamer, and which file gives which paper number, are inferences: 94.1 % and 10.9 % from `QTminusbyQT_NNN`, 43.4 % from `QTplusbyQT_defhex` (GPT, round 13; consistent with C-01 to C-03); the 92.6 % (full hammerhead seq0-HH) is NOT in this archive's HHz branch (that is the mini-hammerhead, section 2c): GPT places it in the separate `zenodo_full_HH_fidelity.zip` (329.9 MB), from its reading of the Dryad README (not reproduced by Claude; X-33 was wrong and is superseded by X-34). Track A (section 2c) tested the first two numbers. The 94.1 % was not reproduced.
 - (round 13) If the paper's 94.1 % is the notebook's printed geometric mean (not verified: the code text has no printed output and the paper's definition was not read), then 0.941^45 = 6.5 % (C-08) is not exactly what independent errors predict for the perfect fraction. That prediction is the product over positions of the per-position fidelities, which depends on position and base composition. The right independent benchmark comes from the data (`ind_pos`); until then 6.5 % is a rough figure (C-71).
 - (round 13) The authors' perfect fractions are conditional on the filter (both primer sites exact, extracted span exactly 74 nt): reads with an error in a primer site or with a length-changing indel are not in the denominator. Our denominators must be stated, and the three datasets of the plan reported with their fractions (C-71).
 - (round 13) The ticks at every third position, and the plus hexamer starting at window position 22 (21 = 7 x 3), weakly support a triplet frame that starts at window position 1. For the minus strand the one-nucleotide shift of C-69 leaves two candidate frames (C-72).
@@ -54,14 +54,32 @@ Source: the code text written by `analysis/stage_a_inventory.py` (885 lines, sha
 - **File to reaction, from the notebook's own labels.** Legend labels '5TU' for `QTminusby5TU_NNN` (297) and `QTplusby5TU_defhex` (681), 'QT45' for `QTminusbyQT_NNN` (300) and `QTplusbyQT_defhex` (683); titles "(-) strand synthesis with NNN" (302) and "(+) strand synthesis fidelity (defined triplets)" (684). Loaded but not plotted: `QTminusbyQT_def`, `QTminusby5TU_def` (289, 291) and `QTplusby5TU_def` (675).
 - **Absent from the notebook (searched for):** UMIs, duplicate removal or collapsing, replicates, barcodes, quality scores, any read-level or triplet-level error analysis ('triplets' occurs only in a plot title, 684). The 9 to 13 extra nt of each read (12 to 13 for the modal lengths) lie outside the extracted span and are not identified. So the notebook does not test triplet clustering, and its output cannot feed `qt45_error_models.py`.
 
-## 3. What is and is not determined (updated in round 13)
+## 2c. Track A result and the HHz notebook (round 14)
+**Track A** (`analysis/track_a_authors_filter.py`, run by the maintainer, output attached on 2026-12-14, all records of all seven files; raw output `analysis/results/TRACK_A_RESULT_run1.md`, C-74). The zip md5 and sha256 equal those of section 1 and the notebook's `correct_sequence` equals both reference files. Both predictions registered before the run (C-70) held: perfect / kept is 0.1088 for `QTminusbyQT_NNN` (paper 10.9 %) and 0.4341 for `QTplusbyQT_defhex` (paper 43.4 %). This supports the file-to-number mapping for those two files and my reading of the authors' filter.
+
+| file | reads | kept | kept share | perfect | perfect / kept | perfect / all |
+|---|---|---|---|---|---|---|
+| QTminusby5TU_NNN | 479096 | 421907 | 0.881 | 75322 | 0.1785 | 0.1572 |
+| QTminusby5TU_def | 518918 | 490992 | 0.946 | 79348 | 0.1616 | 0.1529 |
+| QTminusbyQT_NNN | 452445 | 329796 | 0.729 | 35871 | 0.1088 | 0.0793 |
+| QTminusbyQT_def | 556101 | 510723 | 0.918 | 44622 | 0.0874 | 0.0802 |
+| QTplusby5TU_def | 379221 | 257706 | 0.680 | 35953 | 0.1395 | 0.0948 |
+| QTplusby5TU_defhex | 426394 | 362944 | 0.851 | 66291 | 0.1826 | 0.1555 |
+| QTplusbyQT_defhex | 966312 | 168964 | 0.175 | 73343 | 0.4341 | 0.0759 |
+
+The denominator is the filtered set. Only 17.5 % of the `QTplusbyQT_defhex` reads pass the filter and the reason is unknown (the rejected reads have not been broken down), so the 43.4 % is a fraction of that subset. It is not 43.4 % of all reads (7.6 %). The script does not reproduce BBMap, mpileup or the fidelity calculation, so the 94.1 % and the positional fidelities are not reproduced.
+
+**HHz notebook** (`HHz_fid_slim.ipynb`, about 293 lines, sha256 `b52d65e1c7a84c8984323035b668104acf713c0840c45acbfb9cc613f679d039`; C-75). It is the mini-hammerhead experiment (title 'mini hammerhead synthesis fidelity', line 278), not the full seq0-HH of the 92.6 %. Reference `p10HHp1` is 64 nt; the filter is the same `left`, with a 20-nt `right` that is the reverse complement of the first 20 nt of the reference, and the kept span is the whole 64 nt; analysis window `[30:-16]` is only 18 positions; the fidelity is the same geometric mean of four base-type averages (mismatches and deletions, not insertions); no deduplication, replicate, barcode or quality step; the same mpileup parser without a `^` branch (C-73).
+
+## 3. What is and is not determined (updated in round 14)
 Determined by the notebook (C-68, C-69): the read filter and its denominator; the references and the analysed window; alignment, pileup and the per-position (not per-read) summaries; strand, polymerase and NNN-versus-defined of each file, from the legend labels and titles; that the notebook has no UMI handling, deduplication, replicate structure or triplet-level analysis.
 Still NOT DETERMINED:
-- which paper number each file gives (an inference below; Track A tests it, C-70);
+- which paper number each file gives: settled by Track A for `QTminusbyQT_NNN` (10.9 %) and `QTplusbyQT_defhex` (43.4 %); not reproduced for the 94.1 % (it needs the BBMap and mpileup step); the 92.6 % is in a separate archive (C-70, C-74, C-75);
 - the number of independent library replicates (none visible in the archive, none in the notebook);
 - whether a UMI or other molecule id is in the sequence (the notebook has none; the extra 9 to 13 nt are not explained anywhere we have read);
 - whether duplicates of one molecule can be identified;
-- the triplet frame of the (-) product (two candidate frames, C-72);
+- the triplet frame of the (-) product (candidate sets A, B and C and the decision rule, C-77; the figure has not been read for this);
+- why 82.5 % of the `QTplusbyQT_defhex` reads fail the authors' filter (the rejected reads have not been broken down);
 - the quality filter and the FASTQ-to-FASTA step as the authors state them (the Dryad README: GPT's direct reading, not reproduced by Claude, C-54).
 
 ## 4. Consequences for stage B

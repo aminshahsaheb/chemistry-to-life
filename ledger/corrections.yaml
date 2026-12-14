@@ -194,6 +194,12 @@ corrections:
   - id: X-33
     by: claude
     was: "analysis/gate2_agent_prompt.md (rounds 9-10): 'The 92.6% number probably belongs to the separate full-hammerhead archives; do not search this 57 MB archive for it.'"
-    now: "The 57 MB archive does contain a hammerhead branch (HHz_analysis_zenodo: four FASTA files, p10HHp1.fasta and HHz_fid_slim.ipynb; C-61), and GPT (round 13) names it as the place of the 92.6 % (seq0-HH; not yet verified, C-70). The guess was unfounded and already contradicted by the round-11 inventory. Text corrected; the HHz notebook text is requested."
+    now: "The 57 MB archive does contain a hammerhead branch (HHz_analysis_zenodo: four FASTA files, p10HHp1.fasta and HHz_fid_slim.ipynb; C-61), and GPT (round 13) names it as the place of the 92.6 % (seq0-HH; not yet verified, C-70). The guess was unfounded and already contradicted by the round-11 inventory. Text corrected; the HHz notebook text is requested. [SUPERSEDED by X-34 in round 14: this correction was itself wrong.]"
     round: 13
     where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-70"
+  - id: X-34
+    by: claude
+    was: "X-33 and the lines it changed (analysis/gate2_agent_prompt.md, ledger C-70, round 13): the 92.6 % belongs to the HHz_analysis_zenodo branch, and my earlier note that it was in separate archives was 'unfounded'."
+    now: "X-33 was itself wrong. I accepted GPT's round-13 claim without first checking it against C-01 (92.6 % = full hammerhead seq0-HH synthesis) and against the Zenodo file list (a separate zenodo_full_HH_fidelity.zip, 329.9 MB). Once the HHz notebook was read, it is the mini-hammerhead experiment with an 18-position window (C-75), and GPT retracted its claim in round 14. The original note stands: the full-HH data are in a separate archive. The place inside that archive (notebook seq0HHsynthesis_fidelity.ipynb, Fig. 3D, Supp. Fig. 24) is GPT's reading of the Dryad README and is not reproduced by Claude. Lesson applied: a claim that corrects an earlier ledger entry is checked against the entries it touches before it is recorded as a correction."
+    round: 14
+    where_fixed: "analysis/gate2_agent_prompt.md, ledger/claims.yaml C-62, C-70, C-75, analysis/results/DATA_INVENTORY.md"

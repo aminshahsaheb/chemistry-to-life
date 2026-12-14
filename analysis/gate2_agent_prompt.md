@@ -1,6 +1,6 @@
 # Gate 2: prompt for an agent that has network access
 
-**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); the notebook code text was read by both analysts in round 13 (C-68 to C-73); Track A (the authors' own filter, `analysis/track_a_authors_filter.py`) is the next real-data step; stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance. Round 12 (GPT's review of stage A): the position-specific models `ind_pos` and `clu_pos`, ONE pre-specified primary pair, the hexamer reported separately, p_mc instead of p = 0 (C-64..C-67, X-32).
+**Status:** stage A inventory was run by the maintainer on 2026-12-12 with analysis/stage_a_inventory.py (analysis/results/DATA_INVENTORY.md); the notebook code text was read by both analysts in round 13 (C-68 to C-73); Track A (the authors' own filter, `analysis/track_a_authors_filter.py`) was run by the maintainer on the real archive in round 14 and both registered predictions held (C-70, C-74); the next real-data steps are the extra-nucleotide profile (`analysis/extra_nt_profile.py`, C-76) and the frame check of the (-) product (C-77); stages B and C not executed. Written 2026-12-12 from GPT's cycle-2 proposal, with amendments by Claude (guardrails against unverified file names, pre-registration, untrusted data, size limits); revised the same day after GPT's round-7 review (C-49..C-52, X-24..X-26): the Zenodo record is confirmed and only its 57 MB archive is needed first; no routine demultiplexing; no hammerhead error floor; independence unit and bootstrap size fixed in advance. Round 12 (GPT's review of stage A): the position-specific models `ind_pos` and `clu_pos`, ONE pre-specified primary pair, the hexamer reported separately, p_mc instead of p = 0 (C-64..C-67, X-32).
 **Who runs it:** a person, or any coding agent, on a computer with network access (for example Claude Code; check yourself whether your plan includes it. The prompt is tool-agnostic and every step can also be done by hand).
 **What it settles:** D-02 (the 13-triplet list), D-03 (clustered vs independent vs heterogeneous errors), and whether the real data can answer the question at all. It does not show anything about self-replication or the origin of life (see the last section of `qt45_fastq_plan.md`).
 
@@ -19,7 +19,13 @@ It writes `analysis/results/DATA_INVENTORY_DRAFT.md` (sizes, SHA256, first recor
 cd ~/chemistry-to-life && git pull
 python3 -I analysis/track_a_authors_filter.py ~/Downloads/fidelity_zenodo.zip
 ```
-It writes `analysis/results/TRACK_A_DRAFT.md`: per file the reads, the reads that pass the notebook's filter, the perfect reads and the fractions, next to the prediction registered before the run (C-70). Send that file to both analysts.
+It writes `analysis/results/TRACK_A_DRAFT.md`: per file the reads, the reads that pass the notebook's filter, the perfect reads and the fractions, next to the prediction registered before the run (C-70). Send that file to both analysts. (Done in round 14: `analysis/results/TRACK_A_RESULT_run1.md`; both predictions held, C-74.)
+3d. The extra-nucleotide profile, in one command (read-only on the zip, no model; descriptive; the reading rule was registered before any run, C-76; `--limit 100000` first for a smoke test):
+```
+cd ~/chemistry-to-life && git pull
+python3 -I analysis/extra_nt_profile.py ~/Downloads/fidelity_zenodo.zip
+```
+It writes `analysis/results/EXTRA_NT_DRAFT.md` (the nucleotides before and after the 74-nt span of the reads the authors' filter keeps: length distribution, distinct strings, most common strings, per-position composition, and the mechanical label). Send that file to both analysts.
 4. Setup (Mac or Linux):
 ```
 git clone https://github.com/aminshahsaheb/chemistry-to-life && cd chemistry-to-life
@@ -63,7 +69,7 @@ Stage A: inventory (no model fitting)
    as text) and then complete its NOT DETERMINED items yourself, from direct evidence only.
    (GPT reports, from the Zenodo archive PREVIEW and not from an extracted ZIP, seven processed FASTA files named QTminusby5TU_NNN, QTminusby5TU_def,
    QTminusbyQT_NNN, QTminusbyQT_def, QTplusby5TU_def, QTplusby5TU_defhex and QTplusbyQT_defhex,
-   four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number belongs to hammerhead synthesis (seq0-HH), that is, to the HHz_analysis_zenodo branch of this same archive (GPT, round 13; the HHz notebook has not been read yet; an earlier version of this line guessed wrongly that it was in other archives, X-33); do not look for it among the seven self files.)
+   four more FASTA files in processed_HHz, two reference FASTAs and one notebook; confirm or correct this list yourself. The 92.6% number belongs to the full hammerhead synthesis (seq0-HH), which is in a separate Zenodo file (zenodo_full_HH_fidelity.zip, 329.9 MB; GPT's reading of the Dryad README, not reproduced by Claude, C-75), not in this 57 MB archive; HHz_analysis_zenodo is the mini-hammerhead (C-75). A round-13 line that said otherwise was wrong (X-33, corrected by X-34). Do not look for the 92.6% in this archive.)
 2. Read the notebook text. Write down, step by step, what it does to the data (cleaning,
    reverse complement, read selection, alignment, pileup) and which parts are already applied to
    the processed files. Record the quality filter and the FASTQ-to-FASTA conversion as the
@@ -84,7 +90,7 @@ Stage A: inventory (no model fitting)
 STOP. Show me DATA_INVENTORY.md.
 
 Stage B: pre-registration (still no model fitting)
-4b. Track A (the authors' own filter, no model) is run by the maintainer before this stage (Human steps, 3c). Read analysis/results/TRACK_A_DRAFT.md, compare it with the prediction registered in C-70 and say which file-to-number mapping holds; a mismatch is a result, not a bug to hide.
+4b. Track A (the authors' own filter, no model) was run by the maintainer in round 14 (analysis/results/TRACK_A_RESULT_run1.md, C-74): both registered predictions held (C-70), so the file-to-number mapping of QTminusbyQT_NNN (10.9 %) and QTplusbyQT_defhex (43.4 %) is supported, with the denominators of C-74. Do not rerun it as part of stage B. Before stage B starts, the extra-nucleotide profile (3d, C-76) and the (-) frame check (C-77) must be in the ledger, and stage B must contain a breakdown of the reads the authors' filter rejects (no LEFT site, no RIGHT site, span not 74 nt, with the length histogram), because only 17.5 % of the QTplusbyQT_defhex reads pass it.
 5. Write analysis/results/PREREG.md and commit it before computing any model result. It must
    fix: (a) the read-selection rules, with variants defined relative to the authors' own
    processing (default = the authors' rule). Processed FASTA files carry no per-base quality, so
