@@ -126,8 +126,9 @@ def fit_cluhet(counts):
 
 
 def fit_ind_pos(counts):
-    """Independent errors with a position-specific rate e_t for every triplet position t (binomial(3, e_t)).
-    The null that separates 'some positions are hard' from 'errors cluster inside a triplet'. k = T."""
+    """Independent errors with ONE rate e_t per triplet t (binomial(3, e_t)); the three nucleotides of a triplet share
+    that rate. k = T. NOT a per-nucleotide null: with different rates inside triplets it is misspecified and
+    clu_pos can win on independent data (ledger C-84, C-86, X-36). Retired as the primary comparison in round 17."""
     N, T = counts.shape
     S = counts.sum(axis=0).astype(float)
     e = S / (3.0 * N)
@@ -137,8 +138,9 @@ def fit_ind_pos(counts):
 
 def fit_clu_pos(counts):
     """Clustered errors with a position-specific triplet-error probability tau_t and a common split
-    (pi1, pi2, pi3) of the number of wrong nt inside a wrong triplet. k = T + 2. Position effects are
-    absorbed in both ind_pos and clu_pos, so ind_pos vs clu_pos asks about clustering beyond position."""
+    (pi1, pi2, pi3) of the number of wrong nt inside a wrong triplet. k = T + 2. Triplet-level rate differences are
+    absorbed in both ind_pos and clu_pos; nucleotide-level differences inside a triplet are not (C-84, X-36).
+    Not used for conclusions; see analysis/within_triplet_test.py and PREREG v0.2 section 5."""
     N, T = counts.shape
     n0 = (counts == 0).sum(axis=0).astype(float)
     tau = 1.0 - n0 / N
@@ -369,7 +371,7 @@ def parametric_delta_bic(counts, null="het", alt="clu", B=100, seed=0, families=
 
 def compare(counts, models=BASE_MODELS):
     """Fit and compare models (default: the four of rounds 1-10; pass models=ALL_MODELS to include the
-    position-specific ind_pos and clu_pos, which the primary clustering test of gate 2 uses)."""
+    position-specific ind_pos and clu_pos, kept for reproducing ledger C-84; they are not the primary test of gate 2 any more, X-36)."""
     N = counts.shape[0]
     fits = [FITTERS[m](counts) for m in models]
     for f in fits:

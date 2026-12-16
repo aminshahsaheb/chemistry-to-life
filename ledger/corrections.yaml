@@ -209,3 +209,27 @@ corrections:
     now: "The reason was incomplete. After the extra nucleotides were profiled (C-78), the one-nucleotide length variation of the kept reads lies in the 3' tail, outside the 74-nt span; inside the span the kept reads have exactly 74 nt by the authors' filter, so no indel alignment is needed for a position-by-position comparison of that set (C-82). Compensating insertion and deletion pairs inside the span are still possible and get a banded-alignment sensitivity analysis. For the rejected reads the length variation is not explained."
     round: 16
     where_fixed: "ledger/claims.yaml C-61 and C-82, analysis/results/DATA_INVENTORY.md section 1, analysis/results/PREREG.md"
+  - id: X-36
+    by: claude
+    was: "C-65, the docstrings of fit_ind_pos and fit_clu_pos and the round-12 summary: ind_pos against clu_pos asks about clustering beyond position effects."
+    now: "Too strong. ind_pos has one rate per triplet (C-86), so it controls differences between triplets, not between the three nucleotides of a triplet. The simulation of C-65 used rates that were constant inside each triplet, the case the model assumes. On independent data with different rates inside triplets the pair finds false clustering in 30 to 100 percent of replicates and it cannot tell proximity dependence from triplet dependence (C-84). Docstrings corrected; the pair is no longer used (PREREG v0.2 section 5)."
+    round: 17
+    where_fixed: "ledger/claims.yaml C-65 (note added by C-84), analysis/qt45_error_models.py docstrings, analysis/results/PREREG.md"
+  - id: X-37
+    by: claude
+    was: "Plan (analysis/qt45_fastq_plan.md) and gate-2 prompt: 'Clustering supported' if clu_pos beats ind_pos by DeltaBIC > 10 and the bootstrap of that pair rejects independence."
+    now: "Removed. The pair is unsuitable (C-84, X-36), and read-level data cannot support the class 'clustering supported' in any case (C-78, PREREG section 1). Plan and prompt point to PREREG v0.2 sections 5 and 6."
+    round: 17
+    where_fixed: "analysis/qt45_fastq_plan.md, analysis/gate2_agent_prompt.md"
+  - id: X-38
+    by: claude
+    was: "PREREG v0.1 section 3, S2: ties between alignments broken by preferring a mismatch to a gap, then the leftmost gap."
+    now: "Replaced by enumerating all optimal alignments (up to 64) and marking reads whose optima give different error matrices as alignment-ambiguous. The tie rule chose one alignment arbitrarily; it could turn a real indel into several mismatches or move an error to another position (GPT round 17, question 4, accepted)."
+    round: 17
+    where_fixed: "analysis/results/PREREG.md section 3"
+  - id: X-39
+    by: claude
+    was: "PREREG v0.1 section 4: a uniform independent error floor would make clustering harder to see."
+    now: "The direction was not established. For the section 5 statistic a simulated independent floor lowers R0 and leaves the frame contrast E unchanged (C-85); no general statement is made (GPT round 17, accepted)."
+    round: 17
+    where_fixed: "analysis/results/PREREG.md section 4"

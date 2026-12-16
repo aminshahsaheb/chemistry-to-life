@@ -496,3 +496,66 @@ def test_figure4_reading_matches_the_references():
     # candidates B and C of round 14 are not the printed frame
     b = TA.rc_dna(TA.CORRECT["plus"][13:58])
     assert b != tr("".join(minus_d)) and TA.CORRECT["minus"][14:59] != tr("".join(minus_d))
+
+
+# ---- round 17: conditional within-triplet statistic, exact sampler, and the failure of the old pair ----
+def test_conditional_pair_moments_match_brute_force():
+    import itertools
+    import math
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(0)
+    w = rng.uniform(0.02, 0.6, 12)
+    Ek, Vk = W.block_pair_moments(w, W.make_blocks(12), 5)
+    for k in (2, 3, 5):
+        subs = list(itertools.combinations(range(12), k))
+        pr = np.array([np.prod(w[list(s)]) for s in subs])
+        pr /= pr.sum()
+        t = np.array([sum(math.comb(sum(1 for j in s if j // 3 == b), 2) for b in range(4)) for s in subs])
+        assert Ek[k] == pytest.approx((pr * t).sum(), rel=1e-9)
+        assert Vk[k] == pytest.approx((pr * t ** 2).sum() - (pr * t).sum() ** 2, rel=1e-9)
+
+
+def test_exact_conditional_sampler_and_successive_sampling_differs():
+    import itertools
+    from analysis import within_triplet_test as W
+    w = np.array([0.05, 0.1, 0.3, 0.5, 1.0, 0.02])
+    subs = list(itertools.combinations(range(6), 3))
+    pr = np.array([np.prod(w[list(s)]) for s in subs])
+    pr /= pr.sum()
+    S = W.sample_conditional_bernoulli(w, np.full(300000, 3), np.random.default_rng(1))
+    assert (S.sum(axis=1) == 3).all()
+    emp = np.array([np.mean(S[:, list(s)].all(axis=1)) for s in subs])
+    assert np.abs(emp - pr).max() < 0.004                       # Monte Carlo error about 0.0009
+    # successive weighted sampling (numpy choice without replacement) is a different law (ledger C-83)
+    w4 = np.array([0.05, 0.2, 1.0, 3.0])
+    p = w4 / w4.sum()
+    s2 = list(itertools.combinations(range(4), 2))
+    cond = np.array([w4[a] * w4[b] for a, b in s2])
+    cond /= cond.sum()
+    succ = np.array([p[a] * p[b] / (1 - p[a]) + p[b] * p[a] / (1 - p[b]) for a, b in s2])
+    assert np.isclose(succ.sum(), 1.0) and np.abs(cond - succ).max() > 0.03
+
+
+def test_triplet_statistic_separates_triplet_from_proximity_and_survives_independent_data():
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(21)
+    N = 40000
+    ind = W.frame_scan(S.gen_independent(rng, N, S.rates45(rng, "wobble"), 4.0))
+    assert all(abs(ind[s]["ratio"] - 1) < 0.06 for s in (0, 1, 2))          # bias floor under independence
+    trip = W.frame_scan(S.gen_triplet(rng, N))
+    assert trip[0]["ratio"] > 2.0 and S.excess_ratio(trip) > 1.6
+    prox = W.frame_scan(S.gen_proximity(rng, N))
+    assert prox[0]["ratio"] > 2.0 and 0.9 < S.excess_ratio(prox) < 1.15
+    floor = W.frame_scan(S.add_floor(rng, S.gen_triplet(rng, N), 0.03))
+    assert floor[0]["ratio"] < trip[0]["ratio"] and S.excess_ratio(floor) > 1.6
+
+
+def test_old_pair_is_fooled_by_within_triplet_rate_differences():
+    """Documented failure (ledger C-84): independent errors whose rates differ inside triplets make
+    clu_pos beat ind_pos by far more than the registered threshold of 10."""
+    from analysis import triplet_scenarios as S
+    rng = np.random.default_rng(5)
+    for _ in range(3):
+        r = np.clip(np.tile([0.02, 0.05, 0.16], S.T) * np.exp(rng.normal(0, 0.5, S.P)), 1e-4, 0.5)
+        assert S.old_pair_dbic(S.gen_independent(rng, 50000, r)) > 100

@@ -77,3 +77,9 @@ disagreements:
     gpt: "Round 8: found run 48937292158 (cd07fb2, 23 passed) and no run for a5ede78; so '24 tests green in CI' was unconfirmed."
     status: resolved
     resolution_needs: "Resolved by locator, and GPT retracted its report in round 9 after matching head SHAs (runs 48938108924 for a5ede78, 49007241426 for 6b95859): run 48938108924 exists and passed. The local suite now has 25 tests; CI will show 25 for the commit that adds them."
+  - id: D-14
+    topic: "Design of the primary read-level test for within-triplet dependence"
+    claude: "Round 17: conditional within-triplet pair statistic (exact null given each read's number of errors and the 45 pooled rates) with frame-shifted controls and ratio labels; validated on my own synthetic scenarios only (C-85)."
+    gpt: "Round 17: a null with 45 independent nucleotide rates against an alternative that adds within-triplet dependence while keeping the marginal rates; GPT had not seen the conditional statistic when it wrote this."
+    status: open
+    resolution_needs: "GPT's review of PREREG v0.2 (OPEN-2 and OPEN-4): accept the conditional statistic, ask for the parametric alternative as a second view, or find a scenario in which the conditional statistic fails (an independent generator written by the second analyst)."
