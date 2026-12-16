@@ -144,3 +144,103 @@ def sample_conditional_bernoulli(w, k, rng):
         out[:, j - 1] = take
         r = r - take
     return out
+
+
+# ---- cross-block diagnostic (round 18, ledger C-89, C-90) ----
+def pair_inclusion_probabilities(w, kmax):
+    """pi[k, i, j] = P(i and j both in the error set | |S| = k) under the conditional-Bernoulli null,
+    for k = 0..kmax (zero for k < 2 and for i = j)."""
+    w = np.asarray(w, dtype=float)
+    P = len(w)
+    ek = elementary_symmetric(w, kmax)
+    pi = np.zeros((kmax + 1, P, P))
+    for i in range(P):
+        for j in range(i + 1, P):
+            rest = np.delete(w, [i, j])
+            er = elementary_symmetric(rest, max(kmax - 2, 0))
+            for k in range(2, kmax + 1):
+                if ek[k] > 0:
+                    pi[k, i, j] = pi[k, j, i] = w[i] * w[j] * er[k - 2] / ek[k]
+    return pi
+
+
+def cross_block_ratios(X, blocks, w=None, pi=None):
+    """O/E of error pairs for every pair of DIFFERENT blocks (rows and columns follow `blocks`), exact E.
+    Returns dict(ratio, observed, expected, pi) where pi can be reused for null draws."""
+    X = np.asarray(X, dtype=bool)
+    w = position_weights(X) if w is None else np.asarray(w, dtype=float)
+    k = X.sum(axis=1)
+    kmax = int(k.max())
+    if pi is None:
+        pi = pair_inclusion_probabilities(w, kmax)
+    n_k = np.bincount(k, minlength=kmax + 1).astype(float)
+    B = len(blocks)
+    idx = [np.asarray(b) for b in blocks]
+    Pm = (n_k[:, None, None] * pi).sum(axis=0)
+    E = np.array([[Pm[np.ix_(idx[a], idx[b])].sum() if a != b else 0.0 for b in range(B)] for a in range(B)])
+    C = np.stack([X[:, b].sum(axis=1) for b in idx], axis=1).astype(float)
+    O = C.T @ C
+    np.fill_diagonal(O, 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        R = np.where(E > 0, O / E, np.nan)
+    return dict(ratio=R, observed=O, expected=E, pi=pi)
+
+
+def cross_spread(X, blocks, w=None, pi=None):
+    """D = standard deviation of log(O/E) over all pairs of different blocks, and the mean ratio."""
+    res = cross_block_ratios(X, blocks, w, pi)
+    iu = np.triu_indices(len(blocks), 1)
+    v = res["ratio"][iu]
+    v = v[np.isfinite(v) & (v > 0)]
+    D = float(np.std(np.log(v))) if len(v) > 2 else float("nan")
+    return dict(D=D, mean_ratio=float(np.mean(v)) if len(v) else float("nan"), pi=res["pi"])
+
+
+def cross_structure(X, blocks, B=30, seed=0):
+    """cross_spread of the data against its null distribution from B exact conditional draws (context only;
+    the label rule uses D relative to the within-block excess, not this null, because read-level
+    heterogeneity alone raises D a little above it, ledger C-90)."""
+    X = np.asarray(X, dtype=bool)
+    w = position_weights(X)
+    k = X.sum(axis=1)
+    obs = cross_spread(X, blocks, w)
+    rng = np.random.default_rng(seed)
+    null = np.array([cross_spread(sample_conditional_bernoulli(w, k, rng), blocks, w, obs["pi"])["D"] for _ in range(B)])
+    return dict(D=obs["D"], null_mean=float(np.nanmean(null)), null_p975=float(np.nanquantile(null, 0.975)),
+                null_max=float(np.nanmax(null)), mean_ratio=obs["mean_ratio"], B=B, seed=seed)
+
+
+# ---- mechanical pattern labels (PREREG v0.3 section 5; thresholds are OPEN, ledger C-90) ----
+LABEL_THRESHOLDS = dict(r0_min=1.15, e_triplet=1.6, e_proximity=1.15, e_shifted=0.85, g_structured=0.5, g_homogeneous=0.2, e_floor=0.05)
+
+
+def contrast_E(scan, floor=0.05):
+    """E = (R0 - 1) / (max(R1, R2) - 1), or None (NOT ESTIMABLE) when max(R1, R2) - 1 < floor: with both
+    control frames at or below 1 there is no excess to compare against and a floored denominator would
+    only manufacture a huge E (GPT round 18)."""
+    m = max(scan[1]["ratio"], scan[2]["ratio"]) - 1.0
+    return (scan[0]["ratio"] - 1.0) / m if m >= floor else None
+
+
+def pattern_label(scan, D, thr=None):
+    """Descriptive label from the frame scan (R0, R1, R2) and the cross-block spread D.
+    G = D / (R0 - 1): about 1 when the excess is carried by structure between blocks (read classes with
+    different position profiles), at most 0.1 for triplet-aligned dependence in my scenarios."""
+    t = {**LABEL_THRESHOLDS, **(thr or {})}
+    r0, r1, r2 = (scan[s]["ratio"] for s in (0, 1, 2))
+    if not r0 >= t["r0_min"]:
+        return "no interpretable excess", dict(E=None, G=None)
+    G = D / (r0 - 1.0)
+    E = contrast_E(scan, t["e_floor"])
+    info = dict(E=E, G=G)
+    if E is not None and E < t["e_shifted"]:
+        return "excess strongest in a shifted frame (frame or period-3 phase uncertain)", info
+    if G >= t["g_structured"]:
+        return "excess with cross-block structure (read classes or other non-exchangeable structure)", info
+    if E is None:
+        return "excess; frame contrast not estimable", info
+    if G <= t["g_homogeneous"] and E >= t["e_triplet"]:
+        return "triplet-frame co-occurrence pattern with homogeneous cross-block ratios", info
+    if G <= t["g_homogeneous"] and E <= t["e_proximity"]:
+        return "co-occurrence pattern without triplet-frame contrast (proximity-like)", info
+    return "mixed / undetermined", info

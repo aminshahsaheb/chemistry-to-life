@@ -233,3 +233,15 @@ corrections:
     now: "The direction was not established. For the section 5 statistic a simulated independent floor lowers R0 and leaves the frame contrast E unchanged (C-85); no general statement is made (GPT round 17, accepted)."
     round: 17
     where_fixed: "analysis/results/PREREG.md section 4"
+  - id: X-40
+    by: claude
+    was: "C-85 and PREREG v0.2 section 5: the statistic is validated; read-to-read differences in the overall error level are conditioned away by fixing k_r, and the thresholds 1.15, 1.6, 1.15 sit between the scenario groups."
+    now: "Over-claimed. Conditioning on k_r handles a multiplicative (gamma) read factor, which is all that had been tested. It does not handle read classes with different POSITION profiles: GPT scenario gives R0 1.86 with both controls below 1 and the v0.2 rule called it a triplet-frame signature (C-89). Also the helper excess_ratio in analysis/triplet_scenarios.py used a denominator floor of 1e-9 while the PREREG registered 0.05; the tests did not notice because their denominators were positive. Fixed: E is NOT ESTIMABLE below the 0.05 floor, a cross-block diagnostic is added (C-90), the thresholds are marked unvalidated."
+    round: 18
+    where_fixed: "ledger/claims.yaml C-85 (note), analysis/within_triplet_test.py, analysis/triplet_scenarios.py, analysis/results/PREREG.md section 5"
+  - id: X-41
+    by: claude
+    was: "PREREG v0.2 section 3: S0-literal is the position-by-position comparison, the authors' definition (C-68)."
+    now: "Wrong. The authors' positional fidelity comes from BBMap (minid 0.6), samtools mpileup and a variant counter (C-71, C-73), which I had recorded myself; Track A reproduced only the filter and the perfect-read fraction. Renamed S0-direct; the sentence about the authors' definition is removed (GPT round 18)."
+    round: 18
+    where_fixed: "analysis/results/PREREG.md section 3"

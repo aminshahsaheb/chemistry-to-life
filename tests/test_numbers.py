@@ -559,3 +559,66 @@ def test_old_pair_is_fooled_by_within_triplet_rate_differences():
     for _ in range(3):
         r = np.clip(np.tile([0.02, 0.05, 0.16], S.T) * np.exp(rng.normal(0, 0.5, S.P)), 1e-4, 0.5)
         assert S.old_pair_dbic(S.gen_independent(rng, 50000, r)) > 100
+
+
+# ---- round 18: GPT's hidden-class scenario, the cross-block diagnostic and the mechanical labels ----
+def test_cross_block_expectations_match_brute_force():
+    import itertools
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(2)
+    w = rng.uniform(0.03, 0.7, 8)
+    blocks = [[0, 1], [2, 3, 4], [5, 6, 7]]
+    X = np.zeros((6, 8), bool)
+    for r, k in enumerate([2, 3, 3, 4, 2, 5]):
+        X[r, rng.choice(8, k, replace=False)] = True
+    res = W.cross_block_ratios(X, blocks, w)
+    exp = np.zeros((3, 3))
+    for kk in X.sum(axis=1):
+        subs = list(itertools.combinations(range(8), kk))
+        pr = np.array([np.prod(w[list(s)]) for s in subs])
+        pr /= pr.sum()
+        for s, p in zip(subs, pr):
+            c = [sum(1 for j in s if j in b) for b in blocks]
+            for a in range(3):
+                for b in range(3):
+                    if a != b:
+                        exp[a, b] += p * c[a] * c[b]
+    assert np.abs(exp - res["expected"]).max() < 1e-10
+
+
+def test_gpt_hidden_profile_scenario_is_reproduced_and_flagged():
+    """Ledger C-89: independent errors inside two hidden read classes give R0 about 1.86 with controls below 1;
+    the v0.2 rule called that a triplet-frame signature (E = 17 with the 0.05 floor). The cross-block spread
+    D relative to the excess (G) flags it, and E is NOT ESTIMABLE (None) when both controls are below 1."""
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(31)
+    for arr in ("alternating", "contiguous", "random"):
+        X = S.gen_hidden_profiles(rng, 30000, arrangement=arr)
+        sc, D, lab, info = S.label_X(X)
+        assert 1.78 < sc[0]["ratio"] < 1.92
+        assert info["G"] > 0.8 and lab.startswith("excess with cross-block structure"), (arr, lab, info)
+        if arr == "alternating":
+            assert 0.70 < sc[1]["ratio"] < 0.82 and 0.68 < sc[2]["ratio"] < 0.80   # GPT: 0.77 and 0.75
+            assert W.contrast_E(sc) is None
+
+
+def test_mechanical_labels_on_core_scenarios():
+    from analysis import triplet_scenarios as S
+    rng = np.random.default_rng(32)
+    N = 30000
+    lab = lambda X: S.label_X(X)[2]
+    assert lab(S.gen_independent(rng, N, S.rates45(rng, "wobble"), 4.0)) == "no interpretable excess"
+    assert lab(S.gen_triplet(rng, N)).startswith("triplet-frame co-occurrence pattern")
+    assert lab(S.gen_full_triplet(rng, N, 0.05)).startswith("triplet-frame co-occurrence pattern")
+    assert lab(S.gen_proximity(rng, N)).startswith("co-occurrence pattern without triplet-frame contrast")
+    assert lab(S.gen_triplet_phase(rng, N, 1)).startswith("excess strongest in a shifted frame")
+    assert lab(S.gen_triplet_phase(rng, N, 2)).startswith("excess strongest in a shifted frame")
+
+
+def test_contrast_E_floor_is_the_registered_one():
+    from analysis import within_triplet_test as W
+    mk = lambda a, b, c: {0: dict(ratio=a), 1: dict(ratio=b), 2: dict(ratio=c)}
+    assert W.contrast_E(mk(1.86, 0.77, 0.75)) is None            # both controls below 1: not estimable
+    assert W.contrast_E(mk(1.86, 1.03, 1.01)) is None            # below the 0.05 floor: not estimable
+    assert W.contrast_E(mk(3.0, 2.0, 1.5)) == pytest.approx(2.0)
