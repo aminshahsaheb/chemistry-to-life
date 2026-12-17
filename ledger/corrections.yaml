@@ -257,3 +257,31 @@ corrections:
     now: "The validation covered error rates of 2 to 16 percent and 50,000 reads only. At rate 0.005 and 50,000 reads about 10 percent of replicates of completely independent data got a structure label (C-100), and the dropped pairs make the number of pairs depend on the data (C-101). The labels are inactive in v0.4; numbers are reported with D against its own null."
     round: 19
     where_fixed: "analysis/results/PREREG.md section 5; analysis/within_triplet_test.py"
+
+  - id: X-44
+    by: gpt
+    was: "PREREG v0.4 and the code: in the (+) strand the hexamer positions are excluded from the triplet blocks, so the triplet statistics are independent of the hexamer."
+    now: "Excluding the positions from the blocks was not enough: the error counts k_r, the pooled rates and the null draws still contained the hexamer, so a hexamer burst changed R0 of independent triplets (0.47 to 0.85, C-106). Found by GPT by reading frame_scan, conditional_pair_test and cross_block_ratios; fixed in v0.5 by removing the hexamer columns before any computation."
+    round: 20
+    where_fixed: "analysis/within_triplet_test.py (plus_matrix, PLUS39_BLOCKS, hexamer_report), analysis/results/PREREG.md section 5"
+
+  - id: X-45
+    by: gpt
+    was: "PREREG v0.4 section 5: for independent errors the ratio D / null mean is at most 1 at every rate and N tested."
+    now: "False as a general statement: GPT run at rate 0.005 gave 1.073 (fixed-rate null, B = 1000, 190 of 1000 draws at or above D); across 60 data sets the ratio varied from 0.86 to 1.34 with 1.7 percent above the 97.5th percentile (C-109, calibration file). The table behind the sentence had 6 replicates and B = 100."
+    round: 20
+    where_fixed: "analysis/results/PREREG.md section 5 (Reading, item 1) and the amendment table"
+
+  - id: X-46
+    by: claude
+    was: "In round 19 I described the Supplement as saying that the (+)/(-) reads were merged with PEAR and called this a new conflict with the README."
+    now: "The sentence on page 9 is ambiguous: it names the mini hammerhead and (+)/(-) data for PEAR merging but then speaks of the single-end reads or merged paired-end reads, so it does not say that the self data were merged. D-15 is a documented source ambiguity with a provisional R1-only reading, not a settled contradiction. My message of round 19 and my summary to the maintainer put it too strongly."
+    round: 20
+    where_fixed: "ledger D-15, C-111; PREREG section 11"
+
+  - id: X-47
+    by: claude
+    was: "PREREG v0.4 section 5: the D / null table (B = 100, 6 replicates) was presented as the synthetic validation, and the fixed-rate null as the exact conditional null."
+    now: "Those numbers are pilot numbers; the fixed-rate null is exact in its sampler but uses rates estimated from the data and is biased low for independent data (C-107). v0.5 names the null precisely, adds the refit null and calls the tables pilots."
+    round: 20
+    where_fixed: "analysis/results/PREREG.md section 5; analysis/results/D_NULL_CALIBRATION_v05.md"

@@ -91,7 +91,7 @@ STOP. Show me DATA_INVENTORY.md.
 
 Stage B: pre-registration (still no model fitting)
 4b. Track A (the authors' own filter, no model) was run by the maintainer in round 14 (analysis/results/TRACK_A_RESULT_run1.md, C-74): both registered predictions held (C-70), so the file-to-number mapping of QTminusbyQT_NNN (10.9 %) and QTplusbyQT_defhex (43.4 %) is supported, with the denominators of C-74. Do not rerun it as part of stage B. The (-) frame check (C-77, candidate A) and the extra-nucleotide profile (C-78) are done (the extras are sample indexes with no molecule tag, so stage B cannot collapse to molecules from the processed files), and stage B must contain a breakdown of the reads the authors' filter rejects (no LEFT site, no RIGHT site, span not 74 nt, with the length histogram), because only 17.5 % of the QTplusbyQT_defhex reads pass it.
-5. (Round 19: a draft v0.4 of analysis/results/PREREG.md already exists, written by Claude; v0.1 to v0.3 were superseded. For the processed data, which have no molecule ids, it replaces PATH 1 and PATH 3 by the read-level analysis it defines. Do not rewrite it; implement it only after the commit that starts with PREREG FROZEN.) Write analysis/results/PREREG.md and commit it before computing any model result. It must
+5. (Round 20: a draft v0.5 of analysis/results/PREREG.md already exists, written by Claude; v0.1 to v0.4 were superseded. For the processed data, which have no molecule ids, it replaces PATH 1 and PATH 3 by the read-level analysis it defines. Do not rewrite it; implement it only after the commit that starts with PREREG FROZEN.) Write analysis/results/PREREG.md and commit it before computing any model result. It must
    fix: (a) the read-selection rules, with variants defined relative to the authors' own
    processing (default = the authors' rule). Processed FASTA files carry no per-base quality, so
    their variants are limited to alignment, length and indel criteria; quality-score variants
@@ -122,7 +122,7 @@ Stage B: pre-registration (still no model fitting)
    that went through the same library preparation counts; product data such as the hammerhead
    sets do not; if none exists, report the floor as unknown and give a sensitivity analysis
    instead of subtracting a constant; (d) for the processed files: the conditional within-triplet pair statistic with frame controls
-   with the cross-block spread D against its own null, numbers only and no label (PREREG v0.4 section 5; the six-model comparison and the pair ind_pos
+   with the cross-block spread D against its own null, numbers only and no label (PREREG v0.5 section 5; the six-model comparison and the pair ind_pos
    vs clu_pos were retired in round 17: C-84, X-37); (e) the recurrence statistic and its exact
    conditional null (PREREG section 6, B and seed); for data with molecule ids only, if ever:
    `families=` in the parametric bootstrap and the collapse seeds; (f) which datasets are analysed: full-length ungapped,
@@ -137,7 +137,7 @@ independence, the family-aware bootstrap) before stage C is allowed.
 Stage C: analysis (only after I approve stages A and B)
 6. Run only the processing steps that the processed files do not already contain. Do not
    repeat demultiplexing if per-reaction files exist.
-7. Build the N x 45 error matrices and run the PREREG v0.4 statistics (sections 5 to 7) per file
+7. Build the N x 45 error matrices and run the PREREG v0.5 statistics (sections 5 to 7) per file
    and per filter variant, and report every item of the reporting rule.
 8. Classify the outcome as exactly one of: clustering supported; heterogeneity between
    molecules; independence; inconclusive. If the data cannot answer the question, say so

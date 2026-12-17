@@ -125,9 +125,14 @@ def excess_ratio(scan):
 
 def label_X(X, geometry="minus"):
     """Frame scan, cross-block spread and the PROPOSED (inactive, W.LABELS_ACTIVE) label of a boolean error matrix.
-    geometry "minus": 15 triplets; "plus": 7 triplets, the hexamer (columns 21-26, singletons in the frame scan)
-    and 6 triplets, 13 blocks (the generators still write 15 triplets; generator triplets 7 and 8 play the hexamer)."""
-    blocks, seg = (W.MINUS_BLOCKS, None) if geometry == "minus" else (W.PLUS_BLOCKS, W.PLUS_SEGMENTS)
+    geometry "minus": 15 triplets; "plus": 7 triplets, the hexamer (columns 21-26) and 6 triplets (the generators
+    still write 15 triplets; generator triplets 7 and 8 play the hexamer). From v0.5 the (+) statistics use the
+    39 triplet columns only; the hexamer is removed before anything is computed (ledger C-106, X-44)."""
+    if geometry == "plus":
+        X, _ = W.plus_matrix(X)
+        blocks, seg = W.PLUS39_BLOCKS, W.PLUS39_SEGMENTS
+    else:
+        blocks, seg = W.MINUS_BLOCKS, None
     sc = W.frame_scan(X, segments=seg)
     D = W.cross_spread(X, blocks)["D"]
     lab, info = W.pattern_label(sc, D)
@@ -142,6 +147,44 @@ def gen_parity(rng, N, hot=0.15, cold=0.005):
     H = rng.random((N, T)) < 0.5
     H[:, T - 1] = H[:, : T - 1].sum(axis=1) % 2 == 1
     return rng.random((N, P)) < np.repeat(np.where(H, hot, cold), 3, axis=1)
+
+
+def alternating_v():
+    """v_t = +1 for even triplets and -1 for odd ones (GPT round 19 did not say where the sign starts)."""
+    return np.where(np.arange(T) % 2 == 0, 1.0, -1.0)
+
+
+def gen_classes(rng, N, pis, deltas, base=0.05):
+    """GPT's round-19 hidden-class specifications (ledger C-108): class c has the error rate
+    base + deltas[c] * v_t at the three positions of triplet t, v_t alternating +/-1 over the 15 triplets; the class
+    proportions pis are chosen so that the pooled rate of every position is `base`. Errors are independent
+    inside a class. Specification A: pis (0.9, 0.1), deltas (-0.004, +0.036). Specification B:
+    pis (0.7, 0.2, 0.1), deltas (-0.003, +0.006, +0.009)."""
+    pis = np.asarray(pis, float)
+    deltas = np.asarray(deltas, float)
+    assert abs(pis.sum() - 1) < 1e-12 and abs((pis * deltas).sum()) < 1e-12
+    cls = rng.choice(len(pis), size=N, p=pis)
+    v = np.repeat(alternating_v(), 3)
+    Pm = base + deltas[cls][:, None] * v[None, :]
+    return rng.random((N, P)) < Pm
+
+
+def gen_hexamer(rng, N, mode, triplet_rate=0.02, hexamer_rate=0.10, p_burst=0.05, high=0.6, low=0.005, triplets=None):
+    """(+) strand scenarios of GPT round 19 (C-106): 39 triplet positions with independent errors (or the matrix
+    `triplets` of shape N x 39 if given) and a hexamer (columns 21-26) that is
+      "independent": six independent errors with rate `hexamer_rate`;
+      "burst": a latent H ~ Bernoulli(p_burst); H = 1 gives rate `high` at every hexamer position, H = 0 rate `low`
+               (the numbers high and low were not given by GPT; they are my choice)."""
+    X = np.zeros((N, P), bool)
+    X[:, W.PLUS_COLUMNS] = rng.random((N, 39)) < triplet_rate if triplets is None else triplets
+    if mode == "independent":
+        X[:, W.HEXAMER_COLUMNS] = rng.random((N, 6)) < hexamer_rate
+    elif mode == "burst":
+        H = rng.random(N) < p_burst
+        X[:, W.HEXAMER_COLUMNS] = rng.random((N, 6)) < np.where(H, high, low)[:, None]
+    else:
+        raise ValueError(mode)
+    return X
 
 
 def gen_rate(rng, N, rate):
@@ -185,7 +228,13 @@ def main(argv=None):
             ("16 triplet clustering OR hidden classes (high 0.09 / low 0.01)", lambda: gen_triplet(rng, N) | gen_hidden_profiles(rng, N, 0.09, 0.01, 0.05)),
             ("17 PARITY hidden profiles, pairwise-balanced (GPT round 19)", lambda: gen_parity(rng, N)),
             ("18 independent, same rate 0.005 at every position", lambda: gen_rate(rng, N, 0.005)),
-            ("19 independent, same rate 0.02 at every position", lambda: gen_rate(rng, N, 0.02))]
+            ("19 independent, same rate 0.02 at every position", lambda: gen_rate(rng, N, 0.02)),
+            ("20 hidden classes 90/10, alternating profile (GPT spec A, round 19)", lambda: gen_classes(rng, N, (0.9, 0.1), (-0.004, 0.036))),
+            ("21 hidden classes 70/20/10, alternating profile (GPT spec B, round 19)", lambda: gen_classes(rng, N, (0.7, 0.2, 0.1), (-0.003, 0.006, 0.009)))]
+    if a.geometry == "plus":
+        scen += [("22 (+) independent triplets, hexamer independent with rate 0.10", lambda: gen_hexamer(rng, N, "independent")),
+                 ("23 (+) independent triplets, hexamer burst (H 5 %: six positions at 0.6)", lambda: gen_hexamer(rng, N, "burst")),
+                 ("24 (+) TRIPLET clustering, hexamer burst", lambda: gen_hexamer(rng, N, "burst", triplets=gen_triplet(rng, N)[:, W.PLUS_COLUMNS]))]
     for name, g in scen:
         t = time.time()
         R, Gs, Ds, labs, d = [], [], [], Counter(), []
@@ -203,8 +252,8 @@ def main(argv=None):
         top = "; ".join(f"{k} ({v}/{a.K})" for k, v in labs.most_common())
         nul = ""
         if a.null_B:
-            blocks = W.MINUS_BLOCKS if a.geometry == "minus" else W.PLUS_BLOCKS
-            cs = W.cross_structure(X, blocks, B=a.null_B)
+            Xn, blocks = (X, W.MINUS_BLOCKS) if a.geometry == "minus" else (W.plus_matrix(X)[0], W.PLUS39_BLOCKS)
+            cs = W.cross_structure(Xn, blocks, B=a.null_B)
             nul = f" | D/null mean {cs['ratio_to_null']:.2f} (last replicate, B={a.null_B}, {cs['n_null_at_or_above']} draws at or above)"
         print(f"{name}\n   R0/R1/R2 {m[0]:.2f}/{m[1]:.2f}/{m[2]:.2f}  D {np.median(Ds):.3f}  G {('n/a' if np.all(np.isnan(Gs)) else format(np.nanmedian(Gs), '.2f'))}{old}{nul}  [{time.time() - t:.0f}s]\n   label: {top}")
 

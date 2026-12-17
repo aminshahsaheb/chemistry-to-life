@@ -162,3 +162,10 @@ sources:
     checked_by: {claude: full_text_partial, gpt: unavailable}
     status: verified_by_one
     notes: "Attached by the maintainer on 2026-12-16 (GPT could not take the 15.5 MB file); sha256 591b325ce49dbdfb8784d9ae27064fa4e8752fa7fa5fd4ba04f380d267e92899. Claude read pages 8, 9, 11, 75 and 76 in full and keyword contexts on other pages (not all 90 pages). Notes with short quotes and page numbers: analysis/results/SUPPLEMENT_NOTES.md. The PDF is not committed."
+  - id: S-24
+    ref: "GPT round 19 independent D-null script (rounds/raw/round20_gpt_independent_d_null.py, numpy only, written without importing the repository)"
+    identifier: "rounds/raw/round20_gpt_independent_d_null.py in this repository"
+    kind: other
+    checked_by: {claude: "read in full; run in an isolated directory (python3 -I, B = 100); D compared with analysis/within_triplet_test.py on the same matrices", gpt: "author"}
+    status: verified_by_both
+    notes: "Code supplied by GPT in round 19; it reads no files and uses no network. Its D equals the repository D to machine precision (C-109)."

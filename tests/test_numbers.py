@@ -638,7 +638,9 @@ def test_cross_spread_keeps_zero_pairs_and_counts_them():
     sp = W.cross_spread(X, W.MINUS_BLOCKS)
     assert sp["n_pairs"] == 105 and sp["n_zero_O"] > 0 and np.isfinite(sp["D"])
     assert sp["n_zero_O"] + sp["n_zero_E"] <= sp["n_pairs"]
-    assert len(W.PLUS_BLOCKS) == 13 and W.cross_spread(X, W.PLUS_BLOCKS)["n_pairs"] == 78
+    assert len(W.PLUS_BLOCKS) == 13 and W.cross_spread(X, W.PLUS_BLOCKS)["n_pairs"] == 78      # legacy 45-column geometry
+    X39, Xh = W.plus_matrix(np.pad(X, ((0, 0), (0, 0))))
+    assert X39.shape[1] == 39 and Xh.shape[1] == 6 and len(W.PLUS39_BLOCKS) == 13
     assert sum(len(b) for b in W.make_blocks(45, W.PLUS_SEGMENTS)) == 45
     assert sum(len(b) == 3 for b in W.make_blocks(45, W.PLUS_SEGMENTS)) == 13
 
@@ -675,9 +677,9 @@ def test_plus_geometry_independent_and_clustered():
     from analysis import triplet_scenarios as S
     from analysis import within_triplet_test as W
     rng = np.random.default_rng(44)
-    rep = W.descriptive_report(S.gen_rate(rng, 30000, 0.03), blocks=W.PLUS_BLOCKS, segments=W.PLUS_SEGMENTS)
-    assert abs(rep["R0"] - 1) < 0.1 and abs(rep["R1"] - 1) < 0.1 and rep["n_pairs"] == 78
-    rep = W.descriptive_report(S.gen_triplet(rng, 30000), blocks=W.PLUS_BLOCKS, segments=W.PLUS_SEGMENTS)
+    rep = W.descriptive_report(S.gen_rate(rng, 30000, 0.03), geometry="plus")
+    assert abs(rep["R0"] - 1) < 0.1 and abs(rep["R1"] - 1) < 0.1 and rep["n_pairs"] == 78 and "hexamer" in rep
+    rep = W.descriptive_report(S.gen_triplet(rng, 30000), geometry="plus")
     assert rep["R0"] > 1.5 and rep["R0"] > rep["R1"] and rep["R0"] > rep["R2"]
 
 
@@ -702,3 +704,81 @@ def test_barcodes_of_the_real_run_are_the_supplement_barcodes():
         five = re.search(r"5' extra.*?five most common: \[\('([ACGT]+)'", b, re.S).group(1)
         three = re.search(r"3' extra.*?five most common: \[.*?\('([ACGT]{6})',", b, re.S).group(1)
         assert five in lst and rc(three) in lst
+
+
+def test_hexamer_is_taken_out_before_the_triplet_statistics():
+    """Ledger C-106, X-44 (GPT round 19): in the 45-column code the hexamer errors were part of k_r and of the null, so a
+    burst of hexamer errors changed R0 of independent triplets (0.47 to 0.85 in the pilot). With the 39-column matrix
+    the triplet statistics do not depend on the hexamer, and a real triplet pattern survives a hexamer burst."""
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(61)
+    X = S.gen_hexamer(rng, 40000, "burst", high=0.9)
+    old = W.frame_scan(X, segments=W.PLUS_SEGMENTS)[0]["ratio"]
+    rep = W.descriptive_report(X, geometry="plus")
+    assert old < 0.75, old                                      # the leak of the legacy 45-column path
+    assert 0.9 < rep["R0"] < 1.1 and 0.9 < rep["R1"] < 1.1 and 0.9 < rep["R2"] < 1.1
+    assert rep["hexamer"]["var_ratio"] > 3                       # and the hexamer burst is reported on its own
+    Y = S.gen_hexamer(rng, 40000, "burst", high=0.9, triplets=S.gen_triplet(rng, 40000)[:, W.PLUS_COLUMNS])
+    rep = W.descriptive_report(Y, geometry="plus")
+    assert rep["R0"] > 2 and rep["R0"] > rep["R1"] and rep["R0"] > rep["R2"]
+    Z = S.gen_hexamer(rng, 40000, "independent")
+    assert 0.9 < W.hexamer_report(W.plus_matrix(Z)[1])["var_ratio"] < 1.1
+    with pytest.raises(ValueError):
+        W.plus_matrix(np.zeros((10, 44), bool))
+
+
+def test_refit_null_is_closer_to_one_for_independent_errors():
+    """Ledger C-107: with the fitted rates held fixed, D / null mean is below 1 for independent errors (the observed D
+    is computed from rates fitted to the same data); the null that refits the rates on every draw removes this."""
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(62)
+    fixed, refit = [], []
+    for k in range(5):
+        X = S.gen_rate(rng, 20000, 0.05)
+        fixed.append(W.cross_structure(X, W.MINUS_BLOCKS, B=40, seed=k)["ratio_to_null"])
+        r = W.cross_structure(X, W.MINUS_BLOCKS, B=40, seed=k, refit=True)
+        refit.append(r["ratio_to_null"])
+        assert r["refit"] is True
+    assert np.mean(refit) - np.mean(fixed) > 0.05 and 0.9 < np.mean(refit) < 1.1
+
+
+def test_gpt_independent_implementation_gives_the_same_D():
+    """Ledger C-109: GPT's own implementation of E_ab and D (rounds/raw/round20_gpt_independent_d_null.py, round 19; the
+    four functions below are copied from it, numpy only) gives the same D as analysis/within_triplet_test.py on the
+    same error matrix, and the same value on its own data sets (rate 0.005: 0.330292872781, rate 0.02: 0.067121152704)."""
+    from analysis import within_triplet_test as W
+
+    def elem_sym(w, kmax):
+        e = np.zeros(kmax + 1); e[0] = 1.0
+        for x in w: e[1:] += x * e[:-1]
+        return e
+
+    def pi_pairs(w, kmax):
+        P = len(w); ek = elem_sym(w, kmax); out = np.zeros((kmax + 1, P, P))
+        for i in range(P):
+            for j in range(i + 1, P):
+                er = elem_sym(np.delete(w, [i, j]), max(kmax - 2, 0))
+                for k in range(2, kmax + 1):
+                    if ek[k] > 0: out[k, i, j] = out[k, j, i] = w[i] * w[j] * er[k - 2] / ek[k]
+        return out
+
+    def make_E(k, w, blocks):
+        km = int(k.max()); nk = np.bincount(k, minlength=km + 1).astype(float)
+        pm = (nk[:, None, None] * pi_pairs(w, km)).sum(axis=0)
+        return np.array([[pm[np.ix_(blocks[a], blocks[b])].sum() if a != b else 0.0 for b in range(len(blocks))] for a in range(len(blocks))])
+
+    def D_of(X, blocks):
+        q = np.clip(X.mean(0), 1e-6, .999); w = q / (1 - q); k = X.sum(1)
+        C = np.stack([X[:, b].sum(1) for b in blocks], axis=1).astype(np.float64)
+        O = C.T @ C; np.fill_diagonal(O, 0)
+        E = make_E(k, w, blocks); ii = np.triu_indices(len(blocks), 1)
+        return np.std(np.log((O[ii] + 0.5) / (E[ii] + 0.5)))
+
+    rng = np.random.default_rng(63)
+    blocks = [list(range(i * 3, i * 3 + 3)) for i in range(15)]
+    for X in (rng.random((6000, 45)) < 0.03, rng.random((6000, 45)) < np.repeat(rng.choice([0.01, 0.1], (6000, 15)), 3, axis=1)):
+        assert abs(D_of(X, blocks) - W.cross_spread(X, W.MINUS_BLOCKS)["D"]) < 1e-12
+    gx = np.random.default_rng(300).random((50000, 45)) < 0.005          # GPT's make_X('ind', .005, seed 300)
+    assert abs(W.cross_spread(gx, W.MINUS_BLOCKS)["D"] - 0.330292872781) < 1e-9

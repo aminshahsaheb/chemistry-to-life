@@ -164,6 +164,14 @@ def pair_inclusion_probabilities(w, kmax):
     return pi
 
 
+def _expected_cross(pi, n_k, blocks):
+    """Exact expected cross-block pair counts E_ab = sum_k n_k * sum_(i in a, j in b) pi_k[i, j]."""
+    B = len(blocks)
+    idx = [np.asarray(b) for b in blocks]
+    Pm = (np.asarray(n_k, float)[:, None, None] * pi).sum(axis=0)
+    return np.array([[Pm[np.ix_(idx[a], idx[b])].sum() if a != b else 0.0 for b in range(B)] for a in range(B)])
+
+
 def cross_block_ratios(X, blocks, w=None, pi=None):
     """O/E of error pairs for every pair of DIFFERENT blocks (rows and columns follow `blocks`), exact E.
     Returns dict(ratio, observed, expected, pi) where pi can be reused for null draws."""
@@ -176,8 +184,7 @@ def cross_block_ratios(X, blocks, w=None, pi=None):
     n_k = np.bincount(k, minlength=kmax + 1).astype(float)
     B = len(blocks)
     idx = [np.asarray(b) for b in blocks]
-    Pm = (n_k[:, None, None] * pi).sum(axis=0)
-    E = np.array([[Pm[np.ix_(idx[a], idx[b])].sum() if a != b else 0.0 for b in range(B)] for a in range(B)])
+    E = _expected_cross(pi, n_k, blocks)
     C = np.stack([X[:, b].sum(axis=1) for b in idx], axis=1).astype(float)
     O = C.T @ C
     np.fill_diagonal(O, 0.0)
@@ -189,6 +196,51 @@ def cross_block_ratios(X, blocks, w=None, pi=None):
 # Geometry of the registered 45-nt window (0-based positions). (-): 15 triplets. (+): 7 triplets (0-20), the
 # hexamer AUUGAU (21-26, six positions, reported separately) and 6 triplets (27-44): 13 triplets, 78 pairs.
 MINUS_BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in range(15)]
+
+# (+) strand, v0.5 (GPT round 19, ledger C-106, X-44): the triplet statistics use ONLY the 39 triplet positions.
+# The hexamer is taken out of the matrix BEFORE anything is computed (rates q_j, weights, k_r, null draws),
+# because errors in the hexamer change k_r and therefore the null of the triplets. It gets its own report.
+PLUS_COLUMNS = list(range(0, 21)) + list(range(27, 45))
+HEXAMER_COLUMNS = list(range(21, 27))
+PLUS39_SEGMENTS = [(0, 21), (21, 39)]       # in the 39-column matrix; the join is a boundary for shifted frames
+PLUS39_BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in range(13)]
+
+
+def plus_matrix(X):
+    """Split a 45-column error matrix of the (+) strand into (triplet matrix with 39 columns, hexamer matrix with 6)."""
+    X = np.asarray(X, dtype=bool)
+    if X.ndim != 2 or X.shape[1] != 45:
+        raise ValueError("the (+) window has 45 positions")
+    return X[:, PLUS_COLUMNS], X[:, HEXAMER_COLUMNS]
+
+
+def hexamer_report(Xh):
+    """Descriptive report of the six hexamer positions (no null that conditions on the triplets): error rate per
+    position, observed and independence-expected distribution of the number of errors among the six (Poisson
+    binomial with the observed rates), variance ratio observed / independent, and for every pair of positions
+    O / E with E = N q_i q_j. Nothing here is used by the triplet statistics."""
+    Xh = np.asarray(Xh, dtype=bool)
+    N, m = Xh.shape
+    q = Xh.mean(axis=0)
+    obs = np.bincount(Xh.sum(axis=1), minlength=m + 1).astype(float)
+    pb = np.zeros(m + 1)
+    pb[0] = 1.0
+    for x in q:
+        pb[1:] = pb[1:] * (1 - x) + pb[:-1] * x
+        pb[0] *= 1 - x
+    k = Xh.sum(axis=1)
+    var_ind = float((q * (1 - q)).sum())
+    pairs = {}
+    for i in range(m):
+        for j in range(i + 1, m):
+            e = N * q[i] * q[j]
+            pairs[(i, j)] = (float((Xh[:, i] & Xh[:, j]).sum() / e) if e > 0 else float("nan"))
+    return dict(n_reads=N, rate=q, observed_counts=obs, expected_counts=N * pb,
+                var_ratio=(float(k.var()) / var_ind if var_ind > 0 else float("nan")), pair_ratios=pairs)
+
+
+# LEGACY (v0.4): 45-column geometry. It keeps the hexamer in k_r and in the null and therefore leaks it into the
+# triplet statistics (C-106). Only for reproducing C-103; never for a (+) analysis.
 PLUS_SEGMENTS = [(0, 21), (27, 45)]
 PLUS_BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in list(range(0, 7)) + list(range(9, 15))]
 
@@ -227,32 +279,61 @@ def cross_spread(X, blocks, w=None, pi=None, pseudo=0.5):
     return out
 
 
-def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5):
+def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5, refit=False):
     """D of the data against its own null: B exact conditional draws (each read keeps its number of errors, the
     pooled position rates are those of the data), D computed the same way on every draw. Reports the observed
     D, the null mean, standard deviation and 97.5th percentile, their ratio and the number of draws at or
     above the observed D. The null contains the sampling noise of sparse pair counts, which a fixed threshold on
     G does not (GPT round 19: D, and G = D / (R0 - 1), depend on the error rate and on N). Descriptive, no
-    p-value is used for a conclusion. Cost about 0.25 s per draw at 50,000 reads."""
+    p-value is used for a conclusion. Only reads with at least two errors are drawn (the others cannot contribute to a pair), so the cost
+    falls with the error rate: seconds for B = 1000 at 50,000 reads and rate 0.005."""
     X = np.asarray(X, dtype=bool)
     w = position_weights(X)
     k = X.sum(axis=1)
     res = cross_block_ratios(X, blocks, w)
     obs = _spread(res["observed"], res["expected"], pseudo)
     rng = np.random.default_rng(seed)
-    null = np.array([_spread(_block_counts(sample_conditional_bernoulli(w, k, rng), blocks), res["expected"], pseudo)["D"]
-                     for _ in range(B)])
+    k2 = k[k >= 2]       # a read with fewer than two errors adds nothing to any cross-block pair count (v0.5 speed-up)
+    if not refit:
+        null = np.array([_spread(_block_counts(sample_conditional_bernoulli(w, k2, rng), blocks), res["expected"], pseudo)["D"]
+                         for _ in range(B)])
+    else:
+        # v0.5: every draw refits the pooled position rates and recomputes E from its own rates, exactly as the
+        # observed D was computed from the observed rates (ledger C-107: with fixed fitted rates D / null mean is
+        # about 0.93 at rate 0.02 and 0.88 at rate 0.05 for independent errors, with refitting about 0.99).
+        N, kmax = len(k), int(k.max())
+        n_k = np.bincount(k, minlength=kmax + 1).astype(float)
+        n1 = int((k == 1).sum())
+        vals = []
+        for _ in range(B):
+            Y2 = sample_conditional_bernoulli(w, k2, rng)
+            cnt = Y2.sum(axis=0).astype(float)
+            if n1:
+                cnt += rng.multinomial(n1, w / w.sum())      # a read with one error: the position is drawn with weight w
+            q = np.clip(cnt / N, 1e-6, 0.999)
+            w_d = q / (1.0 - q)
+            E_d = _expected_cross(pair_inclusion_probabilities(w_d, kmax), n_k, blocks)
+            vals.append(_spread(_block_counts(Y2, blocks), E_d, pseudo)["D"])
+        null = np.array(vals)
     return dict(D=obs["D"], D_drop0=obs["D_drop0"], mean_ratio=obs["mean_ratio"], n_pairs=obs["n_pairs"],
                 n_zero_O=obs["n_zero_O"], n_zero_E=obs["n_zero_E"], null_mean=float(np.nanmean(null)),
                 null_sd=float(np.nanstd(null)), null_p975=float(np.nanquantile(null, 0.975)),
                 null_max=float(np.nanmax(null)), ratio_to_null=float(obs["D"] / np.nanmean(null)),
-                n_null_at_or_above=int(np.sum(null >= obs["D"])), B=B, seed=seed)
+                n_null_at_or_above=int(np.sum(null >= obs["D"])), B=B, seed=seed, refit=bool(refit))
 
 
-def descriptive_report(X, blocks=None, segments=None, B=0, seed=0):
-    """Numbers of PREREG v0.4 section 5 for one error matrix, with NO label: R0, R1, R2, null standard errors
+def descriptive_report(X, blocks=None, segments=None, B=0, seed=0, geometry=None):
+    """Numbers of PREREG section 5 for one error matrix, with NO label: R0, R1, R2, null standard errors
     are in `scan`; E (None = NOT ESTIMABLE); D with its bookkeeping; G = D / (R0 - 1) when R0 > 1 (descriptive
-    only); D against its own null when B > 0. `blocks` and `segments` default to the (-) geometry."""
+    only); D against its own null when B > 0. `blocks` and `segments` default to the (-) geometry.
+    geometry="plus": X has 45 columns; the hexamer is removed first (v0.5), the triplet statistics are computed
+    on the 39 triplet columns and the hexamer gets its own `hexamer` entry."""
+    hexa = None
+    if geometry == "plus":
+        X, Xh = plus_matrix(X)
+        blocks, segments, hexa = PLUS39_BLOCKS, PLUS39_SEGMENTS, hexamer_report(Xh)
+    elif geometry not in (None, "minus"):
+        raise ValueError("geometry is None, 'minus' or 'plus'")
     blocks = MINUS_BLOCKS if blocks is None else blocks
     scan = frame_scan(X, segments=segments)
     r0 = scan[0]["ratio"]
@@ -262,6 +343,8 @@ def descriptive_report(X, blocks=None, segments=None, B=0, seed=0):
                G=(sp["D"] / (r0 - 1.0) if r0 > 1.0 else None), scan=scan)
     if B:
         rep["null"] = cross_structure(X, blocks, B=B, seed=seed)
+    if hexa is not None:
+        rep["hexamer"] = hexa
     return rep
 
 
