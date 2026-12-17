@@ -285,3 +285,9 @@ corrections:
     now: "Those numbers are pilot numbers; the fixed-rate null is exact in its sampler but uses rates estimated from the data and is biased low for independent data (C-107). v0.5 names the null precisely, adds the refit null and calls the tables pilots."
     round: 20
     where_fixed: "analysis/results/PREREG.md section 5; analysis/results/D_NULL_CALIBRATION_v05.md"
+  - id: X-48
+    by: gpt
+    was: "In round20_independent_40xB1000_N20k_rows.jsonl the row with global_index 33 has null_seed 21271546 (the formula seed + 1000000 + index * 313 of a single sweep), next to a reproduction command whose null seed is 21264550."
+    now: "Rerun by Claude with his stated command (--seed 20264550 --K 1, rate 0.05): D, null mean, p975 and the count of draws at or above D equal the stored row, so the numbers belong to null seed 21264550 and the stored null_seed field is a labelling error (the sweep was split, which also explains that the rep column restarts). No result changes."
+    round: 21
+    where_fixed: "rounds/raw/round20_gpt_refit_run/README.md; ledger C-115"

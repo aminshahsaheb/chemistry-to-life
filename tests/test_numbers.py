@@ -782,3 +782,31 @@ def test_gpt_independent_implementation_gives_the_same_D():
         assert abs(D_of(X, blocks) - W.cross_spread(X, W.MINUS_BLOCKS)["D"]) < 1e-12
     gx = np.random.default_rng(300).random((50000, 45)) < 0.005          # GPT's make_X('ind', .005, seed 300)
     assert abs(W.cross_spread(gx, W.MINUS_BLOCKS)["D"] - 0.330292872781) < 1e-9
+
+
+def test_gpt_refit_rows_reproduce_his_summary_table():
+    """Ledger C-114: the table in GPT's round-20 summary equals the one recomputed from his row-level file."""
+    import json
+    from pathlib import Path
+
+    d = Path("rounds/raw/round20_gpt_refit_run")
+    rows = [json.loads(line) for line in (d / "round20_independent_40xB1000_N20k_rows.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) == 40 and all(r["B"] == 1000 and r["N"] == 20000 for r in rows)
+    assert max(abs(r["ratio"] - r["D"] / r["null_mean"]) for r in rows) < 1e-8
+    expected = {0.005: (0.998, 6, 0), 0.01: (1.010, 6, 1), 0.02: (1.011, 5, 0), 0.05: (1.038, 8, 1)}
+    for rate, (mean_ratio, n_above_1, n_above_p975) in expected.items():
+        r = [x for x in rows if x["rate"] == rate]
+        assert len(r) == 10
+        assert round(float(np.mean([x["ratio"] for x in r])), 3) == mean_ratio
+        assert sum(x["ratio"] > 1 for x in r) == n_above_1
+        assert sum(x["D"] > x["p975"] for x in r) == n_above_p975
+    # the stored null_seed of global_index 33 is a labelling error (X-48): the other 39 rows are not affected
+    assert rows[33]["global_index"] == 33 and rows[33]["null_seed"] == 21271546
+
+
+def test_parity_replicates_script_runs_and_summarises():
+    from analysis import parity_replicates as PR
+
+    rows = PR.run(N=4000, K=2, B=12, seed=5, verbose=False)
+    s = PR.summary(rows)
+    assert s["K"] == 2 and 0.5 < s["ratio_min"] <= s["ratio_max"] < 3 and 0 <= s["above_p975"] <= 2

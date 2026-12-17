@@ -46,3 +46,36 @@ null; with the refit null parity gives a small excess (1.12 to 1.16, half of the
 this pilot), so "invisible" holds for the fixed-rate null only. Triplet-aligned dependence gives 1.2 to 1.5, which is
 inside the range that parity (1.16) and weak hidden classes could also produce at other settings: D against its null does
 not separate triplet-aligned dependence from hidden classes, and no margin on the ratio is proposed (GPT round 19 agrees).
+
+## Round 21: independent confirmation (ledger C-114 to C-117)
+
+GPT's own implementation of the refit null (numpy and C++, `rounds/raw/round20_gpt_refit_run/`, written without importing
+this repository) was run on 40 independent-error data sets: N = 20,000 reads, B = 1000 draws, 10 data sets per rate.
+Recomputed here from his row file (`tests/test_numbers.py::test_gpt_refit_rows_reproduce_his_summary_table`):
+
+| per-position error rate | mean D / null mean | range of the 10 ratios | ratios above 1 | D above own 97.5th percentile | mean fraction of draws at or above D |
+|---:|---:|---:|---:|---:|---:|
+| 0.005 | 0.998 | 0.746 to 1.209 | 6 of 10 | 0 of 10 | 0.483 |
+| 0.010 | 1.010 | 0.837 to 1.200 | 6 of 10 | 1 of 10 | 0.456 |
+| 0.020 | 1.011 | 0.903 to 1.103 | 5 of 10 | 0 of 10 | 0.452 |
+| 0.050 | 1.038 | 0.877 to 1.138 | 8 of 10 | 1 of 10 | 0.332 |
+
+2 of 40 data sets lie above their own 97.5th percentile; under a true 2.5 percent rate 2 or more of 40 occur with
+probability 0.264. These means agree with the refit means of the pilot above (0.991 and 0.996 at rates 0.02 and 0.05).
+
+Agreement of the implementations (C-115): the same matrices through his numpy script and `cross_structure(refit=True)`
+give D equal to 1e-16 (four matrices) and null means that differ by 0.11 percent (N 20,000, rate 0.005, B 2400) and
+0.08 percent (N 20,000, rate 0.05, B 2400); both are 0.4 standard errors. Differences of 1 to 2 percent at B 60 to 400
+were Monte Carlo noise. His C++ program reproduces its own stored rows exactly (two rows rerun). One bookkeeping error
+in his rows (null_seed of row 33, X-48) does not change a number.
+
+Parity profile, 8 matrices (`python3 -m analysis.parity_replicates --N 50000 --K 8 --B 250 --seed 31000`, my code):
+D / null mean 1.220, 1.118, 1.116, 1.273, 1.154, 1.128, 1.188, 1.050 (mean 1.156); 4 of 8 above their own 97.5th
+percentile (percentile from 250 draws, rough). His single matrix (1.133, 34 of 1000 draws at or above D) is inside this
+range.
+
+Reading: the ratio of one independent-error data set scatters by about 0.2 at rate 0.005, parity gives 1.05 to 1.27 and
+weak triplet-aligned dependence 1.2 to 1.5. The ranges overlap, so there is still no margin (C-117) and the outputs stay
+numbers. Limits: synthetic data from generators written by Claude and GPT, K = 8 for parity, B = 250 there, N 20,000 to
+50,000 (not 500,000), and the explanation of why the fixed-rate null is biased low (C-107) is supported only by the
+contrast of the two nulls.
