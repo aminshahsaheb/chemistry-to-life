@@ -155,3 +155,10 @@ sources:
     checked_by: {claude: full_text_partial, gpt: publisher_page}
     status: verified_by_both
     notes: "Claude read the table through a summariser (characters 100000 onward of the PDF; the TruSeq Small RNA section starts on page 64). Columns: Index Name, Six-Base Sequence in Adapter, Six-Base Sequence for Sample Sheet. RPI1 CGTGAT / ATCACG; RPI2 ACATCG / CGATGT; RPI4 TGGTCA / TGACCA; RPI6 ATTGGC / GCCAAT; RPI8 TCAAGT / ACTTGA; RPI10 AAGCTA / TAGCTT; RPI13 TTGACT / AGTCAA; RPI14 GGAACT / AGTTCC. The document does not say the two columns are reverse complements; by code they are, in all eight rows. GPT read the HTML page support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm (Claude's fetch of that page was refused by the allowlist). Vendor document, not peer-reviewed."
+  - id: S-23
+    ref: "Gianni et al., Supplementary Materials to the QT45 paper (file EMS212593-supplement-Supplementary_Materials.pdf, 90 pages, from the PMC article PMC7618777)"
+    identifier: "https://pmc.ncbi.nlm.nih.gov/articles/instance/7618777/bin/EMS212593-supplement-Supplementary_Materials.pdf"
+    kind: paper
+    checked_by: {claude: full_text_partial, gpt: unavailable}
+    status: verified_by_one
+    notes: "Attached by the maintainer on 2026-12-16 (GPT could not take the 15.5 MB file); sha256 591b325ce49dbdfb8784d9ae27064fa4e8752fa7fa5fd4ba04f380d267e92899. Claude read pages 8, 9, 11, 75 and 76 in full and keyword contexts on other pages (not all 90 pages). Notes with short quotes and page numbers: analysis/results/SUPPLEMENT_NOTES.md. The PDF is not committed."

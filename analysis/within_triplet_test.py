@@ -186,31 +186,88 @@ def cross_block_ratios(X, blocks, w=None, pi=None):
     return dict(ratio=R, observed=O, expected=E, pi=pi)
 
 
-def cross_spread(X, blocks, w=None, pi=None):
-    """D = standard deviation of log(O/E) over all pairs of different blocks, and the mean ratio."""
+# Geometry of the registered 45-nt window (0-based positions). (-): 15 triplets. (+): 7 triplets (0-20), the
+# hexamer AUUGAU (21-26, six positions, reported separately) and 6 triplets (27-44): 13 triplets, 78 pairs.
+MINUS_BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in range(15)]
+PLUS_SEGMENTS = [(0, 21), (27, 45)]
+PLUS_BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in list(range(0, 7)) + list(range(9, 15))]
+
+
+def _spread(O, E, pseudo=0.5):
+    """D and bookkeeping from observed and expected cross-block pair counts (all pairs of different blocks).
+    D = standard deviation of log((O + pseudo) / (E + pseudo)): a pair with O = 0 stays in (ledger C-101, GPT
+    round 19); a pair with E = 0 has no expectation and is left out but counted. D_drop0 is the v0.3 statistic
+    (pairs with O = 0 dropped), kept only to reproduce C-90."""
+    iu = np.triu_indices(O.shape[0], 1)
+    o, e = O[iu], E[iu]
+    ok = e > 0
+    out = dict(n_pairs=int(len(o)), n_zero_E=int((~ok).sum()), n_zero_O=int((o[ok] == 0).sum()))
+    out["D"] = float(np.std(np.log((o[ok] + pseudo) / (e[ok] + pseudo)))) if ok.sum() > 2 else float("nan")
+    r = o[ok] / e[ok]
+    pos = r > 0
+    out["D_drop0"] = float(np.std(np.log(r[pos]))) if pos.sum() > 2 else float("nan")
+    out["mean_ratio"] = float(np.mean(r[pos])) if pos.any() else float("nan")
+    return out
+
+
+def _block_counts(X, blocks):
+    C = np.stack([np.asarray(X)[:, b].sum(axis=1) for b in blocks], axis=1).astype(float)
+    O = C.T @ C
+    np.fill_diagonal(O, 0.0)
+    return O
+
+
+def cross_spread(X, blocks, w=None, pi=None, pseudo=0.5):
+    """Cross-block spread D of PREREG section 5 (pseudocount version, no pair with O = 0 dropped) with the
+    number of pairs, pairs with O = 0 and pairs with E = 0 (always reported, GPT round 19), and the v0.3
+    statistic D_drop0. Returns the dict of `_spread` plus `pi` (reusable for null draws)."""
     res = cross_block_ratios(X, blocks, w, pi)
-    iu = np.triu_indices(len(blocks), 1)
-    v = res["ratio"][iu]
-    v = v[np.isfinite(v) & (v > 0)]
-    D = float(np.std(np.log(v))) if len(v) > 2 else float("nan")
-    return dict(D=D, mean_ratio=float(np.mean(v)) if len(v) else float("nan"), pi=res["pi"])
+    out = _spread(res["observed"], res["expected"], pseudo)
+    out["pi"] = res["pi"]
+    return out
 
 
-def cross_structure(X, blocks, B=30, seed=0):
-    """cross_spread of the data against its null distribution from B exact conditional draws (context only;
-    the label rule uses D relative to the within-block excess, not this null, because read-level
-    heterogeneity alone raises D a little above it, ledger C-90)."""
+def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5):
+    """D of the data against its own null: B exact conditional draws (each read keeps its number of errors, the
+    pooled position rates are those of the data), D computed the same way on every draw. Reports the observed
+    D, the null mean, standard deviation and 97.5th percentile, their ratio and the number of draws at or
+    above the observed D. The null contains the sampling noise of sparse pair counts, which a fixed threshold on
+    G does not (GPT round 19: D, and G = D / (R0 - 1), depend on the error rate and on N). Descriptive, no
+    p-value is used for a conclusion. Cost about 0.25 s per draw at 50,000 reads."""
     X = np.asarray(X, dtype=bool)
     w = position_weights(X)
     k = X.sum(axis=1)
-    obs = cross_spread(X, blocks, w)
+    res = cross_block_ratios(X, blocks, w)
+    obs = _spread(res["observed"], res["expected"], pseudo)
     rng = np.random.default_rng(seed)
-    null = np.array([cross_spread(sample_conditional_bernoulli(w, k, rng), blocks, w, obs["pi"])["D"] for _ in range(B)])
-    return dict(D=obs["D"], null_mean=float(np.nanmean(null)), null_p975=float(np.nanquantile(null, 0.975)),
-                null_max=float(np.nanmax(null)), mean_ratio=obs["mean_ratio"], B=B, seed=seed)
+    null = np.array([_spread(_block_counts(sample_conditional_bernoulli(w, k, rng), blocks), res["expected"], pseudo)["D"]
+                     for _ in range(B)])
+    return dict(D=obs["D"], D_drop0=obs["D_drop0"], mean_ratio=obs["mean_ratio"], n_pairs=obs["n_pairs"],
+                n_zero_O=obs["n_zero_O"], n_zero_E=obs["n_zero_E"], null_mean=float(np.nanmean(null)),
+                null_sd=float(np.nanstd(null)), null_p975=float(np.nanquantile(null, 0.975)),
+                null_max=float(np.nanmax(null)), ratio_to_null=float(obs["D"] / np.nanmean(null)),
+                n_null_at_or_above=int(np.sum(null >= obs["D"])), B=B, seed=seed)
 
 
-# ---- mechanical pattern labels (PREREG v0.3 section 5; thresholds are OPEN, ledger C-90) ----
+def descriptive_report(X, blocks=None, segments=None, B=0, seed=0):
+    """Numbers of PREREG v0.4 section 5 for one error matrix, with NO label: R0, R1, R2, null standard errors
+    are in `scan`; E (None = NOT ESTIMABLE); D with its bookkeeping; G = D / (R0 - 1) when R0 > 1 (descriptive
+    only); D against its own null when B > 0. `blocks` and `segments` default to the (-) geometry."""
+    blocks = MINUS_BLOCKS if blocks is None else blocks
+    scan = frame_scan(X, segments=segments)
+    r0 = scan[0]["ratio"]
+    sp = cross_spread(X, blocks)
+    rep = dict(R0=r0, R1=scan[1]["ratio"], R2=scan[2]["ratio"], E=contrast_E(scan), D=sp["D"], D_drop0=sp["D_drop0"],
+               n_pairs=sp["n_pairs"], n_zero_O=sp["n_zero_O"], n_zero_E=sp["n_zero_E"],
+               G=(sp["D"] / (r0 - 1.0) if r0 > 1.0 else None), scan=scan)
+    if B:
+        rep["null"] = cross_structure(X, blocks, B=B, seed=seed)
+    return rep
+
+
+# ---- PROPOSED pattern labels (PREREG v0.3 section 5). INACTIVE in v0.4: not used until the calibration of
+# D and G against their null is finished (GPT round 19, ledger C-99 to C-103). Thresholds are OPEN. ----
+LABELS_ACTIVE = False
 LABEL_THRESHOLDS = dict(r0_min=1.15, e_triplet=1.6, e_proximity=1.15, e_shifted=0.85, g_structured=0.5, g_homogeneous=0.2, e_floor=0.05)
 
 

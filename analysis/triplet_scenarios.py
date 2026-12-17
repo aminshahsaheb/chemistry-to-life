@@ -123,13 +123,30 @@ def excess_ratio(scan):
     return W.contrast_E(scan)
 
 
-def label_X(X):
-    """Frame scan, cross-block spread and mechanical label of a boolean error matrix (15 triplets)."""
-    blocks = [list(range(3 * i, 3 * i + 3)) for i in range(T)]
-    sc = W.frame_scan(X)
+def label_X(X, geometry="minus"):
+    """Frame scan, cross-block spread and the PROPOSED (inactive, W.LABELS_ACTIVE) label of a boolean error matrix.
+    geometry "minus": 15 triplets; "plus": 7 triplets, the hexamer (columns 21-26, singletons in the frame scan)
+    and 6 triplets, 13 blocks (the generators still write 15 triplets; generator triplets 7 and 8 play the hexamer)."""
+    blocks, seg = (W.MINUS_BLOCKS, None) if geometry == "minus" else (W.PLUS_BLOCKS, W.PLUS_SEGMENTS)
+    sc = W.frame_scan(X, segments=seg)
     D = W.cross_spread(X, blocks)["D"]
     lab, info = W.pattern_label(sc, D)
     return sc, D, lab, info
+
+
+def gen_parity(rng, N, hot=0.15, cold=0.005):
+    """GPT's round-19 scenario (C-99): a hidden 15-bit profile per read, uniform over the vectors with an even number
+    of ones (so every triplet is hot with probability 1/2 and every pair of triplets is hot together with
+    probability 1/4, pairwise independent, but the 15 bits are not independent); a hot triplet has error
+    rate `hot` at all three positions, a cold one `cold`; errors are independent given the profile."""
+    H = rng.random((N, T)) < 0.5
+    H[:, T - 1] = H[:, : T - 1].sum(axis=1) % 2 == 1
+    return rng.random((N, P)) < np.repeat(np.where(H, hot, cold), 3, axis=1)
+
+
+def gen_rate(rng, N, rate):
+    """Independent errors with the same rate at every position (GPT round 19: low-rate calibration)."""
+    return rng.random((N, P)) < rate
 
 
 def old_pair_dbic(X):
@@ -145,6 +162,8 @@ def main(argv=None):
     ap.add_argument("--K", type=int, default=6, help="replicates per scenario")
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--no-old-pair", action="store_true", help="skip the retired ind_pos vs clu_pos pair")
+    ap.add_argument("--geometry", choices=("minus", "plus"), default="minus", help="minus: 15 triplets; plus: 7 + hexamer + 6 (13 blocks)")
+    ap.add_argument("--null-B", type=int, default=0, help="also report D against B exact null draws (slow)")
     a = ap.parse_args(argv)
     rng = np.random.default_rng(a.seed)
     N = a.N
@@ -163,13 +182,16 @@ def main(argv=None):
             ("13 triplet dependence, frame shifted by 2", lambda: gen_triplet_phase(rng, N, 2)),
             ("14 whole triplet wrong in 5 % of reads", lambda: gen_full_triplet(rng, N, 0.05)),
             ("15 triplet clustering, two classes weak / strong", lambda: gen_triplet_mixture(rng, N)),
-            ("16 triplet clustering OR hidden classes (high 0.09 / low 0.01)", lambda: gen_triplet(rng, N) | gen_hidden_profiles(rng, N, 0.09, 0.01, 0.05))]
+            ("16 triplet clustering OR hidden classes (high 0.09 / low 0.01)", lambda: gen_triplet(rng, N) | gen_hidden_profiles(rng, N, 0.09, 0.01, 0.05)),
+            ("17 PARITY hidden profiles, pairwise-balanced (GPT round 19)", lambda: gen_parity(rng, N)),
+            ("18 independent, same rate 0.005 at every position", lambda: gen_rate(rng, N, 0.005)),
+            ("19 independent, same rate 0.02 at every position", lambda: gen_rate(rng, N, 0.02))]
     for name, g in scen:
         t = time.time()
         R, Gs, Ds, labs, d = [], [], [], Counter(), []
         for _ in range(a.K):
             X = g()
-            sc, D, lab, info = label_X(X)
+            sc, D, lab, info = label_X(X, a.geometry)
             R.append([sc[s]["ratio"] for s in (0, 1, 2)])
             Ds.append(D)
             Gs.append(info["G"] if info["G"] is not None else np.nan)
@@ -179,7 +201,12 @@ def main(argv=None):
         m = np.median(np.array(R), axis=0)
         old = "" if a.no_old_pair else f" | retired pair dBIC>=10 in {np.mean(np.array(d) >= 10):.2f}"
         top = "; ".join(f"{k} ({v}/{a.K})" for k, v in labs.most_common())
-        print(f"{name}\n   R0/R1/R2 {m[0]:.2f}/{m[1]:.2f}/{m[2]:.2f}  D {np.median(Ds):.3f}  G {('n/a' if np.all(np.isnan(Gs)) else format(np.nanmedian(Gs), '.2f'))}{old}  [{time.time() - t:.0f}s]\n   label: {top}")
+        nul = ""
+        if a.null_B:
+            blocks = W.MINUS_BLOCKS if a.geometry == "minus" else W.PLUS_BLOCKS
+            cs = W.cross_structure(X, blocks, B=a.null_B)
+            nul = f" | D/null mean {cs['ratio_to_null']:.2f} (last replicate, B={a.null_B}, {cs['n_null_at_or_above']} draws at or above)"
+        print(f"{name}\n   R0/R1/R2 {m[0]:.2f}/{m[1]:.2f}/{m[2]:.2f}  D {np.median(Ds):.3f}  G {('n/a' if np.all(np.isnan(Gs)) else format(np.nanmedian(Gs), '.2f'))}{old}{nul}  [{time.time() - t:.0f}s]\n   label: {top}")
 
 
 if __name__ == "__main__":

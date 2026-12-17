@@ -245,3 +245,15 @@ corrections:
     now: "Wrong. The authors' positional fidelity comes from BBMap (minid 0.6), samtools mpileup and a variant counter (C-71, C-73), which I had recorded myself; Track A reproduced only the filter and the perfect-read fraction. Renamed S0-direct; the sentence about the authors' definition is removed (GPT round 18)."
     round: 18
     where_fixed: "analysis/results/PREREG.md section 3"
+  - id: X-42
+    by: claude
+    was: "PREREG v0.3 section 5 (and the round-18 message): only structure that is not exchangeable across triplets can be detected, by the cross-block diagnostic."
+    now: "Too strong. D sees only heterogeneity in the pairwise cross-block ratios, so hidden structure with balanced pairwise ratios is invisible even though it is not exchangeable (GPT parity scenario, C-99). New text: D does not detect every hidden class or every non-exchangeable pattern."
+    round: 19
+    where_fixed: "analysis/results/PREREG.md section 5"
+  - id: X-43
+    by: claude
+    was: "PREREG v0.3 section 5: seven mechanical labels with fixed thresholds on R0, E and G, validated on 16 scenarios in which every replicate gave the same label; cross_spread dropped pairs with no observed pair."
+    now: "The validation covered error rates of 2 to 16 percent and 50,000 reads only. At rate 0.005 and 50,000 reads about 10 percent of replicates of completely independent data got a structure label (C-100), and the dropped pairs make the number of pairs depend on the data (C-101). The labels are inactive in v0.4; numbers are reported with D against its own null."
+    round: 19
+    where_fixed: "analysis/results/PREREG.md section 5; analysis/within_triplet_test.py"

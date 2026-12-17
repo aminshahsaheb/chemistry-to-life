@@ -1,6 +1,6 @@
 # Decision note 001: what to do after cycle 1 (rounds 1-5)
 
-**Status:** agreed by both analysts (Claude's draft of 2026-12-10, GPT's round-5 reply of the same date: "limited continuation, S2 and S4 not started"). Waiting for the human maintainer to read and accept it; until then it is a proposal.
+**Status:** agreed by both analysts (Claude's draft of 2026-12-10, GPT's round-5 reply of the same date: "limited continuation, S2 and S4 not started"). **Accepted by the human maintainer on 2026-12-16** by his instruction in the chat ("taeidesh kon", about this note and the repository description and topics); whether he read the note in full is not recorded. The repository description and topics were still empty on 2026-12-17.
 **Scope:** the origin-of-life branch (QT45, compartments, composition memory). It does not decide anything about the wider path (cooperation, major transitions, intelligence, other planets).
 
 ## 1. The question this cycle asked

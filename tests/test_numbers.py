@@ -622,3 +622,83 @@ def test_contrast_E_floor_is_the_registered_one():
     assert W.contrast_E(mk(1.86, 0.77, 0.75)) is None            # both controls below 1: not estimable
     assert W.contrast_E(mk(1.86, 1.03, 1.01)) is None            # below the 0.05 floor: not estimable
     assert W.contrast_E(mk(3.0, 2.0, 1.5)) == pytest.approx(2.0)
+
+
+def test_cross_spread_keeps_zero_pairs_and_counts_them():
+    """Ledger C-101 (GPT round 19): the v0.3 statistic dropped pairs of blocks with no observed pair; D now keeps
+    them (pseudocount) and the number of pairs, of pairs with O = 0 and of pairs with E = 0 is reported."""
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(41)
+    X = np.zeros((3000, 45), dtype=bool)
+    X[:, 0] = rng.random(3000) < 0.02            # errors only in triplets 0, 1 and 2
+    X[:, 3] = rng.random(3000) < 0.02
+    X[:, 6] = rng.random(3000) < 0.02
+    X[:, 7] = rng.random(3000) < 0.02
+    X[0, 9] = True                               # one error in a fourth triplet, so that the weights are defined
+    sp = W.cross_spread(X, W.MINUS_BLOCKS)
+    assert sp["n_pairs"] == 105 and sp["n_zero_O"] > 0 and np.isfinite(sp["D"])
+    assert sp["n_zero_O"] + sp["n_zero_E"] <= sp["n_pairs"]
+    assert len(W.PLUS_BLOCKS) == 13 and W.cross_spread(X, W.PLUS_BLOCKS)["n_pairs"] == 78
+    assert sum(len(b) for b in W.make_blocks(45, W.PLUS_SEGMENTS)) == 45
+    assert sum(len(b) == 3 for b in W.make_blocks(45, W.PLUS_SEGMENTS)) == 13
+
+
+def test_gpt_parity_scenario_is_reproduced_and_is_the_identifiability_limit():
+    """Ledger C-99: hidden 15-bit profiles with an even number of ones (pairwise-balanced) give R0 about 1.8,
+    R1 and R2 about 1.24, D about 0.02, G about 0.025, E about 3.3 (GPT: 1.795, 1.236, 1.245, 0.0195, 0.0245,
+    3.249). The proposed v0.3 label calls this a triplet-frame pattern, D against its own null sees nothing,
+    which is the limit written into PREREG section 5 and the reason the labels are inactive."""
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(42)
+    X = S.gen_parity(rng, 50000)
+    rep = W.descriptive_report(X, B=0)
+    assert 1.70 < rep["R0"] < 1.90 and 1.15 < rep["R1"] < 1.35 and 1.15 < rep["R2"] < 1.35
+    assert 2.8 < rep["E"] < 3.9 and rep["D"] < 0.05 and rep["G"] < 0.06
+    assert S.label_X(X)[2].startswith("triplet-frame co-occurrence pattern")
+    cs = W.cross_structure(X[:20000], W.MINUS_BLOCKS, B=20, seed=1)
+    assert 0.5 < cs["ratio_to_null"] < 1.6 and cs["D"] < 0.06
+
+
+def test_low_rate_independent_errors_give_few_false_labels_at_realistic_rates():
+    """Ledger C-100: GPT found that independent errors at rate 0.005 in 50,000 reads get a structure label in
+    about 9 of 100 replicates because the expected pair counts are small. Here: rate 0.005 gives 3 to 25 of
+    100 non-trivial labels, rates 0.02 and 0.05 (the order of magnitude of the real files) none."""
+    from analysis import triplet_scenarios as S
+    rng = np.random.default_rng(43)
+    nontrivial = lambda rate: sum(S.label_X(S.gen_rate(rng, 50000, rate))[2] != "no interpretable excess" for _ in range(100))
+    assert 3 <= nontrivial(0.005) <= 25
+    assert nontrivial(0.02) == 0 and nontrivial(0.05) == 0
+
+
+def test_plus_geometry_independent_and_clustered():
+    from analysis import triplet_scenarios as S
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(44)
+    rep = W.descriptive_report(S.gen_rate(rng, 30000, 0.03), blocks=W.PLUS_BLOCKS, segments=W.PLUS_SEGMENTS)
+    assert abs(rep["R0"] - 1) < 0.1 and abs(rep["R1"] - 1) < 0.1 and rep["n_pairs"] == 78
+    rep = W.descriptive_report(S.gen_triplet(rng, 30000), blocks=W.PLUS_BLOCKS, segments=W.PLUS_SEGMENTS)
+    assert rep["R0"] > 1.5 and rep["R0"] > rep["R1"] and rep["R0"] > rep["R2"]
+
+
+def test_descriptive_report_has_no_label_and_labels_are_inactive():
+    from analysis import within_triplet_test as W
+    from analysis import triplet_scenarios as S
+    assert W.LABELS_ACTIVE is False
+    rep = W.descriptive_report(S.gen_rate(np.random.default_rng(45), 20000, 0.03))
+    assert not any("label" in k for k in rep) and "E" in rep and "n_zero_O" in rep
+
+
+def test_barcodes_of_the_real_run_are_the_supplement_barcodes():
+    """Ledger C-96: every modal 5' string, and the reverse complement of every modal 3' string, of the seven files
+    (maintainer's run, analysis/results/EXTRA_NT_RESULT_run1.md) is in the barcode list of Supplementary page 75."""
+    import re
+    lst = "ATCACG CGATGT TTAGGC TGACCA ACAGTG GCCAAT CAGATC ACTTGA GATCAG TAGCTT GGCTAC CTTGTA AGTCAA AGTTCC".split()
+    rc = lambda s: s[::-1].translate(str.maketrans("ACGT", "TGCA"))
+    txt = open("analysis/results/EXTRA_NT_RESULT_run1.md", encoding="utf-8").read()
+    blocks = re.split(r"\n## ", txt)[1:8]
+    assert len(blocks) == 7
+    for b in blocks:
+        five = re.search(r"5' extra.*?five most common: \[\('([ACGT]+)'", b, re.S).group(1)
+        three = re.search(r"3' extra.*?five most common: \[.*?\('([ACGT]{6})',", b, re.S).group(1)
+        assert five in lst and rc(three) in lst
