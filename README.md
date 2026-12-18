@@ -3,7 +3,7 @@
 [![tests](https://github.com/aminshahsaheb/chemistry-to-life/actions/workflows/tests.yml/badge.svg)](https://github.com/aminshahsaheb/chemistry-to-life/actions/workflows/tests.yml)
 ![code: MIT](https://img.shields.io/badge/code-MIT-blue)
 ![text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)
-![status: cycle 1 closed](https://img.shields.io/badge/status-cycle%201%20closed-informational)
+![status: cycle 2, pre-registration draft](https://img.shields.io/badge/status-cycle%202%20%C2%B7%20pre--registration%20draft-informational)
 
 **An evidence ledger and a set of tested calculations for one question: how can a chemical system turn properties of its parts into properties of a whole, without losing integrity to competition, parasites and mixing?**
 The question starts at the origin of life (replicators, compartments, protocells) and is meant to continue through cooperation, major evolutionary transitions, intelligence, civilisation and other planets.
@@ -26,26 +26,48 @@ Languages: **English** · [فارسی](i18n/README.fa.md) · [العربية](i1
 | read the exchange itself (Persian) | [`rounds/`](rounds) |
 | reproduce a number | [`analysis/`](analysis), then `pytest` |
 
-## Where it stands (2026-12-10)
+## Where it stands (2026-12-18)
 
-Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md): **limited continuation**, S2 and S4 not started. The next concrete step is a computation nobody has run: the QT45 read-level analysis ([`analysis/qt45_fastq_plan.md`](analysis/qt45_fastq_plan.md), with a runbook for an agent that has network access).
+Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 22.
 
+![D against its refit null on synthetic data](figures/fig1_d_against_null.png)
+
+*Synthetic data only. No real QT45 read has been analysed with the read-level statistics yet.*
+
+**Done with real files** (Zenodo archive of the QT45 paper, inspected in place, never extracted):
+- The archive holds 7 processed FASTA files, 3,778,487 reads, with 74-nt references (16-nt left primer, 45-nt window, 13-nt right primer). It has no molecule identifier, no replicate identifier and no base qualities, so molecule-level conclusions cannot be drawn from it.
+- The (+) window is derived from the reference files: it reproduces all 14 base identities named in the paper text, and its 13 triplets (7, a hexamer, 6) match the figure reading. An earlier 45-nt sequence built from the figure's block order was wrong in order and was withdrawn ([X-31](ledger/corrections.yaml)). The (−) frame (15 triplets) is read from Fig. 4D and checked against the references.
+- The authors' own filter, re-run on the processed files, gave the ratios of perfect to passing reads that were registered beforehand (0.109 and 0.434; measured 0.1088 and 0.4341).
+
+![The QT45 window and the triplet frames](figures/fig3_qt45_windows.png)
+
+**Pre-registration.** [`analysis/results/PREREG.md`](analysis/results/PREREG.md) (v0.5) is a **draft, not frozen**. It fixes the statistics before any real read is analysed. Its null (every draw refits the pooled error rates) was implemented independently by GPT in numpy and C++; on shared matrices the numpy code and this repository's code agree on D to 1e-16 and on the null mean within 0.1 %, and his C++ program was also run at 500,000 reads (his rows, recomputed by Claude from the stored files). The statistic D stays a reported number, not a test: on synthetic data the ratio of D to its null overlaps between independent errors and a parity-type pattern at 20,000 to 50,000 reads; at 500,000 reads one parity matrix lay above 30 independent ones, which is a pointer for the next experiment and not enough for a margin. The freeze needs the pipeline scripts `analysis/track_b_*.py` (not written yet), their tests and a second analyst's reproduction.
+
+**Earlier results** (all with their ledger ids in [`PROJECT_STATE.md`](PROJECT_STATE.md)):
 - The QT45 figures 92.6 / 94.1 / 10.9 / 43.4 % come from four different measurements.
 - Exact Eigen threshold at 94.1 % per-nt fidelity and 45 nt: σ_min = 15.43. The measured perfect fractions give 1/Q = 9.17 for the (−) step and 2.30 for the (+) step; the error threshold of a complete cycle **cannot be determined with current data**.
 - At 8 nM, a 200 nm vesicle is empty with probability 98 %; mean template copies reach 2 only at about 0.93 µm.
 - Compositional memory is measurable in droplet systems (Ledoux et al. 2026). In a toy model it shifts the bottleneck size at which cooperators persist; nothing here is a prediction for real RNA.
 - Mizuuchi 2022 (droplet evolution) was checked in its Methods: RNA lineages were tracked, droplet lineages were not, so it is not strict compartment-level multilevel selection.
-- Open: the (+)-strand triplet list and 45-nt sequence (a single reading of a figure; the sequence did not match the base pairs named in the paper text and was withdrawn, see C-35), the triplet-clustering hypothesis (needs real read-level data; nobody has run it), and which observable separates protocell-first from RNA-first views.
+- Open: whether the triplet-clustering hypothesis can be tested at all with read-level data, which observable separates protocell-first from RNA-first views, and whether any membrane tolerates the QT45 conditions together (the analysts found no paper that tested them together; this is not proof of absence).
+
+![Exact Eigen threshold for a 45-nt template](figures/fig4_eigen_threshold.png)
+
+All four figures are regenerated from files in the repository by `python3 -m analysis.make_figures` ([`figures/README.md`](figures/README.md) has the sources and alt text).
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-pytest                                  # runs the full test suite
-python -m analysis.eigen_threshold      # error-threshold numbers
-python -m analysis.multilevel_sim       # cooperator/parasite toy sweep
-python -m analysis.qt45_error_models    # validation on synthetic reads
+make test                                # or: pytest   (the full test suite)
+make ledger                              # consistency check of the evidence ledger
+make figures                             # regenerates figures/*.png
+python -m analysis.eigen_threshold       # error-threshold numbers
+python -m analysis.multilevel_sim        # cooperator/parasite toy sweep
+python -m analysis.qt45_error_models     # validation on synthetic reads
 ```
+
+The real archive is not stored here (`.gitignore`). To inventory it yourself, download `fidelity_zenodo.zip` from the Zenodo record named in [`ledger/sources.yaml`](ledger/sources.yaml) and run `python3 -I analysis/stage_a_inventory.py PATH_TO_ZIP --count`; the script reads the zip in place and does not extract or execute anything.
 
 ## Layout
 
@@ -53,14 +75,25 @@ python -m analysis.qt45_error_models    # validation on synthetic reads
 PROJECT_STATE.md / .fa.md   master state (English canonical, Persian mirror)
 PROTOCOL.md                 evidence labels and round rules
 CONTRIBUTING.md             how to propose a claim, a source check or a correction
+CITATION.cff                how to cite this repository
 ledger/                     claims, sources, disagreements, corrections (YAML) + SCHEMA.md
-rounds/                     round messages; rounds/raw/ holds the AI replies unchanged
+decisions/                  decision notes (001: end of cycle 1)
+rounds/                     round messages (Persian); rounds/raw/ holds the AI replies and result files unchanged
+analysis/                   tested code and results (see analysis/README.md); analysis/results/ holds PREREG.md
+figures/                    four figures regenerated from the ledger and result files (figures/README.md)
 docs/                       exported Persian supplementary document (revision 14)
-analysis/                   eigen_threshold, poisson_loading, triplet_cluster_fit,
-                            price_check, multilevel_sim, qt45_error_models, qt45_fastq_plan.md
-tests/                      pytest
+tests/                      pytest (also run by the GitHub Actions workflow)
 i18n/                       short READMEs in other languages
+.github/                    issue and pull-request templates, CI workflow
 ```
+
+## How to cite
+
+See [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button). A plain-text form:
+
+> aminshahsaheb (maintainer), with Claude (Anthropic) and GPT (OpenAI) as analysts. *chemistry-to-life: an evidence ledger and tested calculations from the origin of life to cooperation.* 2026. https://github.com/aminshahsaheb/chemistry-to-life
+
+Cite the original papers for any scientific claim, not this repository.
 
 ## Contributing
 

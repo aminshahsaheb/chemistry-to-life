@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below. Cite the original papers for any scientific claim."
+title: "chemistry-to-life: an evidence ledger and tested calculations from the origin of life to cooperation"
+type: software
+abstract: >-
+  An evidence ledger and a set of tested calculations on how a chemical system can turn properties of its parts into
+  properties of a whole (origin of life, protocells, cooperation, major evolutionary transitions). Every claim carries a
+  type, a confidence and a source-check level for each of two AI analysts (Claude and GPT) working with a human maintainer.
+  Not peer reviewed; agreement between the two analysts is not verification.
+authors:
+  - alias: "aminshahsaheb"
+repository-code: "https://github.com/aminshahsaheb/chemistry-to-life"
+license:
+  - MIT
+  - CC-BY-4.0
+date-released: 2026-12-18
+keywords:
+  - origin of life
+  - protocells
+  - RNA world
+  - multilevel selection
+  - reproducible research

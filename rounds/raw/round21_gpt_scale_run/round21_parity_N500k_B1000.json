@@ -1,0 +1,27 @@
+{
+  "scenario": "parity",
+  "N": 500000,
+  "B": 1000,
+  "data_seed": 20265217,
+  "null_seeds": [
+    21365217,
+    21365317,
+    21365417,
+    21365517,
+    21365617,
+    21365717,
+    21365817,
+    21365917,
+    21366017,
+    21366117
+  ],
+  "null_draw_seed_rule": "for each batch: splitmix64(null_seed + b), b=0..99",
+  "D": 0.00652486745,
+  "null_mean": 0.005467034894034494,
+  "null_sd": 0.00038756465199561686,
+  "null_p975": 0.006225128943048069,
+  "ratio": 1.193492921934665,
+  "exceed": 1,
+  "exceed_fraction": 0.001,
+  "note": "One parity matrix, generated once with data_seed 20265217; its refit Null was generated in ten independent 100-draw batches. One additional batch with seed 21366217 was run but excluded from the registered B=1000 summary."
+}

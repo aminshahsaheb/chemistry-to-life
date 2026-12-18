@@ -810,3 +810,88 @@ def test_parity_replicates_script_runs_and_summarises():
     rows = PR.run(N=4000, K=2, B=12, seed=5, verbose=False)
     s = PR.summary(rows)
     assert s["K"] == 2 and 0.5 < s["ratio_min"] <= s["ratio_max"] < 3 and 0 <= s["above_p975"] <= 2
+
+
+def test_gpt_scale_rows_reproduce_his_table():
+    """Ledger C-118: the 500,000-read table of GPT's summary equals the one recomputed from his keyed row file."""
+    import json
+    from pathlib import Path
+
+    d = Path("rounds/raw/round21_gpt_scale_run")
+    rows = [json.loads(x) for x in (d / "round21_independent_runs_keyed.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    assert len(rows) == 30 and len({r["dataset_id"] for r in rows}) == 30
+    assert all(r["N"] == 500000 and r["B"] == 1000 for r in rows)
+    assert max(abs(r["ratio"] - r["D"] / r["null_mean"]) for r in rows) < 1e-8
+    expected = {0.005: (0.981428, 3), 0.02: (1.001697, 6), 0.05: (1.020073, 5)}
+    for rate, (mean_ratio, n_above_1) in expected.items():
+        r = [x for x in rows if x["rate"] == rate]
+        assert len(r) == 10
+        assert round(float(np.mean([x["ratio"] for x in r])), 6) == mean_ratio
+        assert sum(x["ratio"] > 1 for x in r) == n_above_1
+        assert sum(x["D"] > x["p975"] for x in r) == 0
+    summary = json.loads((d / "round21_scale_run_results.json").read_text(encoding="utf-8"))
+    keys = ("rate", "data_seed", "null_seed", "D", "null_mean", "ratio", "null_sd", "p975", "exceed", "B", "N")
+    stored = [x for k in ("0.005", "0.02", "0.05") for x in summary["independent"][k]["rows"]]
+    assert all(all(a[k] == b[k] for k in keys) for a, b in zip(stored, rows))
+
+
+def test_gpt_parity_null_values_reproduce_his_summary():
+    """Ledger C-119: mean, SD, 97.5th percentile, ratio and exceed count of the 1000 stored parity null values."""
+    import json
+    from pathlib import Path
+
+    d = Path("rounds/raw/round21_gpt_scale_run")
+    v = np.array([float(x) for x in (d / "round21_parity_N500k_null_values_B1000.txt").read_text(encoding="utf-8").split()])
+    j = json.loads((d / "round21_parity_N500k_B1000.json").read_text(encoding="utf-8"))
+    assert len(v) == 1000 == j["B"]
+    assert v.mean() == pytest.approx(j["null_mean"], rel=1e-9)
+    assert v.std() == pytest.approx(j["null_sd"], rel=1e-9)
+    assert np.quantile(v, 0.975) == pytest.approx(j["null_p975"], rel=1e-9)
+    assert j["D"] / v.mean() == pytest.approx(j["ratio"], rel=1e-9)
+    assert int((v >= j["D"]).sum()) == j["exceed"] == 1
+
+
+def test_null_sampler_crosscheck_pooling_and_run(tmp_path):
+    from analysis import null_sampler_crosscheck as NC
+    from analysis import triplet_scenarios as S
+
+    p = NC.pooled([(100, 1.0, 0.1, 1.2), (300, 2.0, 0.1, 1.4)])
+    assert p["B"] == 400 and p["mean"] == pytest.approx(1.75) and p["p975"] == pytest.approx(1.35)
+    assert p["sd"] == pytest.approx(np.sqrt(0.01 + 0.1875))  # within plus between variance
+    X = S.gen_rate(np.random.default_rng(3), 3000, 0.03)
+    path = tmp_path / "m.bin"
+    X.astype(np.uint8).tofile(path)
+    ext = np.random.default_rng(4).normal(0.3, 0.02, 200)
+    r = NC.run(str(path), 3000, ext, chunk=10, chunks=2, seed=1, verbose=False)
+    assert r["mine"]["B"] == 20 and np.isfinite(r["D"]) and np.isfinite(r["mean_diff_in_se"])
+
+
+def test_ledger_is_consistent_and_the_checker_catches_problems():
+    from analysis import check_ledger as CL
+
+    problems, counts = CL.check()
+    assert problems == [] and counts["claims"] >= 121
+    bad = {
+        "claims": [
+            {"id": "C-1", "text": "x", "type": "observation", "confidence": "high", "status": "superseded",
+             "sources": ["S-9"], "checked_by": {}, "round": 1},
+            {"id": "C-1", "text": "y", "type": "rumour", "confidence": "high", "status": "agreed",
+             "sources": [], "checked_by": {}, "round": 1},
+        ],
+        "sources": [{"id": "S-1", "ref": "r", "identifier": "i", "kind": "other", "checked_by": {},
+                     "status": "unverified", "notes": ""}],
+        "disagreements": [], "corrections": [{"id": "X-1", "by": "claude", "was": "a", "now": "b", "round": 1, "where_fixed": " "}],
+    }
+    text = " ".join(CL.check(bad)[0])
+    for expected in ("duplicate id", "unknown source S-9", "without an existing superseded_by", "type 'rumour'", "where_fixed is empty"):
+        assert expected in text
+
+
+def test_make_figures_writes_four_pngs(tmp_path):
+    pytest.importorskip("matplotlib")
+    from analysis import make_figures as MF
+
+    paths = MF.main(tmp_path)
+    assert len(paths) == 4
+    for p in paths:
+        assert p.exists() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and p.stat().st_size > 20000

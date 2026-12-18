@@ -15,7 +15,7 @@
 3. [`PROTOCOL.md`](../PROTOCOL.md): etiquetas y cómo actualizar.
 4. [`rounds/`](../rounds): mensajes y respuestas originales (en persa).
 
-## Estado (2026-12-10)
-El ciclo 1 (cinco rondas) está cerrado. Decisión de ambos analistas: continuación limitada, sin iniciar S2 ni S4 ([`decisions/001_cycle1_decision.md`](../decisions/001_cycle1_decision.md)). Abiertos: la lista de tripletes de la cadena (+), la hipótesis de agrupación de errores por triplete (requiere datos a nivel de lectura) y la magnitud observable que distinga «protocélula primero» de «ARN primero». Detalles: [`PROJECT_STATE.md`](../PROJECT_STATE.md).
+## Estado (2026-12-18)
+El ciclo 1 (cinco rondas) está cerrado y el responsable aceptó el 2026-12-16 la decisión de ambos analistas: continuación limitada, sin iniciar S2 ni S4 ([`decisions/001_cycle1_decision.md`](../decisions/001_cycle1_decision.md)). El ciclo 2 tiene tres puertas: el análisis a nivel de lectura de QT45 (puerta 2), un cribado de compatibilidad de membranas (puerta 3) y la finalización de S0 y S1. El intercambio va por la ronda 22. Se han inspeccionado los archivos reales del archivo de Zenodo (7 archivos FASTA procesados, 3.778.487 lecturas, sin identificador de molécula); la ventana de 45 nt de la cadena (+) y sus 13 tripletes salen de los archivos de referencia y reproducen las 14 identidades de base citadas en el texto del artículo. El preregistro (v0.5) es un borrador sin congelar y todavía no se ha analizado ninguna lectura real con los estadísticos a nivel de lectura. Las figuras están en [`figures/`](../figures) y los detalles en [`PROJECT_STATE.md`](../PROJECT_STATE.md).
 
 Licencia sugerida: código MIT, texto CC BY 4.0.

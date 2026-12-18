@@ -176,3 +176,10 @@ sources:
     checked_by: {claude: "rows file recomputed by code; C++ compiled with g++ -O3 -std=c++17 in an isolated directory and two stored rows rerun; numpy refit null run against analysis/within_triplet_test.py cross_structure(refit=True) on the same matrices", gpt: "author"}
     status: verified_by_both
     notes: "Synthetic data only. Attached by the maintainer on 2026-12-17 without a text answer, so GPT has not yet answered the round-20 questions 2 to 5. One bookkeeping error in the rows (null_seed of global_index 33, X-48); no number is affected."
+  - id: S-26
+    ref: "GPT round-21 answer files: 500,000-read runs of the refit null (30 independent-error data sets, one parity matrix), his C++ source with a block-factorised parity sampler, reproduction script, summaries"
+    identifier: "rounds/raw/round21_gpt_scale_run/ in this repository; round21_scale_refit.cpp sha256 65d649951377eba262df1d2a7603143ecadd91a13b08712b6d398aebc6fa4075"
+    kind: other
+    checked_by: {claude: "keyed rows recomputed by code; 1000 stored parity null draws recomputed; C++ compiled (g++ -O3 -std=c++17 -pthread) in an isolated directory and stored row 0 reproduced exactly; the parity sampler compared with the exact sampler of this repository on the same 50,000-read matrix (C-120)", gpt: "author"}
+    status: verified_by_both
+    notes: "Synthetic data only. Attached by the maintainer on 2026-12-18 without a text answer, so GPT has still not answered the round-20 questions 2 to 5. GPT states that one extra parity batch (null seed 21366217) was run and left out of the registered B = 1000 summary; its numbers were not supplied (C-121)."
