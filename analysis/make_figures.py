@@ -6,6 +6,7 @@ Figure 1  D against its refit null on synthetic data (ledger C-114, C-116, C-118
 Figure 2  growth of the evidence ledger by round (ledger/*.yaml)
 Figure 3  the QT45 74-nt reference and the triplet frames used by the read-level statistics (C-62, C-77, C-106)
 Figure 4  the exact Eigen threshold for a 45-nt template (analysis/eigen_threshold.py)
+Also: social_preview.png (1280 x 640, for GitHub Settings > Social preview; upload by hand)
 
 Style: one validated light palette (blue, orange; `validate_palette` run on white), text in neutral inks, thin marks,
 direct labels. Colours carry identity only together with a label or a marker shape.
@@ -196,10 +197,32 @@ def fig4_eigen(out):
     return _save(fig, "fig4_eigen_threshold.png", out)
 
 
+def social_preview(out):
+    """1280 x 640 card for the repository's social preview (GitHub: Settings, Social preview; upload by hand)."""
+    fig = plt.figure(figsize=(6.4, 3.2))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 64)
+    ax.set_ylim(0, 32)
+    ax.axis("off")
+    ax.text(4, 23.0, "chemistry-to-life", fontsize=27, fontweight="bold", color=INK, va="center")
+    ax.text(4, 17.6, "Evidence ledger and tested calculations:", fontsize=11.5, color=INK, va="center")
+    ax.text(4, 14.6, "from the origin of life to cooperation", fontsize=11.5, color=INK, va="center")
+    # the (+) strand frame of the paper's ribozyme, to scale: 7 triplets, a hexamer, 6 triplets (see figure 3)
+    x0, h, y, cell = 4, 2.1, 7.6, 2.0
+    for k in range(7):
+        ax.add_patch(plt.Rectangle((x0 + k * cell, y), cell - 0.3, h, facecolor=BLUE, edgecolor="none"))
+    ax.add_patch(plt.Rectangle((x0 + 7 * cell, y), 2 * cell - 0.3, h, facecolor=ORANGE, edgecolor="none"))
+    for k in range(6):
+        ax.add_patch(plt.Rectangle((x0 + (9 + k) * cell, y), cell - 0.3, h, facecolor=BLUE, edgecolor="none"))
+    ax.text(4, 4.6, "Not peer reviewed. Agreement between two AI analysts is not verification.", fontsize=7.6, color=INK2, va="center")
+    ax.text(4, 2.4, "github.com/aminshahsaheb/chemistry-to-life", fontsize=7.6, color=INK2, va="center")
+    return _save(fig, "social_preview.png", out)
+
+
 def main(out=ROOT / "figures"):
     return [f(out) for f in (fig1_d_against_null, fig2_ledger_growth, fig3_qt45_windows, fig4_eigen)]
 
 
 if __name__ == "__main__":
-    for p in main():
+    for p in main() + [social_preview(ROOT / "figures")]:
         print("wrote", p.relative_to(ROOT))

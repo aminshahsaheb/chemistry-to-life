@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the project state first
+    url: https://github.com/aminshahsaheb/chemistry-to-life/blob/main/PROJECT_STATE.md
+    about: What is established, what is disputed and what is open, with ledger ids. Check it before opening an issue.
+  - name: How to contribute
+    url: https://github.com/aminshahsaheb/chemistry-to-life/blob/main/CONTRIBUTING.md
+    about: Evidence labels, how to propose a claim, a source check or a correction.

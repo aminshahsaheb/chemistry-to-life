@@ -895,3 +895,8 @@ def test_make_figures_writes_four_pngs(tmp_path):
     assert len(paths) == 4
     for p in paths:
         assert p.exists() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and p.stat().st_size > 20000
+    card = MF.social_preview(tmp_path)
+    head = card.read_bytes()
+    assert head[:8] == b"\x89PNG\r\n\x1a\n"
+    assert int.from_bytes(head[16:20], "big") == 1280 and int.from_bytes(head[20:24], "big") == 640
+    assert card.stat().st_size < 1_000_000
