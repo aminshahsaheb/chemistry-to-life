@@ -96,4 +96,18 @@ Parity profile at N 500,000, one matrix (data seed 20265217): D 0.00652486745, n
 
 Sampler cross-check (C-120): the same 50,000-read parity matrix (data seed 314159, dumped by GPT's program; D 0.01874172997 in both) through his block sampler (B 10,000: null mean 0.017298, SD 0.001206, 97.5th percentile 0.019678) and the exact sampler of this repository (B 8,200: 0.017292, 0.001227, 0.019688). Differences: mean 0.03 percent, SD 1.7 percent, percentile 0.05 percent. Reproduce with `python3 -m analysis.null_sampler_crosscheck`.
 
-Reading: at 500,000 reads the ratio for independent errors stays centred near 1 with a spread of about 0.1 (maximum 1.134 over 30 data sets) and the single parity matrix gives 1.19, above all of them and with D above the 97.5th percentile of its null. At 20,000 to 50,000 reads the two ranges overlapped (0.75 to 1.21 against 1.05 to 1.27). This points to a possible separation at large N, but it is one parity matrix with generator rates that were not matched to the independent-error rates, so no margin is set and D stays a number, not a test until more parity matrices at this N exist. Limits: synthetic data from generators written by Claude and GPT; one parity matrix; the sampler cross-check covers one matrix; the reason the fixed-rate null is low (C-107) is supported only by the contrast of the two nulls; no real reads.
+Reading (revised in round 23, X-50): the ratio for independent errors at 500,000 reads is centred near 1 with a spread of about 0.1 (maximum 1.134 over 30 data sets); the single parity matrix gives 1.19. **This is not a separation:** it is one matrix whose generator has marginal rate 0.0775, not matched to the independent rates 0.02 and 0.05 (GPT round 22, C-123), and D / null mean does not grow with N (C-125). Matched rates at N 50,000 are in the next section. D stays a number, not a test; no margin.
+
+## Round 23: matched-rate parity at N 50,000 (ledger C-123, C-125, C-127)
+
+GPT pointed out that the parity generator of rounds 20 to 22 (hot rate 0.15, cold 0.005, every triplet hot with probability 1/2) has marginal rate 0.0775, so its ratios were compared with independent-error ratios of rate 0.02 and 0.05 without matching the error rate. Claude re-ran the comparison with matched rates: hot/cold ratio 30 kept, cold = 2r/31 and hot = 60r/31 (0.00129 and 0.03871 for r = 0.02; 0.00323 and 0.09677 for r = 0.05). Nine matrices per setting, each with its own data seed and null seed, N 50,000, B 250, refit null (`python3 -m analysis.parity_replicates --design matched --rate 0.02 --K 9 --B 250 --seed 32100`, and the other settings; files `analysis/results/matched_design_*.csv`).
+
+| Setting | Matrices | Mean D / null | Range | Above own 97.5th percentile |
+|---|---:|---:|---|---:|
+| independent, rate 0.02 | 9 | 0.988 | 0.838 to 1.150 | 1 of 9 |
+| independent, rate 0.05 | 9 | 1.020 | 0.967 to 1.113 | 0 of 9 |
+| parity matched to 0.02 | 9 | 1.077 | 0.948 to 1.230 | 3 of 9 |
+| parity matched to 0.05 | 9 | 1.173 | 1.037 to 1.357 | 7 of 9 |
+| original parity (marginal 0.0775) | 9 | 1.217 | 1.102 to 1.322 | 8 of 9 |
+
+Reading: the parity ratio grows with the error rate. At 0.02 its range lies inside the range of independent errors; at 0.05 it only just exceeds it (parity minimum 1.037 against independent maximum 1.113: overlapping). The percentile counts are rough because B = 250. Scaling with N (C-125): the null mean 0.017298 (50,000 reads) against 0.005467 (500,000) is 3.164 times, against sqrt(10) = 3.162; relative null SD 0.0697 and 0.0709; original-parity ratio 1.188 on 17 matrices at 50,000 reads (eight of C-116 and nine here) against 1.193 on one matrix at 500,000. Limits: synthetic data, generators written by Claude and GPT, B small, N 50,000 not 500,000, the nine 500,000-read matrices per setting that GPT described are not run, no real read, and no margin on D follows.

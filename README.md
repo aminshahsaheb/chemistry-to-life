@@ -26,11 +26,11 @@ Languages: **English** · [فارسی](i18n/README.fa.md) · [العربية](i1
 | read the exchange itself (Persian) | [`rounds/`](rounds) |
 | reproduce a number | [`analysis/`](analysis), then `pytest` |
 
-## Where it stands (2026-12-18)
+## Where it stands (2026-12-19)
 
-Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 22.
+Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 23.
 
-![D against its refit null on synthetic data](figures/fig1_d_against_null.png)
+![D against its refit null on synthetic data, error rates matched](figures/fig1_d_against_null.png)
 
 *Synthetic data only. No real QT45 read has been analysed with the read-level statistics yet.*
 
@@ -41,7 +41,7 @@ Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](deci
 
 ![The QT45 window and the triplet frames](figures/fig3_qt45_windows.png)
 
-**Pre-registration.** [`analysis/results/PREREG.md`](analysis/results/PREREG.md) (v0.5) is a **draft, not frozen**. It fixes the statistics before any real read is analysed. Its null (every draw refits the pooled error rates) was implemented independently by GPT in numpy and C++; on shared matrices the numpy code and this repository's code agree on D to 1e-16 and on the null mean within 0.1 %, and his C++ program was also run at 500,000 reads (his rows, recomputed by Claude from the stored files). The statistic D stays a reported number, not a test: on synthetic data the ratio of D to its null overlaps between independent errors and a parity-type pattern at 20,000 to 50,000 reads; at 500,000 reads one parity matrix lay above 30 independent ones, which is a pointer for the next experiment and not enough for a margin. The freeze needs the pipeline scripts `analysis/track_b_*.py` (not written yet), their tests and a second analyst's reproduction.
+**Pre-registration.** [`analysis/results/PREREG.md`](analysis/results/PREREG.md) (v0.6) is a **draft, not frozen**. It fixes the statistics before any real read is analysed. Its null (every draw refits the pooled error rates) was implemented independently by GPT in numpy and C++; on shared matrices the numpy code and this repository's code agree on D to 1e-16 and on the null mean within 0.1 %, and his C++ program was also run at 500,000 reads (his rows, recomputed by Claude from the stored files). The statistic D stays a reported number, not a test. With error rates matched (50,000 reads, nine matrices per setting) the ratio of D to its null is 0.99 and 1.02 for independent errors at 0.02 and 0.05, and 1.08 and 1.17 for a parity-type pattern of the same marginal rates: the ranges overlap at 0.02 and barely separate at 0.05. A first comparison at 500,000 reads (one parity matrix) had unmatched rates and has been withdrawn as evidence of a separation; the ratio does not grow with the number of reads (ledger C-123, C-125, C-127, correction X-50). The freeze (one commit, six preconditions listed in the pre-registration) needs the pipeline scripts `analysis/track_b_*.py` (not written yet), their tests and a second analyst's reproduction.
 
 **Earlier results** (all with their ledger ids in [`PROJECT_STATE.md`](PROJECT_STATE.md)):
 - The QT45 figures 92.6 / 94.1 / 10.9 / 43.4 % come from four different measurements.

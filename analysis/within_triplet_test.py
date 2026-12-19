@@ -286,7 +286,9 @@ def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5, refit=False):
     above the observed D. The null contains the sampling noise of sparse pair counts, which a fixed threshold on
     G does not (GPT round 19: D, and G = D / (R0 - 1), depend on the error rate and on N). Descriptive, no
     p-value is used for a conclusion. Only reads with at least two errors are drawn (the others cannot contribute to a pair), so the cost
-    falls with the error rate: seconds for B = 1000 at 50,000 reads and rate 0.005."""
+    falls with the error rate: seconds for B = 1000 at 50,000 reads and rate 0.005.
+    If no read has two or more errors no pair can be counted: the null is not drawn and the result carries
+    `estimable=False` with the null entries None (NOT ESTIMABLE, GPT round 22) instead of failing."""
     X = np.asarray(X, dtype=bool)
     w = position_weights(X)
     k = X.sum(axis=1)
@@ -294,6 +296,11 @@ def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5, refit=False):
     obs = _spread(res["observed"], res["expected"], pseudo)
     rng = np.random.default_rng(seed)
     k2 = k[k >= 2]       # a read with fewer than two errors adds nothing to any cross-block pair count (v0.5 speed-up)
+    if len(k2) == 0:
+        return dict(D=obs["D"], D_drop0=obs["D_drop0"], mean_ratio=obs["mean_ratio"], n_pairs=obs["n_pairs"],
+                    n_zero_O=obs["n_zero_O"], n_zero_E=obs["n_zero_E"], null_mean=None, null_sd=None, null_p975=None,
+                    null_max=None, ratio_to_null=None, n_null_at_or_above=None, B=B, seed=seed, refit=bool(refit),
+                    estimable=False)
     if not refit:
         null = np.array([_spread(_block_counts(sample_conditional_bernoulli(w, k2, rng), blocks), res["expected"], pseudo)["D"]
                          for _ in range(B)])
@@ -319,13 +326,16 @@ def cross_structure(X, blocks, B=1000, seed=0, pseudo=0.5, refit=False):
                 n_zero_O=obs["n_zero_O"], n_zero_E=obs["n_zero_E"], null_mean=float(np.nanmean(null)),
                 null_sd=float(np.nanstd(null)), null_p975=float(np.nanquantile(null, 0.975)),
                 null_max=float(np.nanmax(null)), ratio_to_null=float(obs["D"] / np.nanmean(null)),
-                n_null_at_or_above=int(np.sum(null >= obs["D"])), B=B, seed=seed, refit=bool(refit))
+                n_null_at_or_above=int(np.sum(null >= obs["D"])), B=B, seed=seed, refit=bool(refit), estimable=True)
 
 
 def descriptive_report(X, blocks=None, segments=None, B=0, seed=0, geometry=None):
     """Numbers of PREREG section 5 for one error matrix, with NO label: R0, R1, R2, null standard errors
     are in `scan`; E (None = NOT ESTIMABLE); D with its bookkeeping; G = D / (R0 - 1) when R0 > 1 (descriptive
-    only); D against its own null when B > 0. `blocks` and `segments` default to the (-) geometry.
+    only); D against its own null when B > 0, reported with BOTH nulls: `null_refit` (the reference of PREREG v0.5:
+    every draw refits the pooled rates) and `null_fixed` (rates fixed at the fitted values); `null` is an alias of
+    `null_refit` (GPT round 22: the fixed-rate null alone is biased low, C-107). `blocks` and `segments` default to
+    the (-) geometry.
     geometry="plus": X has 45 columns; the hexamer is removed first (v0.5), the triplet statistics are computed
     on the 39 triplet columns and the hexamer gets its own `hexamer` entry."""
     hexa = None
@@ -342,7 +352,9 @@ def descriptive_report(X, blocks=None, segments=None, B=0, seed=0, geometry=None
                n_pairs=sp["n_pairs"], n_zero_O=sp["n_zero_O"], n_zero_E=sp["n_zero_E"],
                G=(sp["D"] / (r0 - 1.0) if r0 > 1.0 else None), scan=scan)
     if B:
-        rep["null"] = cross_structure(X, blocks, B=B, seed=seed)
+        rep["null_refit"] = cross_structure(X, blocks, B=B, seed=seed, refit=True)
+        rep["null_fixed"] = cross_structure(X, blocks, B=B, seed=seed, refit=False)
+        rep["null"] = rep["null_refit"]
     if hexa is not None:
         rep["hexamer"] = hexa
     return rep

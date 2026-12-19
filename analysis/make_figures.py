@@ -2,7 +2,7 @@
 
   python3 -m analysis.make_figures            # writes figures/*.png
 
-Figure 1  D against its refit null on synthetic data (ledger C-114, C-116, C-118, C-119)
+Figure 1  D against its refit null on synthetic data, rate-matched groups (ledger C-118, C-119, C-123, C-127)
 Figure 2  growth of the evidence ledger by round (ledger/*.yaml)
 Figure 3  the QT45 74-nt reference and the triplet frames used by the read-level statistics (C-62, C-77, C-106)
 Figure 4  the exact Eigen threshold for a 45-nt template (analysis/eigen_threshold.py)
@@ -51,43 +51,57 @@ def _jsonl(path):
     return [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def fig1_d_against_null(out):
-    r20 = _jsonl(ROOT / "rounds/raw/round20_gpt_refit_run/round20_independent_40xB1000_N20k_rows.jsonl")
-    r500 = _jsonl(ROOT / "rounds/raw/round21_gpt_scale_run/round21_independent_runs_keyed.jsonl")
-    par50 = list(csv.DictReader((ROOT / "analysis/results/parity_replicates_N50k_B250.csv").open(encoding="utf-8")))
-    p500 = json.loads((ROOT / "rounds/raw/round21_gpt_scale_run/round21_parity_N500k_B1000.json").read_text(encoding="utf-8"))
-    groups = [
-        ("Independent errors\n20,000 reads", BLUE, [(x["ratio"], x["D"] > x["p975"]) for x in r20]),
-        ("Independent errors\n500,000 reads", BLUE, [(x["ratio"], x["D"] > x["p975"]) for x in r500]),
-        ("Parity profile\n50,000 reads", ORANGE, [(float(x["D"]) / float(x["null_mean"]), float(x["D"]) > float(x["null_p975"])) for x in par50]),
-        ("Parity profile\n500,000 reads", ORANGE, [(p500["ratio"], p500["D"] > p500["null_p975"])]),
-    ]
-    fig, ax = plt.subplots(figsize=(7.4, 4.3))
-    rng = np.random.default_rng(7)
+def _design_rows(name):
+    rows = list(csv.DictReader((ROOT / f"analysis/results/matched_design_{name}_N50k_B250.csv").open(encoding="utf-8")))
+    return [(float(x["D"]) / float(x["null_mean"]), float(x["D"]) > float(x["null_p975"])) for x in rows]
+
+
+def _panel(ax, groups, ylim, rng, title):
     ax.axhline(1.0, color="#9a9a9a", lw=1.0, ls=(0, (4, 3)), zorder=1)
     for i, (label, col, pts) in enumerate(groups):
         y = np.array([p[0] for p in pts])
         above = np.array([p[1] for p in pts])
-        x = i + (rng.uniform(-0.17, 0.17, len(y)) if len(y) > 1 else np.zeros(1))
-        ax.scatter(x[~above], y[~above], s=46, facecolor=SURFACE, edgecolor=col, linewidth=1.6, zorder=3)
-        ax.scatter(x[above], y[above], s=58, facecolor=col, edgecolor=SURFACE, linewidth=1.2, zorder=4)
-        ax.text(i, 1.385, f"{int(above.sum())} of {len(y)}", ha="center", va="bottom", fontsize=9, color=INK, fontweight="bold")
-    ax.text(3.55, 1.005, "ratio = 1", ha="right", va="bottom", fontsize=8, color=INK2)
-    ax.set_xlim(-0.5, 3.55)
-    ax.set_ylim(0.7, 1.38)
+        x = i + (rng.uniform(-0.16, 0.16, len(y)) if len(y) > 1 else np.zeros(1))
+        ax.scatter(x[~above], y[~above], s=40, facecolor=SURFACE, edgecolor=col, linewidth=1.6, zorder=3)
+        ax.scatter(x[above], y[above], s=50, facecolor=col, edgecolor=SURFACE, linewidth=1.2, zorder=4)
+        ax.text(i, ylim[1] - 0.012, f"{int(above.sum())} of {len(y)}", ha="center", va="top", fontsize=8.5, color=INK, fontweight="bold")
+    ax.set_xlim(-0.55, len(groups) - 0.45)
+    ax.set_ylim(*ylim)
     ax.set_xticks(range(len(groups)))
-    ax.set_xticklabels([g[0] for g in groups], fontsize=8.5, color=INK)
-    ax.set_ylabel("D / mean of its refit null")
+    ax.set_xticklabels([g[0] for g in groups], fontsize=7.6, color=INK)
     ax.yaxis.grid(True, color=GRID, lw=0.8)
     ax.set_axisbelow(True)
     ax.tick_params(axis="x", length=0)
-    ax.scatter([], [], s=46, facecolor=SURFACE, edgecolor=INK2, linewidth=1.6, label="D inside its null")
-    ax.scatter([], [], s=58, facecolor=INK2, edgecolor=SURFACE, linewidth=1.2, label="D above its null 97.5th percentile (count on top)")
-    ax.legend(loc="lower right", frameon=False, fontsize=8, labelcolor=INK2, handletextpad=0.4, borderaxespad=0.2)
-    fig.suptitle("Synthetic data only: D against its refit null", x=0.07, y=0.985, ha="left", fontsize=11, fontweight="bold", color=INK)
-    fig.text(0.07, 0.915, "One dot per simulated data set. Independent-error ratios scatter around 1; the parity profile sits above 1 and is\n"
-             "caught about half the time at 50,000 reads (ledger C-114, C-116, C-118, C-119).", fontsize=8, color=INK2, va="top")
-    fig.subplots_adjust(left=0.1, right=0.98, top=0.78, bottom=0.13)
+    ax.set_title(title, loc="left", fontsize=8.6, color=INK, fontweight="bold")
+
+
+def fig1_d_against_null(out):
+    r500 = _jsonl(ROOT / "rounds/raw/round21_gpt_scale_run/round21_independent_runs_keyed.jsonl")
+    p500 = json.loads((ROOT / "rounds/raw/round21_gpt_scale_run/round21_parity_N500k_B1000.json").read_text(encoding="utf-8"))
+    left = [
+        ("Independent\nrate 0.02", BLUE, _design_rows("independent_0.02")),
+        ("Parity matched\nto 0.02", ORANGE, _design_rows("parity_matched_0.02")),
+        ("Independent\nrate 0.05", BLUE, _design_rows("independent_0.05")),
+        ("Parity matched\nto 0.05", ORANGE, _design_rows("parity_matched_0.05")),
+        ("Parity original\n(rate 0.0775)", ORANGE, _design_rows("parity_original")),
+    ]
+    right = [(f"Independent\nrate {r:g}", BLUE, [(x["ratio"], x["D"] > x["p975"]) for x in r500 if x["rate"] == r]) for r in (0.005, 0.02, 0.05)]
+    right.append(("Parity original\n(one matrix)", ORANGE, [(p500["ratio"], p500["D"] > p500["null_p975"])]))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.4, 4.4), sharey=True, gridspec_kw={"width_ratios": [5, 4]})
+    rng = np.random.default_rng(7)
+    ylim = (0.78, 1.42)
+    _panel(a1, left, ylim, rng, "50,000 reads, B 250 (Claude): error rates matched")
+    _panel(a2, right, ylim, rng, "500,000 reads, B 1000 (GPT's program)")
+    a1.set_ylabel("D / mean of its refit null")
+    a2.tick_params(axis="y", length=0)
+    a1.scatter([], [], s=40, facecolor=SURFACE, edgecolor=INK2, linewidth=1.6, label="D inside its null")
+    a1.scatter([], [], s=50, facecolor=INK2, edgecolor=SURFACE, linewidth=1.2, label="D above its null 97.5th percentile (count on top)")
+    a1.legend(loc="lower right", frameon=False, fontsize=7.4, labelcolor=INK2, handletextpad=0.3, borderaxespad=0.2)
+    fig.suptitle("Synthetic data only: D against its refit null", x=0.065, y=0.985, ha="left", fontsize=11, fontweight="bold", color=INK)
+    fig.text(0.065, 0.915, "One dot per simulated data set. Parity exceeds independent errors only at the higher error rate and overlaps them at 0.02;\n"
+             "the parity generator's own marginal rate is 0.0775, so only the matched groups are comparable. No margin is set (C-123, C-125, C-127).",
+             fontsize=7.8, color=INK2, va="top")
+    fig.subplots_adjust(left=0.08, right=0.985, top=0.78, bottom=0.15, wspace=0.05)
     return _save(fig, "fig1_d_against_null.png", out)
 
 

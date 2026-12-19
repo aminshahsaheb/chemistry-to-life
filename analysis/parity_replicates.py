@@ -4,7 +4,12 @@ GPT's parity profile (C-99; hot rate 0.15, cold 0.005, pairwise-balanced hidden 
 matrices; every matrix is compared with the refit null of D (`cross_structure(refit=True)`). Descriptive only; the
 percentile is rough for small B.
 
+Round 22 (GPT): the parity generator's marginal error rate is 0.5 * 0.15 + 0.5 * 0.005 = 0.0775, not the 0.02 or 0.05
+of the independent-error runs it was compared with. `--design matched --rate R` keeps the hot/cold ratio of 30 and
+sets the marginal rate to R (cold = 2R/31, hot = 60R/31); `--design independent --rate R` is the control.
+
   python3 -m analysis.parity_replicates --N 50000 --K 8 --B 250 --seed 31000 --csv analysis/results/parity_replicates_N50k_B250.csv   # about 3 minutes
+  python3 -m analysis.parity_replicates --design matched --rate 0.02 --K 9 --B 250 --seed 32000
 """
 import argparse
 import time
@@ -17,11 +22,27 @@ from analysis import within_triplet_test as W
 BLOCKS = [list(range(3 * i, 3 * i + 3)) for i in range(15)]
 
 
-def run(N=50000, K=8, B=250, seed=31000, verbose=True):
+def matched_rates(rate):
+    """(cold, hot) with hot / cold = 30 and the marginal rate (hot + cold) / 2 equal to `rate`."""
+    return 2.0 * rate / 31.0, 60.0 * rate / 31.0
+
+
+def generate(design, rate, rng, N):
+    if design == "parity":
+        return S.gen_parity(rng, N)
+    if design == "matched":
+        cold, hot = matched_rates(rate)
+        return S.gen_parity(rng, N, hot=hot, cold=cold)
+    if design == "independent":
+        return S.gen_rate(rng, N, rate)
+    raise ValueError("design is parity, matched or independent")
+
+
+def run(N=50000, K=8, B=250, seed=31000, verbose=True, design="parity", rate=None):
     rows = []
     t0 = time.time()
     for r in range(K):
-        X = S.gen_parity(np.random.default_rng(seed + r), N)
+        X = generate(design, rate, np.random.default_rng(seed + r), N)
         b = W.cross_structure(X, BLOCKS, B=B, seed=seed + 1000 + r, refit=True)
         rows.append({"seed": seed + r, "D": b["D"], "null_mean": b["null_mean"], "p975": b["null_p975"],
                      "at_or_above": b["n_null_at_or_above"], "B": B})
@@ -45,9 +66,13 @@ if __name__ == "__main__":
     ap.add_argument("--K", type=int, default=8)
     ap.add_argument("--B", type=int, default=250)
     ap.add_argument("--seed", type=int, default=31000)
+    ap.add_argument("--design", default="parity", choices=("parity", "matched", "independent"))
+    ap.add_argument("--rate", type=float, default=None, help="marginal error rate for matched and independent")
     ap.add_argument("--csv", default=None, help="write one row per matrix (used by analysis/make_figures.py)")
     a = ap.parse_args()
-    rows = run(a.N, a.K, a.B, a.seed)
+    if a.design != "parity" and a.rate is None:
+        ap.error("--rate is required for matched and independent")
+    rows = run(a.N, a.K, a.B, a.seed, design=a.design, rate=a.rate)
     if a.csv:
         with open(a.csv, "w", encoding="utf-8") as f:
             f.write("seed,N,B,D,null_mean,null_p975,draws_at_or_above_D\n")

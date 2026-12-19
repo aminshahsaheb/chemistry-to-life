@@ -900,3 +900,105 @@ def test_make_figures_writes_four_pngs(tmp_path):
     assert head[:8] == b"\x89PNG\r\n\x1a\n"
     assert int.from_bytes(head[16:20], "big") == 1280 and int.from_bytes(head[20:24], "big") == 640
     assert card.stat().st_size < 1_000_000
+
+
+def test_empty_k2_is_not_estimable_and_the_report_gives_both_nulls():
+    from analysis import within_triplet_test as W
+
+    rng = np.random.default_rng(1)
+    one = np.zeros((1000, 45), dtype=bool)
+    one[np.arange(300), rng.integers(0, 45, 300)] = True           # no read has two errors
+    for X in (np.zeros((50, 45), dtype=bool), one):
+        for refit in (False, True):
+            r = W.cross_structure(X, W.MINUS_BLOCKS, B=5, seed=1, refit=refit)
+            assert r["estimable"] is False and r["null_mean"] is None and r["ratio_to_null"] is None
+        rep = W.descriptive_report(X, B=5, seed=1)
+        assert rep["null_refit"]["estimable"] is False and rep["null_fixed"]["estimable"] is False
+    Y = np.random.default_rng(2).random((3000, 45)) < 0.03
+    rep = W.descriptive_report(Y, B=20, seed=3)
+    assert rep["null_refit"]["refit"] is True and rep["null_fixed"]["refit"] is False and rep["null"] is rep["null_refit"]
+    again = W.cross_structure(Y, W.MINUS_BLOCKS, B=20, seed=3, refit=True)
+    assert again["null_mean"] == rep["null_refit"]["null_mean"] and again["estimable"] is True
+
+
+def test_toy_case_L12_full_enumeration_matches_the_table_of_gpt_and_both_samplers():
+    """GPT round 22: L = 12, 4 blocks of 3, error counts (1, 2, 3), 174,240 states. The exact law of D (fixed E,
+    pseudocount 0.5, ddof 0) by full enumeration reproduces his table; the repository's sequential sampler and a
+    sampler built on the block factorisation P(c_1..c_T | k) = prod e_{c_t}(w_Bt) / e_k(w) agree with it."""
+    import itertools
+    from analysis import within_triplet_test as W
+
+    w = np.array([0.4, 0.8, 1.3, 0.6, 1.1, 0.5, 1.5, 0.7, 0.9, 0.3, 1.2, 0.55])
+    blocks = [list(range(3 * i, 3 * i + 3)) for i in range(4)]
+    ks = (1, 2, 3)
+    iu = np.triu_indices(4, 1)
+
+    def subsets(k):
+        S = np.array([[1.0 if j in c else 0.0 for j in range(12)] for c in itertools.combinations(range(12), k)])
+        p = np.prod(np.where(S > 0, w, 1.0), axis=1)
+        return np.stack([S[:, b].sum(axis=1) for b in blocks], axis=1), p / p.sum()
+
+    (C1, p1), (C2, p2), (C3, p3) = (subsets(k) for k in ks)
+    assert len(p1) * len(p2) * len(p3) == 174240
+    O = (C1[:, None, None, :, None] * C1[:, None, None, None, :] + C2[None, :, None, :, None] * C2[None, :, None, None, :]
+         + C3[None, None, :, :, None] * C3[None, None, :, None, :])
+    P = (p1[:, None, None] * p2[None, :, None] * p3[None, None, :]).ravel()
+    Ev = W._expected_cross(W.pair_inclusion_probabilities(w, 3), np.array([0.0, 1, 1, 1]), blocks)[iu]
+    D = np.log((O[..., iu[0], iu[1]].reshape(-1, 6) + 0.5) / (Ev + 0.5)).std(axis=1)
+    order = np.argsort(D)
+    cum = np.cumsum(P[order])
+    mean = float((D * P).sum())
+    sd = float(np.sqrt(((D - mean) ** 2 * P).sum()))
+    q = lambda a: float(D[order][np.searchsorted(cum, a)])
+    assert (round(mean, 5), round(sd, 5)) == (0.60721, 0.08183)
+    assert (round(q(0.025), 5), round(q(0.5), 5), round(q(0.975), 5)) == (0.45042, 0.61907, 0.73947)
+
+    def spread_of(Y):                                    # Y: (n, 3, 12) boolean, one row per draw
+        C = Y.reshape(len(Y), 3, 4, 3).sum(axis=3).astype(float)
+        Od = np.einsum("nra,nrb->nab", C, C)[:, iu[0], iu[1]]
+        return np.log((Od + 0.5) / (Ev + 0.5)).std(axis=1)
+
+    n = 20000
+    rng = np.random.default_rng(7)
+    seq = W.sample_conditional_bernoulli(w, np.tile(ks, n), rng).reshape(n, 3, 12)
+    # block factorisation: counts per block with weight prod_t e_{c_t}(w_Bt), then the positions inside each block
+    def esym(wb, c):
+        return sum(np.prod([wb[j] for j in comb]) for comb in itertools.combinations(range(len(wb)), c))
+
+    blk = np.zeros((n, 3, 12), dtype=bool)
+    for r, k in enumerate(ks):
+        comps = [c for c in itertools.product(range(4), repeat=4) if sum(c) == k]
+        pc = np.array([np.prod([esym(w[blocks[t]], c[t]) for t in range(4)]) for c in comps])
+        pc /= pc.sum()
+        pick = rng.choice(len(comps), size=n, p=pc)
+        for t in range(4):
+            wb = w[blocks[t]]
+            for c in range(4):
+                rows = np.nonzero(np.array([comps[i][t] for i in pick]) == c)[0]
+                if c == 0 or len(rows) == 0:
+                    continue
+                combs = list(itertools.combinations(range(3), c))
+                pw = np.array([np.prod(wb[list(cb)]) for cb in combs])
+                ch = rng.choice(len(combs), size=len(rows), p=pw / pw.sum())
+                for ci, cb in enumerate(combs):
+                    for pos in cb:
+                        blk[rows[ch == ci], r, blocks[t][pos]] = True
+    for Y in (seq, blk):
+        assert (Y.sum(axis=2) == np.array(ks)).all()
+        d = spread_of(Y)
+        assert abs(d.mean() - mean) < 0.004 and abs(d.std() - sd) < 0.004
+        assert abs(np.quantile(d, 0.975) - q(0.975)) < 0.02
+
+
+def test_parity_replicates_designs_have_the_stated_marginal_rate():
+    from analysis import parity_replicates as PR
+
+    cold, hot = PR.matched_rates(0.05)
+    assert abs(hot / cold - 30.0) < 1e-9 and abs((hot + cold) / 2 - 0.05) < 1e-12
+    assert (round(PR.matched_rates(0.02)[0], 5), round(PR.matched_rates(0.02)[1], 5)) == (0.00129, 0.03871)
+    rng = np.random.default_rng(5)
+    for design, rate, target in (("parity", None, 0.0775), ("matched", 0.02, 0.02), ("independent", 0.05, 0.05)):
+        X = PR.generate(design, rate, rng, 20000)
+        assert abs(X.mean() - target) < 0.15 * target
+    with pytest.raises(ValueError):
+        PR.generate("other", 0.02, rng, 10)
