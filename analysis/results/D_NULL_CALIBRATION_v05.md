@@ -111,3 +111,7 @@ GPT pointed out that the parity generator of rounds 20 to 22 (hot rate 0.15, col
 | original parity (marginal 0.0775) | 9 | 1.217 | 1.102 to 1.322 | 8 of 9 |
 
 Reading: the parity ratio grows with the error rate. At 0.02 its range lies inside the range of independent errors; at 0.05 it only just exceeds it (parity minimum 1.037 against independent maximum 1.113: overlapping). The percentile counts are rough because B = 250. Scaling with N (C-125): the null mean 0.017298 (50,000 reads) against 0.005467 (500,000) is 3.164 times, against sqrt(10) = 3.162; relative null SD 0.0697 and 0.0709; original-parity ratio 1.188 on 17 matrices at 50,000 reads (eight of C-116 and nine here) against 1.193 on one matrix at 500,000. Limits: synthetic data, generators written by Claude and GPT, B small, N 50,000 not 500,000, the nine 500,000-read matrices per setting that GPT described are not run, no real read, and no margin on D follows.
+
+## Round 24: status of the null batch with seed 21366217
+
+Status **missing** (GPT round 23, C-135): `null_seed 21366217`, statistics unavailable, reason original batch and execution log not available, replacement none. It is not recorded as excluded or invalid: no technical fault is documented and its values were never supplied, so the exclusion rule of PREREG section 8 (C-122) does not apply to it. All numbers in this note come from the other batches.

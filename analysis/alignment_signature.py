@@ -1,0 +1,408 @@
+"""Reference implementation of 'all optimal alignments' and of the S2 alignment signature (PREREG v0.7).
+
+Purpose. PREREG section 3 says a read enters the S2 matrix only if all its optimal alignments agree.
+In a homopolymer (reference AAAA, read AAAAA) one insertion has several optimal alignments that differ
+only in WHERE the inserted A sits, so the raw signatures are never identical and every such read would be
+thrown away. Round 23 (GPT, C-130) proposed canonical left-normalisation: move each gap as far left as it
+goes while the aligned strings stay the same. This module is the slow, exhaustive reference for that
+idea and for the version that survived testing (C-131). It is a specification and a test oracle, not the
+pipeline.
+
+Result of the exhaustive tests (tests/test_numbers.py, binary and ternary alphabets): moving gap blocks
+left one by one is NOT a canonical form. Reference AAAA, read AAAAAC has five optimal alignments that are
+one equivalence class (the inserted A sits at any of the five places of the run, the C after the run), yet
+left-first shifting stops at two different alignments, I====I and ====II (the block AC cannot move left
+because its last base differs from the base it would pass). So `left_normalise` is kept only as the
+documented counter-example. The rule that works is on the CLASS: two optimal alignments are equivalent
+when one can be turned into the other by moving gap blocks one column at a time along identical
+sequence; a read is usable when ALL its optimal alignments form ONE class; the class is reported by its
+lexicographically smallest member (gaps as far left as possible, order I < D < X < =).
+
+Conventions (unit cost for mismatch, insertion and deletion, as in PREREG section 3):
+  ops string over '=' (match), 'X' (mismatch), 'I' (read base not in the reference), 'D' (reference base
+  not in the read). '=' and 'X' consume one reference and one read base, 'I' one read base, 'D' one
+  reference base.
+  event list ('X', i, read_base) / ('D', i, ref_bases) / ('I', i, read_bases): i is the number of
+  reference bases consumed before the event; consecutive gap columns of one kind form one block.
+
+Normalisation step: a gap block that is directly preceded by a match column moves one column to the left
+when the last base of the block equals the base of that match column (reference base for D, read base for
+I). The aligned strings and the cost do not change. A block preceded by a mismatch or by another kind of
+column does not move: shifting past a mismatch gives a different alignment (different read base against
+the mismatch), which is a real ambiguity and stays one.
+
+What the normal form is NOT: it is a standard representation of a set of equivalent alignments, not the
+place where the molecular event happened (GPT, round 23).
+"""
+from __future__ import annotations
+
+import random
+from functools import lru_cache
+
+WINDOW = (13, 58)  # reference indices of the 45 window positions: 13 <= i < 58 on the 74-nt references
+
+
+def optimum(ref: str, read: str):
+    """(cost, number of optimal alignments) by dynamic programming; the exact count, never cut off."""
+    n, m = len(ref), len(read)
+    cost = [[0] * (m + 1) for _ in range(n + 1)]
+    cnt = [[1] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        cost[i][0], cnt[i][0] = i, 1
+    for j in range(m + 1):
+        cost[0][j], cnt[0][j] = j, 1
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            opts = ((cost[i - 1][j - 1] + (ref[i - 1] != read[j - 1]), cnt[i - 1][j - 1]),
+                    (cost[i - 1][j] + 1, cnt[i - 1][j]), (cost[i][j - 1] + 1, cnt[i][j - 1]))
+            best = min(o[0] for o in opts)
+            cost[i][j] = best
+            cnt[i][j] = sum(o[1] for o in opts if o[0] == best)
+    return cost[n][m], cnt[n][m]
+
+
+def optimal_alignments(ref: str, read: str, limit: int | None = None):
+    """All optimal alignments as ops strings, or None when there are more than `limit` of them."""
+    n, m = len(ref), len(read)
+    c, k = optimum(ref, read)
+    if limit is not None and k > limit:
+        return None
+    dist = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        for j in range(m + 1):
+            if i == 0 or j == 0:
+                dist[i][j] = i + j
+            else:
+                dist[i][j] = min(dist[i - 1][j - 1] + (ref[i - 1] != read[j - 1]), dist[i - 1][j] + 1,
+                                 dist[i][j - 1] + 1)
+    out: list[str] = []
+
+    def back(i, j, acc):
+        if i == 0 and j == 0:
+            out.append("".join(reversed(acc)))
+            return
+        if i > 0 and j > 0:
+            d = dist[i - 1][j - 1] + (ref[i - 1] != read[j - 1])
+            if d == dist[i][j]:
+                back(i - 1, j - 1, acc + ["=" if ref[i - 1] == read[j - 1] else "X"])
+        if i > 0 and dist[i - 1][j] + 1 == dist[i][j]:
+            back(i - 1, j, acc + ["D"])
+        if j > 0 and dist[i][j - 1] + 1 == dist[i][j]:
+            back(i, j - 1, acc + ["I"])
+
+    back(n, m, [])
+    assert len(out) == k and all(cost_of(o) == c for o in out)
+    return out
+
+
+def cost_of(ops: str) -> int:
+    return sum(ch != "=" for ch in ops)
+
+
+def replay(ref: str, read: str, ops: str) -> bool:
+    """True when the ops string is a valid alignment of exactly these two strings."""
+    i = j = 0
+    for ch in ops:
+        if ch in "=X":
+            if i >= len(ref) or j >= len(read) or (ref[i] == read[j]) != (ch == "="):
+                return False
+            i += 1
+            j += 1
+        elif ch == "D":
+            i += 1
+        elif ch == "I":
+            j += 1
+        else:
+            return False
+    return i == len(ref) and j == len(read)
+
+
+def events(ref: str, read: str, ops: str):
+    """Raw signature: the ordered event list of an alignment (see the module docstring)."""
+    ev, i, j, p = [], 0, 0, 0
+    while p < len(ops):
+        ch = ops[p]
+        if ch == "=":
+            i += 1
+            j += 1
+            p += 1
+        elif ch == "X":
+            ev.append(("X", i, read[j]))
+            i += 1
+            j += 1
+            p += 1
+        else:
+            q = p
+            while q < len(ops) and ops[q] == ch:
+                q += 1
+            n = q - p
+            if ch == "D":
+                ev.append(("D", i, ref[i:i + n]))
+                i += n
+            else:
+                ev.append(("I", i, read[j:j + n]))
+                j += n
+            p = q
+    return tuple(ev)
+
+
+def _runs(ops: str):
+    """(start, end, kind) of every gap block."""
+    out, p = [], 0
+    while p < len(ops):
+        if ops[p] in "ID":
+            q = p
+            while q < len(ops) and ops[q] == ops[p]:
+                q += 1
+            out.append((p, q, ops[p]))
+            p = q
+        else:
+            p += 1
+    return out
+
+
+def _consumed(ops: str, upto: int):
+    """(reference bases, read bases) consumed by ops[:upto]."""
+    seg = ops[:upto]
+    return sum(c in "=XD" for c in seg), sum(c in "=XI" for c in seg)
+
+
+def _shift(ref: str, read: str, ops: str, run, direction: int):
+    """Move one gap block one column left (-1) or right (+1) if that keeps the aligned strings; else None."""
+    s, e, kind = run
+    L = e - s
+    a, c = _consumed(ops, s)  # reference / read position where the block starts
+    if direction < 0:
+        if s == 0 or ops[s - 1] != "=":
+            return None
+        match_base = ref[a - 1] if kind == "D" else read[c - 1]
+        last = ref[a + L - 1] if kind == "D" else read[c + L - 1]
+        if match_base != last:
+            return None
+        return ops[:s - 1] + ops[s:e] + "=" + ops[e:]
+    if e >= len(ops) or ops[e] != "=":
+        return None
+    match_base = ref[a + L] if kind == "D" else read[c + L]
+    first = ref[a] if kind == "D" else read[c]
+    if match_base != first:
+        return None
+    return ops[:s] + "=" + ops[s:e] + ops[e + 1:]
+
+
+def left_normalise(ref: str, read: str, ops: str, order: str = "left", rng: random.Random | None = None) -> str:
+    """Shift gap blocks left, one column at a time, until none can move. `order` only decides which movable
+    block goes first ('left', 'right' or 'random'); the tests show the result does not depend on it."""
+    while True:
+        movable = [r for r in _runs(ops) if _shift(ref, read, ops, r, -1) is not None]
+        if not movable:
+            return ops
+        if order == "left":
+            r = movable[0]
+        elif order == "right":
+            r = movable[-1]
+        else:
+            r = (rng or random).choice(movable)
+        ops = _shift(ref, read, ops, r, -1)
+
+
+def neighbours(ref: str, read: str, ops: str):
+    """Alignments one single-column block shift away (to the left or to the right)."""
+    out = []
+    for r in _runs(ops):
+        for d in (-1, 1):
+            nxt = _shift(ref, read, ops, r, d)
+            if nxt is not None:
+                out.append(nxt)
+    return out
+
+
+def shift_classes(ref: str, read: str, alns):
+    """Partition optimal alignments into shift classes: the connected components of the UNDIRECTED graph
+    whose edges are single-column shifts of a gap block. The graph must be treated as undirected: a shift
+    can merge two blocks (D=D= to =DD=) but no single shift splits one, so searching only forward from one
+    alignment misses members (found in the first version of this module). Returns a list of frozensets."""
+    alns = list(alns)
+    parent = {o: o for o in alns}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for o in alns:
+        for n in neighbours(ref, read, o):
+            assert n in parent, "a shift left the set of optimal alignments"
+            parent[find(o)] = find(n)
+    groups: dict[str, set] = {}
+    for o in alns:
+        groups.setdefault(find(o), set()).add(o)
+    return [frozenset(g) for g in groups.values()]
+
+
+def window_events(ev, window=WINDOW):
+    """Events that touch the analysis window: X and D at reference index in [lo, hi); I at place in [lo, hi]
+    (an insertion at either end of the window is counted: PREREG v0.7)."""
+    lo, hi = window
+    return tuple(e for e in ev if (lo <= e[1] < hi if e[0] in "XD" else lo <= e[1] <= hi))
+
+
+_ORDER = {"I": 0, "D": 1, "X": 2, "=": 3}
+
+
+def representative(cls):
+    """Lexicographically smallest member of a shift class: gaps as far left as possible."""
+    return min(cls, key=lambda o: [_ORDER[c] for c in o])
+
+
+def classify(ref: str, read: str, window=None, limit: int = 64):
+    """Summary of one read for the S2 rule (PREREG v0.7). Returns a dict with
+    n_opt (exact count), overflow (more than `limit`), n_raw (distinct raw signatures: the v0.6 rule),
+    n_leftfirst (distinct left-first normal forms: GPT's proposal, kept for comparison, not canonical),
+    n_class (number of shift classes: the v0.7 rule) and, when `window` is given, n_class_window (distinct
+    window events among the class representatives). usable_raw / usable_class are the two rules."""
+    cost, n_opt = optimum(ref, read)
+    if n_opt > limit:
+        return dict(cost=cost, n_opt=n_opt, overflow=True, n_raw=None, n_leftfirst=None, n_class=None,
+                    n_class_window=None, usable_raw=False, usable_class=False)
+    alns = optimal_alignments(ref, read)
+    raw = {events(ref, read, o) for o in alns}
+    lf = {events(ref, read, left_normalise(ref, read, o)) for o in alns}
+    classes = shift_classes(ref, read, alns)
+    out = dict(cost=cost, n_opt=n_opt, overflow=False, n_raw=len(raw), n_leftfirst=len(lf),
+               n_class=len(classes), n_class_window=None, usable_raw=len(raw) == 1,
+               usable_class=len(classes) == 1)
+    if window:
+        out["n_class_window"] = len({window_events(events(ref, read, representative(c)), window) for c in classes})
+    return out
+
+
+# ---- test vectors for an independent implementation (PREREG v0.7, freeze precondition 5) ----
+def build_vectors(seed: int = 20261219):
+    """Reference/read pairs for the independent aligner. Ids are stable; the list is fixed by the seed."""
+    from analysis.track_a_authors_filter import CORRECT
+    rng = random.Random(seed)
+    B = "ACGT"
+    out = []
+
+    def add(tag, ref, read):
+        out.append((f"{tag}-{len(out):03d}", ref, read))
+
+    for ref, read in (("AAAA", "AAAAA"), ("AAAA", "AAA"), ("AAAA", "AA"), ("AAAA", "AAAAAC"), ("AAAA", "AAACAA"),
+                      ("ACAC", "ACACAC"), ("ACAC", "AC"), ("AACA", "AAACCA"), ("AGGGT", "AGGT"), ("ACGT", "AGT"),
+                      ("AC", "CA"), ("ACGT", "ACGT"), ("AAAAAAAAAA", "AAAAA"), ("ACGTACGT", "ACGTTACGT"),
+                      ("CCCCCC", "CCCCCCC"), ("GATTACA", "GATACA"), ("AAAT", "AAT"), ("TAAA", "TAA")):
+        add("hand", ref, read)
+    for name, ref in sorted(CORRECT.items()):
+        for pos in (0, 1, 12, 13, 14, 30, 56, 57, 58, 59, 72, 73):  # window ends and reference ends
+            add(f"{name}-del", ref, ref[:pos] + ref[pos + 1:])
+            add(f"{name}-ins", ref, ref[:pos] + rng.choice(B) + ref[pos:])
+        add(f"{name}-ins-end", ref, ref + rng.choice(B))
+        for _ in range(20):
+            read = ref
+            for _ in range(2):
+                k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(read))
+                read = (read[:i] + rng.choice([b for b in B if b != read[i]]) + read[i + 1:] if k == "sub" else
+                        read[:i] + rng.choice(B) + read[i:] if k == "ins" else read[:i] + read[i + 1:])
+            add(f"{name}-two", ref, read)
+        for _ in range(10):
+            read = ref
+            for _ in range(3):
+                k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(read))
+                read = (read[:i] + rng.choice([b for b in B if b != read[i]]) + read[i + 1:] if k == "sub" else
+                        read[:i] + rng.choice(B) + read[i:] if k == "ins" else read[:i] + read[i + 1:])
+            add(f"{name}-three", ref, read)
+    for _ in range(40):
+        L = rng.randint(4, 9)
+        ref = "".join(rng.choice("AC") for _ in range(L))
+        read = "".join(rng.choice("AC") for _ in range(max(1, L + rng.randint(-2, 2))))
+        add("short", ref, read)
+    return out
+
+
+def run_vectors(vectors, window=WINDOW, limit: int = 64):
+    """Tab-separated report, one line per vector. Columns: id, n_opt (exact), overflow (0/1), n_class,
+    n_class_window, then the representative alignment of every class (lexicographically smallest member;
+    classes sorted), joined by '|'; empty on overflow."""
+    lines = ["id\tn_opt\toverflow\tn_class\tn_class_window\trepresentatives"]
+    for vid, ref, read in vectors:
+        c = classify(ref, read, window=window, limit=limit)
+        if c["overflow"]:
+            lines.append(f"{vid}\t{c['n_opt']}\t1\t\t\t")
+            continue
+        reps = sorted(representative(k) for k in shift_classes(ref, read, optimal_alignments(ref, read)))
+        lines.append(f"{vid}\t{c['n_opt']}\t0\t{c['n_class']}\t{c['n_class_window']}\t" + "|".join(reps))
+    return "\n".join(lines) + "\n"
+
+
+def tally():
+    """The counts of ledger claims C-131 (small alphabets) and C-132 (real references). About three minutes."""
+    import itertools
+    from analysis.track_a_authors_filter import CORRECT
+    lines = []
+    for alpha, Ls, dm in (("AC", (4, 5, 6, 7), (-2, 3)), ("ACG", (4, 5), (-1, 2))):
+        t = dict(pairs=0, overflow=0, multi=0, raw=0, leftfirst=0, one_class=0, leftfirst_false_ambiguous=0)
+        for L in Ls:
+            for ref in map("".join, itertools.product(alpha, repeat=L)):
+                for m in range(max(1, L + dm[0]), L + dm[1]):
+                    for read in map("".join, itertools.product(alpha, repeat=m)):
+                        c = classify(ref, read)
+                        t["pairs"] += 1
+                        if c["overflow"]:
+                            t["overflow"] += 1
+                            continue
+                        t["multi"] += c["n_opt"] > 1
+                        t["raw"] += c["usable_raw"]
+                        t["leftfirst"] += c["n_leftfirst"] == 1
+                        t["one_class"] += c["usable_class"]
+                        t["leftfirst_false_ambiguous"] += c["n_class"] == 1 and c["n_leftfirst"] > 1
+        lines.append(f"alphabet {alpha}, reference length {Ls[0]}-{Ls[-1]}: {t}")
+    rng, B = random.Random(7), "ACGT"
+
+    def rand_edit(r):
+        k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
+        if k == "sub":
+            return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
+        return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
+
+    for name, ref in CORRECT.items():
+        rows = {}
+        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
+                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
+                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
+        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
+        for read, k in edits:
+            c = classify(ref, read, window=WINDOW)
+            r = rows.setdefault(k, [0, 0, 0, 0, 0])
+            r[0] += 1
+            r[1] += c["usable_raw"]
+            r[2] += c["n_leftfirst"] == 1
+            r[3] += c["usable_class"]
+            r[4] += c["n_class_window"] == 1
+        lines.append(f"{name} reference [reads, usable raw, left-first, one class, one class window-only]: {rows}")
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    import argparse
+    import hashlib
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--tally", action="store_true", help="print the counts of claims C-131 and C-132 (about 3 minutes)")
+    ap.add_argument("--write-vectors", metavar="DIR", help="write alignment_test_vectors.tsv (inputs only) and "
+                    "alignment_test_vectors.reference_output.tsv with its sha256 into DIR")
+    a = ap.parse_args(argv)
+    if a.tally:
+        print(tally())
+    if a.write_vectors:
+        import pathlib
+        d = pathlib.Path(a.write_vectors)
+        v = build_vectors()
+        (d / "alignment_test_vectors.tsv").write_text(
+            "id\treference\tread\n" + "".join(f"{i}\t{r}\t{q}\n" for i, r, q in v), encoding="utf-8")
+        rep = run_vectors(v)
+        (d / "alignment_test_vectors.reference_output.tsv").write_text(rep, encoding="utf-8")
+        print(len(v), "vectors; reference output sha256", hashlib.sha256(rep.encode()).hexdigest())
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+alphabet AC, reference length 4-7: {'pairs': 168640, 'overflow': 52, 'multi': 130930, 'raw': 37658, 'leftfirst': 57654, 'one_class': 62630, 'leftfirst_false_ambiguous': 4976}
+alphabet ACG, reference length 4-5: {'pairs': 284310, 'overflow': 0, 'multi': 195816, 'raw': 88494, 'leftfirst': 99498, 'one_class': 100182, 'leftfirst_false_ambiguous': 684}
+minus reference [reads, usable raw, left-first, one class, one class window-only]: {'substitution': [222, 222, 222, 222, 222], 'insertion': [300, 173, 300, 300, 300], 'deletion': [74, 38, 74, 74, 74], 'two random edits': [2000, 949, 1929, 1943, 1967]}
+plus reference [reads, usable raw, left-first, one class, one class window-only]: {'substitution': [222, 222, 222, 222, 222], 'insertion': [300, 173, 300, 300, 300], 'deletion': [74, 37, 74, 74, 74], 'two random edits': [2000, 990, 1947, 1952, 1971]}

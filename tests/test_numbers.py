@@ -1002,3 +1002,70 @@ def test_parity_replicates_designs_have_the_stated_marginal_rate():
         assert abs(X.mean() - target) < 0.15 * target
     with pytest.raises(ValueError):
         PR.generate("other", 0.02, rng, 10)
+
+
+# ---- alignment signature (round 24): exhaustive reference for the S2 rule, PREREG v0.7 ----
+def test_alignment_class_rule_on_the_homopolymer_examples():
+    from analysis import alignment_signature as A
+    c = A.classify("AAAA", "AAAAA")  # GPT's example: five places for one inserted A
+    assert (c["n_opt"], c["n_raw"], c["n_class"], c["usable_raw"], c["usable_class"]) == (5, 5, 1, False, True)
+    assert A.classify("ACGT", "AGT")["usable_raw"] and A.classify("ACGT", "AGT")["usable_class"]
+    # all six ways to delete two of four A are one class (a shift merges two blocks but none splits one)
+    c = A.classify("AAAA", "AA")
+    assert (c["n_opt"], c["n_class"]) == (6, 1)
+    # GPT's step-wise left normalisation is not a canonical form: two stopping points in one class
+    c = A.classify("AAAA", "AAAAAC")
+    assert (c["n_opt"], c["n_leftfirst"], c["n_class"]) == (5, 2, 1)
+    # AC against CA: two mismatches, or an insertion with a deletion on either side of the match: three classes
+    assert A.classify("AC", "CA")["n_class"] == 3 and A.classify("ACG", "CAG")["n_opt"] == 3
+    # more than 64 optima: exact count, flagged, never cut
+    c = A.classify("AAAAAAAAAA", "AAAAA")
+    assert c["overflow"] and c["n_opt"] == 252 and not c["usable_class"]
+
+
+def test_alignment_classes_exhaustive_small_alphabet():
+    import itertools
+    from analysis import alignment_signature as A
+    for L in (3, 4, 5):
+        for ref in map("".join, itertools.product("AC", repeat=L)):
+            for m in range(max(1, L - 2), L + 3):
+                for read in map("".join, itertools.product("AC", repeat=m)):
+                    alns = A.optimal_alignments(ref, read)
+                    assert len(alns) == A.optimum(ref, read)[1]
+                    assert all(A.replay(ref, read, o) and A.cost_of(o) == A.cost_of(alns[0]) for o in alns)
+                    classes = A.shift_classes(ref, read, alns)
+                    assert sum(len(k) for k in classes) == len(alns)             # a partition
+                    assert set().union(*classes) == set(alns)
+                    for k in classes:                                            # members share what a shift keeps
+                        inv = {("".join(sorted("".join(e[2] for e in A.events(ref, read, o) if e[0] == "I"))),
+                                "".join(sorted("".join(e[2] for e in A.events(ref, read, o) if e[0] == "D"))),
+                                tuple(e for e in A.events(ref, read, o) if e[0] == "X")) for o in k}
+                        assert len(inv) == 1
+                    c = A.classify(ref, read)
+                    assert c["n_class"] == len(classes) <= c["n_leftfirst"] <= c["n_raw"]
+
+
+def test_alignment_rule_on_the_real_references():
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    ref = CORRECT["plus"]
+    raw_ok = cls_ok = 0
+    for i in range(0, 74, 3):                      # every third single-base deletion
+        c = A.classify(ref, ref[:i] + ref[i + 1:], window=A.WINDOW)
+        raw_ok += c["usable_raw"]
+        cls_ok += c["usable_class"]
+        assert c["n_class_window"] <= c["n_class"]
+    assert cls_ok == len(range(0, 74, 3)) and raw_ok < cls_ok   # homopolymers make the v0.6 rule throw reads away
+
+
+def test_alignment_test_vectors_are_committed_and_reproducible():
+    import hashlib
+    import pathlib
+    from analysis import alignment_signature as A
+    assert A.build_vectors() == A.build_vectors()
+    d = pathlib.Path("analysis/results")
+    vec = [tuple(l.split("\t")) for l in (d / "alignment_test_vectors.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+    out = A.run_vectors(vec)
+    assert out == (d / "alignment_test_vectors.reference_output.tsv").read_text(encoding="utf-8")
+    assert hashlib.sha256(out.encode()).hexdigest() == (d / "alignment_test_vectors.reference_output.sha256").read_text().split()[0]
+    assert len(vec) == 168 and out.count("\n") == 169
