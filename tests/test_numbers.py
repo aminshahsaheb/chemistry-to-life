@@ -1068,4 +1068,43 @@ def test_alignment_test_vectors_are_committed_and_reproducible():
     out = A.run_vectors(vec)
     assert out == (d / "alignment_test_vectors.reference_output.tsv").read_text(encoding="utf-8")
     assert hashlib.sha256(out.encode()).hexdigest() == (d / "alignment_test_vectors.reference_output.sha256").read_text().split()[0]
-    assert len(vec) == 168 and out.count("\n") == 169
+    assert len(vec) == 200 and out.count("\n") == 201
+    rows = [l.split("\t") for l in out.splitlines()[1:]]
+    assert sum(r[1] == "64" for r in rows) >= 1 and sum(r[1] == "65" and r[2] == "1" for r in rows) == 1  # both sides of the limit
+    assert len({tuple(r[4:8]) for r in rows if r[2] == "0" and r[4] != "1"}) >= 2  # the window-end columns carry information
+    assert [r[0] for r in rows[:3]] == ["hand-000", "hand-001", "hand-002"]
+
+
+def test_alignment_shift_edges_are_not_reversible_and_the_closure_is_needed():
+    """GPT, round 24: every move should be reversible. It is not: a move that merges two gap blocks has no
+    inverse single move, which is why the classes are the components of the symmetric closure (X-52)."""
+    import itertools
+    from analysis import alignment_signature as A
+    edges = no_inverse = 0
+    for L in (3, 4, 5):
+        for ref in map("".join, itertools.product("AC", repeat=L)):
+            for m in range(max(1, L - 2), L + 3):
+                for read in map("".join, itertools.product("AC", repeat=m)):
+                    alns = set(A.optimal_alignments(ref, read))
+                    for o in alns:
+                        for n in A.neighbours(ref, read, o):
+                            edges += 1
+                            assert n in alns and A.cost_of(n) == A.cost_of(o) and A.replay(ref, read, n)
+                            if o not in A.neighbours(ref, read, n):
+                                no_inverse += 1
+                                assert len(A._runs(n)) < len(A._runs(o))   # only merges lack an inverse
+    assert edges > 10000 and no_inverse > 0
+
+
+def test_blind_aligner_agrees_with_the_reference_implementation(tmp_path):
+    """The blind re-implementation (written from ALIGNMENT_SPEC.md alone) and analysis/alignment_signature.py give
+    byte-identical output on the committed vectors (ledger C-143)."""
+    import subprocess
+    import sys
+    out = tmp_path / "blind_output.tsv"
+    r = subprocess.run([sys.executable, "-I", "analysis/results/blind_aligner_round25/aligner.py",
+                        "analysis/results/alignment_test_vectors.tsv", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert out.read_text(encoding="utf-8") == open(
+        "analysis/results/alignment_test_vectors.reference_output.tsv", encoding="utf-8").read()
+    assert "overflow 2" in r.stderr

@@ -240,11 +240,14 @@ def shift_classes(ref: str, read: str, alns):
     return [frozenset(g) for g in groups.values()]
 
 
-def window_events(ev, window=WINDOW):
-    """Events that touch the analysis window: X and D at reference index in [lo, hi); I at place in [lo, hi]
-    (an insertion at either end of the window is counted: PREREG v0.7)."""
+def window_events(ev, window=WINDOW, ins=None):
+    """Events that touch the analysis window: X and D at reference index in [lo, hi); I at place in
+    ins = (first, last), inclusive, default (lo, hi): an insertion at either end of the window is counted
+    (PREREG v0.7). GPT round 24 asked for the ends to be reported apart: ins=(lo + 1, hi - 1) is internal only,
+    (lo, hi - 1) adds the start end, (lo + 1, hi) the stop end."""
     lo, hi = window
-    return tuple(e for e in ev if (lo <= e[1] < hi if e[0] in "XD" else lo <= e[1] <= hi))
+    a, b = ins if ins else (lo, hi)
+    return tuple(e for e in ev if (lo <= e[1] < hi if e[0] in "XD" else a <= e[1] <= b))
 
 
 _ORDER = {"I": 0, "D": 1, "X": 2, "=": 3}
@@ -260,20 +263,28 @@ def classify(ref: str, read: str, window=None, limit: int = 64):
     n_opt (exact count), overflow (more than `limit`), n_raw (distinct raw signatures: the v0.6 rule),
     n_leftfirst (distinct left-first normal forms: GPT's proposal, kept for comparison, not canonical),
     n_class (number of shift classes: the v0.7 rule) and, when `window` is given, n_class_window (distinct
-    window events among the class representatives). usable_raw / usable_class are the two rules."""
+    window events among the class representatives, insertion places 13 to 58) and the three variants of the
+    insertion range (internal 14 to 57, with the start end 13 to 57, with the stop end 14 to 58).
+    usable_raw / usable_class are the two rules."""
     cost, n_opt = optimum(ref, read)
     if n_opt > limit:
         return dict(cost=cost, n_opt=n_opt, overflow=True, n_raw=None, n_leftfirst=None, n_class=None,
-                    n_class_window=None, usable_raw=False, usable_class=False)
+                    n_class_window=None, n_class_window_internal=None, n_class_window_start=None,
+                    n_class_window_end=None, usable_raw=False, usable_class=False)
     alns = optimal_alignments(ref, read)
     raw = {events(ref, read, o) for o in alns}
     lf = {events(ref, read, left_normalise(ref, read, o)) for o in alns}
     classes = shift_classes(ref, read, alns)
     out = dict(cost=cost, n_opt=n_opt, overflow=False, n_raw=len(raw), n_leftfirst=len(lf),
-               n_class=len(classes), n_class_window=None, usable_raw=len(raw) == 1,
+               n_class=len(classes), n_class_window=None, n_class_window_internal=None,
+               n_class_window_start=None, n_class_window_end=None, usable_raw=len(raw) == 1,
                usable_class=len(classes) == 1)
     if window:
-        out["n_class_window"] = len({window_events(events(ref, read, representative(c)), window) for c in classes})
+        lo, hi = window
+        reps = [events(ref, read, representative(c)) for c in classes]
+        for key, ins in (("n_class_window", (lo, hi)), ("n_class_window_internal", (lo + 1, hi - 1)),
+                         ("n_class_window_start", (lo, hi - 1)), ("n_class_window_end", (lo + 1, hi))):
+            out[key] = len({window_events(ev, window, ins) for ev in reps})
     return out
 
 
@@ -317,21 +328,43 @@ def build_vectors(seed: int = 20261219):
         ref = "".join(rng.choice("AC") for _ in range(L))
         read = "".join(rng.choice("AC") for _ in range(max(1, L + rng.randint(-2, 2))))
         add("short", ref, read)
+    # round 24 (GPT): exact boundary of the 64-optima limit, repeats, adjacent events, window ends
+    for ref, read in (("AAACCCCA", "CCCCAAACC"),   # exactly 64 optimal alignments (usable by count)
+                      ("AAAAACCC", "ACACCAAA"),    # exactly 65 (overflow by one)
+                      ("AAATAAA", "AAAATAA"), ("ACACACAC", "ACACACACAC"), ("ACACACAC", "ACACAC"),
+                      ("ACGACGACG", "ACGACGACGACGACG"), ("ACGTACGT", "ACGGTACGGT"), ("GATGATGAT", "GATGATGATGAT"),
+                      ("ACGTACGT", "ACTGTACGT"), ("AA", "ACC"), ("ACGT", "ACCGT"), ("ACGTT", "AGGTT"),
+                      ("AAAAAA", "AAA"), ("ACACAC", "AC"), ("AAAT", "AAAAT"), ("GAAAC", "GAAAAAC"),
+                      ("AACCAACC", "AACCCAACC"), ("AACC", "ACCC")):
+        add("r25", ref, read)
+    # reads whose class count changes with the insertion range of the window (found by search, fixed here as literals)
+    for name, read in (("minus", "GGGCTGCCAACCCAGGGCGGGCTCGATTCCGTTATCAATGTCCGACTGCGCTGCCCTGCGGGTCGGCATGGCATC"),
+                       ("minus", "GGGCTGCCAACCGGGGCGGGCTCGATTCCGTTATCAATGTCCGACTGCGCTGCCCTGCAAGGTCGGCATGGCATC"),
+                       ("plus", "GGGCTGCCAACCCAGGCAGGGCAGCGCAGTCGGACATTGATAACGGAATCGAGCCCGCCGGGTCGGCATGGCATC"),
+                       ("plus", "GGGCTGCCAACCGGGCAGGGCAGCGCAGTCGGACATTGATAACGGAATCGAGCCCGCCAAGGTCGGCATGGCATC")):
+        add(f"r25-{name}-windowends", CORRECT[name], read)
+    for name, ref in sorted(CORRECT.items()):
+        for pos in (13, 58):  # insertion exactly at a window end: equal to the left base, equal to the right base, neither
+            left, right = ref[pos - 1], ref[pos]
+            for b in dict.fromkeys((left, right, next(x for x in B if x not in (left, right)))):
+                add(f"r25-{name}-ins{pos}", ref, ref[:pos] + b + ref[pos:])
     return out
 
 
 def run_vectors(vectors, window=WINDOW, limit: int = 64):
     """Tab-separated report, one line per vector. Columns: id, n_opt (exact), overflow (0/1), n_class,
-    n_class_window, then the representative alignment of every class (lexicographically smallest member;
-    classes sorted), joined by '|'; empty on overflow."""
-    lines = ["id\tn_opt\toverflow\tn_class\tn_class_window\trepresentatives"]
+    n_class_window, n_class_window_internal, n_class_window_start, n_class_window_end (see classify), then
+    the representative alignment of every class (lexicographically smallest member; classes sorted), joined
+    by '|'; the last five columns are empty on overflow."""
+    lines = ["id\tn_opt\toverflow\tn_class\tn_class_window\tn_class_window_internal\tn_class_window_start\tn_class_window_end\trepresentatives"]
     for vid, ref, read in vectors:
         c = classify(ref, read, window=window, limit=limit)
         if c["overflow"]:
-            lines.append(f"{vid}\t{c['n_opt']}\t1\t\t\t")
+            lines.append(f"{vid}\t{c['n_opt']}\t1\t\t\t\t\t\t")
             continue
         reps = sorted(representative(k) for k in shift_classes(ref, read, optimal_alignments(ref, read)))
-        lines.append(f"{vid}\t{c['n_opt']}\t0\t{c['n_class']}\t{c['n_class_window']}\t" + "|".join(reps))
+        lines.append(f"{vid}\t{c['n_opt']}\t0\t{c['n_class']}\t{c['n_class_window']}\t{c['n_class_window_internal']}\t"
+                     f"{c['n_class_window_start']}\t{c['n_class_window_end']}\t" + "|".join(reps))
     return "\n".join(lines) + "\n"
 
 
