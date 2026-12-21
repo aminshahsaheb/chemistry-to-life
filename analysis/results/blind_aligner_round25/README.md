@@ -27,3 +27,5 @@ What this does and does not show (ledger C-143):
   end-to-end review of the whole pipeline (freeze precondition 5) is still open.
 
 `tests/test_numbers.py::test_blind_aligner_agrees_with_the_reference_implementation` runs both on the vectors in CI.
+
+Note of round 26: the specification text was revised after this program was written (input contract, the window sentence, worked examples; `ALIGNMENT_SPEC.md` status paragraph). `aligner.py` is unchanged, was written from the round-25 text, still gives the identical output on the 200 vectors, and does not implement the input contract. GPT's own program, written later from the revised text, gives the same output too (`rounds/raw/round25_gpt_cross_aligner/`, ledger C-146).

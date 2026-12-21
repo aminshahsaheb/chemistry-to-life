@@ -216,11 +216,16 @@ def neighbours(ref: str, read: str, ops: str):
     return out
 
 
-def shift_classes(ref: str, read: str, alns):
-    """Partition optimal alignments into shift classes: the connected components of the UNDIRECTED graph
-    whose edges are single-column shifts of a gap block. The graph must be treated as undirected: a shift
-    can merge two blocks (D=D= to =DD=) but no single shift splits one, so searching only forward from one
-    alignment misses members (found in the first version of this module). Returns a list of frozensets."""
+def shift_classes(ref: str, read: str, alns, merge: bool = True):
+    """Partition optimal alignments into gap-shift connectivity classes (short: shift classes): the connected
+    components of the UNDIRECTED graph whose edges are single-column shifts of a gap block. The graph must be
+    treated as undirected: a shift can merge two blocks (D=D= to =DD=) but no single shift splits one, so
+    searching only forward from one alignment misses members (found in the first version of this module).
+    A class can therefore hold alignments with different numbers of gap blocks (reference AA, read AAAA:
+    =I=I and ==II are one class; GPT round 25, ledger C-148).
+    merge=False is the sensitivity definition asked for by GPT in round 25: a shift that merges two gap blocks
+    into one is not accepted, so only block-preserving (reversible) shifts connect alignments.
+    Returns a list of frozensets."""
     alns = list(alns)
     parent = {o: o for o in alns}
 
@@ -233,11 +238,19 @@ def shift_classes(ref: str, read: str, alns):
     for o in alns:
         for n in neighbours(ref, read, o):
             assert n in parent, "a shift left the set of optimal alignments"
+            if not merge and len(_runs(n)) < len(_runs(o)):
+                continue
             parent[find(o)] = find(n)
     groups: dict[str, set] = {}
     for o in alns:
         groups.setdefault(find(o), set()).add(o)
     return [frozenset(g) for g in groups.values()]
+
+
+def blocks_and_events(ref: str, read: str, ops: str):
+    """(number of gap blocks, number of events) of one alignment; the pipeline report keeps both for the
+    representative of every class (GPT round 25, C-148)."""
+    return len(_runs(ops)), len(events(ref, read, ops))
 
 
 def window_events(ev, window=WINDOW, ins=None):
@@ -265,25 +278,32 @@ def classify(ref: str, read: str, window=None, limit: int = 64):
     n_class (number of shift classes: the v0.7 rule) and, when `window` is given, n_class_window (distinct
     window events among the class representatives, insertion places 13 to 58) and the three variants of the
     insertion range (internal 14 to 57, with the start end 13 to 57, with the stop end 14 to 58).
-    usable_raw / usable_class are the two rules."""
+    usable_raw / usable_class are the two rules. Round 25 adds n_class_nomerge / usable_nomerge (no merge move,
+    shift_classes(merge=False)) and the two sensitivities n_class_window_start_only (insertions only at place 13)
+    and n_class_window_end_only (insertions only at place 58); X and D follow the main window rule. The nine
+    columns of run_vectors are unchanged."""
     cost, n_opt = optimum(ref, read)
     if n_opt > limit:
         return dict(cost=cost, n_opt=n_opt, overflow=True, n_raw=None, n_leftfirst=None, n_class=None,
                     n_class_window=None, n_class_window_internal=None, n_class_window_start=None,
-                    n_class_window_end=None, usable_raw=False, usable_class=False)
+                    n_class_window_end=None, n_class_window_start_only=None, n_class_window_end_only=None,
+                    n_class_nomerge=None, usable_raw=False, usable_class=False, usable_nomerge=False)
     alns = optimal_alignments(ref, read)
     raw = {events(ref, read, o) for o in alns}
     lf = {events(ref, read, left_normalise(ref, read, o)) for o in alns}
     classes = shift_classes(ref, read, alns)
     out = dict(cost=cost, n_opt=n_opt, overflow=False, n_raw=len(raw), n_leftfirst=len(lf),
                n_class=len(classes), n_class_window=None, n_class_window_internal=None,
-               n_class_window_start=None, n_class_window_end=None, usable_raw=len(raw) == 1,
-               usable_class=len(classes) == 1)
+               n_class_window_start=None, n_class_window_end=None, n_class_window_start_only=None,
+               n_class_window_end_only=None, usable_raw=len(raw) == 1, usable_class=len(classes) == 1)
+    nm = shift_classes(ref, read, alns, merge=False)
+    out["n_class_nomerge"], out["usable_nomerge"] = len(nm), len(nm) == 1
     if window:
         lo, hi = window
         reps = [events(ref, read, representative(c)) for c in classes]
         for key, ins in (("n_class_window", (lo, hi)), ("n_class_window_internal", (lo + 1, hi - 1)),
-                         ("n_class_window_start", (lo, hi - 1)), ("n_class_window_end", (lo + 1, hi))):
+                         ("n_class_window_start", (lo, hi - 1)), ("n_class_window_end", (lo + 1, hi)),
+                         ("n_class_window_start_only", (lo, lo)), ("n_class_window_end_only", (hi, hi))):
             out[key] = len({window_events(ev, window, ins) for ev in reps})
     return out
 
@@ -368,6 +388,73 @@ def run_vectors(vectors, window=WINDOW, limit: int = 64):
     return "\n".join(lines) + "\n"
 
 
+def read_vectors(path):
+    """Read an input file under the input contract of ALIGNMENT_SPEC.md section 1: UTF-8 text, tab separated, first
+    line exactly 'id<TAB>reference<TAB>read', then one line per read with exactly three non-empty fields,
+    reference and read only the letters A, C, G, T, identifiers unique. Any violation stops with ValueError
+    naming the line; nothing is skipped silently. A final line without a newline is accepted; an empty line is not."""
+    import re
+    text = open(path, encoding="utf-8", newline="").read()
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if not lines or lines[0] != "id\treference\tread":
+        raise ValueError("line 1: the header must be exactly id<TAB>reference<TAB>read")
+    seen, out = set(), []
+    for n, line in enumerate(lines[1:], start=2):
+        f = line.split("\t")
+        if len(f) != 3 or not all(f):
+            raise ValueError(f"line {n}: expected exactly three non-empty tab-separated fields, got {len(f)}"
+                             + (" (empty field or empty line)" if len(f) == 3 or line == "" else ""))
+        vid, ref, read = f
+        if "\r" in line:
+            raise ValueError(f"line {n}: carriage return (Windows line ending) is not allowed")
+        if not re.fullmatch("[ACGT]+", ref) or not re.fullmatch("[ACGT]+", read):
+            raise ValueError(f"line {n} ({vid}): reference and read must consist only of the letters A, C, G, T")
+        if vid in seen:
+            raise ValueError(f"line {n}: duplicate identifier {vid}")
+        seen.add(vid)
+        out.append((vid, ref, read))
+    return out
+
+
+def sensitivity():
+    """Round 25 (GPT): reads that are usable under the raw rule, the class rule and the no-merge rule, on the same
+    reads as ledger C-132 (same seed and order), plus the 200 test vectors. About 20 seconds."""
+    from analysis.track_a_authors_filter import CORRECT
+    rng, B = random.Random(7), "ACGT"
+
+    def rand_edit(r):
+        k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
+        if k == "sub":
+            return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
+        return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
+
+    lines = ["reads usable under: raw identical alignments / class rule (merge moves allowed) / no-merge rule; "
+             "last number: reads usable under the class rule only because of merge moves"]
+    for name, ref in CORRECT.items():
+        rows = {}
+        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
+                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
+                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
+        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
+        for read, k in edits:
+            c = classify(ref, read)
+            r = rows.setdefault(k, [0, 0, 0, 0, 0])
+            r[0] += 1
+            r[1] += c["usable_raw"]
+            r[2] += c["usable_class"]
+            r[3] += c["usable_nomerge"]
+            r[4] += c["usable_class"] and not c["usable_nomerge"]
+        lines.append(f"{name} reference [reads, raw, class, no-merge, class-only-by-merge]: {rows}")
+    vec = build_vectors()
+    diff = [(v, classify(r, q)) for v, r, q in vec]
+    diff = [(v, c["n_class"], c["n_class_nomerge"]) for v, c in diff if not c["overflow"] and c["n_class"] != c["n_class_nomerge"]]
+    lines.append(f"test vectors: {len(vec)}; vectors whose class count changes without merge moves: {len(diff)}: "
+                 + ", ".join(f"{v} ({a} -> {b})" for v, a, b in diff))
+    return "\n".join(lines)
+
+
 def tally():
     """The counts of ledger claims C-131 (small alphabets) and C-132 (real references). About three minutes."""
     import itertools
@@ -421,11 +508,26 @@ def main(argv=None):
     import hashlib
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tally", action="store_true", help="print the counts of claims C-131 and C-132 (about 3 minutes)")
+    ap.add_argument("--sensitivity", action="store_true",
+                    help="usable reads under raw / class / no-merge rules on the real references (round 25)")
+    ap.add_argument("--run", nargs=2, metavar=("IN", "OUT"),
+                    help="read IN under the input contract and write the nine-column report to OUT")
     ap.add_argument("--write-vectors", metavar="DIR", help="write alignment_test_vectors.tsv (inputs only) and "
                     "alignment_test_vectors.reference_output.tsv with its sha256 into DIR")
     a = ap.parse_args(argv)
     if a.tally:
         print(tally())
+    if a.sensitivity:
+        print(sensitivity())
+    if a.run:
+        try:
+            vec = read_vectors(a.run[0])
+        except ValueError as e:
+            raise SystemExit(f"input error: {e}")
+        rep = run_vectors(vec)
+        with open(a.run[1], "w", encoding="utf-8", newline="") as f:
+            f.write(rep)
+        print(len(vec), "reads; output sha256", hashlib.sha256(rep.encode()).hexdigest())
     if a.write_vectors:
         import pathlib
         d = pathlib.Path(a.write_vectors)

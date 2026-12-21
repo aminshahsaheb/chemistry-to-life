@@ -1,13 +1,28 @@
 # Alignment classes for S2: specification for an independent implementation
 
 Status: written in round 25 (2026-12-20) from PREREG v0.7 section 3 so that a second implementation can be
-written from this text and the input vectors alone. It defines what must be computed; it says nothing about
-how. It deliberately contains no code and no expected output.
+written from this text and the input vectors alone; revised in round 26 (2026-12-22, PREREG v0.9) after GPT
+wrote and ran a second implementation from it (ledger C-146 to C-152). It defines what must be computed; it says
+nothing about how. It contains no code and no expected output for any test vector; the two worked examples
+(sections 5 and 7) are pairs that are not in the vector file.
+
+What changed in round 26: the sentence about references shorter than 58 bases in section 6 was wrong and is
+corrected; the input contract is written down (section 1); worked examples and the no-merge variant are added
+(sections 5 and 7). The nine columns and the definition of the classes are unchanged, so an implementation that
+agreed with the reference on the 200 vectors still does.
 
 ## 1. Task
 
 For every line of a tab-separated input file with the columns `id`, `reference`, `read` (header line first),
 compute the quantities of section 6 and write them to a tab-separated output file (section 7).
+
+**Input contract.** UTF-8 text, tab separated. The first line is exactly `id`, `reference`, `read` separated by
+single tabs. Every further line has exactly three non-empty fields and ends with a newline (a missing newline
+after the last line is accepted; a carriage return is an error; an empty line is an error). `reference` and
+`read` consist only of the upper-case letters `A`, `C`, `G`, `T`. Identifiers are unique. A violation stops the
+program with a message that names the line and writes no output: no line is skipped or repaired silently. The
+path of the output file is an argument of the program, not part of the specification; a run is recorded together
+with the sha256 of the input file and of the output file.
 
 ## 2. Alignments and cost
 
@@ -65,7 +80,22 @@ Moves never go across an `X` column or across a block of the other kind, and a b
 Build the graph whose vertices are the optimal alignments, with an edge between A and B whenever B results from A
 by one move (a move that merges two blocks has no inverse single move, so use the **undirected** closure: an edge
 exists if B follows from A or A follows from B). The **classes** are the connected components of this graph.
-`n_class` is the number of classes.
+`n_class` is the number of classes. The full name is *gap-shift connectivity class* (the name proposed by GPT in
+round 25); *class* and *shift class* are short forms.
+
+A class can contain alignments with **different numbers of gap blocks**, and then also different event lists
+(section 4). Worked example, not in the vector file: reference `AA`, read `AAAA` has six optimal alignments,
+`==II`, `=II=`, `II==`, `=I=I`, `I=I=` and `I==I`, and they are **one** class, because `=I=I` becomes `==II` when
+its first block is moved one column to the right (the two blocks merge). The class thus holds alignments with one
+two-base insertion and alignments with two one-base insertions. Its representative is `II==`: the smallest member
+under the order `I < D < X < =` (under plain ASCII order the smallest member would be `==II`, which is the second
+order of section 7, not this one).
+
+**No-merge variant (sensitivity only).** The same construction without the moves that merge two gap blocks into
+one, that is, using only moves after which the number of gap blocks is unchanged (these moves always have an
+inverse). For `AA` / `AAAA` it gives two classes, {`==II`, `=II=`, `II==`} and {`=I=I`, `I=I=`, `I==I`}. The number
+of classes of this variant is reported next to the main definition as `n_class_nomerge`; it is **not** a column of
+the output file of section 7 and no implementation has to compute it to agree with the vectors.
 
 The **representative** of a class is its smallest member when `ops` strings are compared character by character
 with the order `I < D < X < =`.
@@ -87,7 +117,13 @@ with the order `I < D < X < =`.
   | `n_class_window_start` | (13, 57) |
   | `n_class_window_end` | (14, 58) |
 
-  For references shorter than 58 bases the window events of every alignment are empty, so these four counts are 1.
+  There is no special case for short references: the window events follow from the rules above. They are empty
+  for every alignment, and the four counts are 1, only when the reference has fewer than 13 bases (a reference of
+  13 bases can have an insertion at place 13, which is inside every range of the table). An earlier version of
+  this text said "shorter than 58"; that was wrong (GPT, round 25).
+- Two further sensitivities are computed by the pipeline report and are **not** columns of the output file of
+  section 7: `n_class_window_start_only` with the insertion range (13, 13) and `n_class_window_end_only` with the
+  insertion range (58, 58). `X` and `D` events follow the main window rule in both.
 - The representative of every class (section 5), as an `ops` string.
 
 ## 7. Output file
@@ -103,6 +139,11 @@ For a read that is not an overflow: the id, `n_opt`, `0`, `n_class`, the four wi
 representatives of all classes **sorted as plain strings in ASCII order** (so `=` sorts before `D`, `D` before
 `I`, `I` before `X`; this is not the order of section 5) and joined with `|`.
 
+Worked example of the line format and of the order of the representatives, not in the vector file: reference `AT`,
+read `TA` gives three classes, each with one alignment, and the line `id`, `3`, `0`, `3`, `1`, `1`, `1`, `1`,
+`D=I|I=D|XX` (all separated by tabs; the order `=` < `D` < `I` < `X` is the ASCII order). Reference `AA`, read
+`AAAA` gives `id`, `6`, `0`, `1`, `1`, `1`, `1`, `1`, `II==`.
+
 For an overflow read: the id, `n_opt`, `1`, and six empty fields (the remaining six columns are empty, so the line
 ends with six tab characters after the `1`).
 
@@ -113,4 +154,5 @@ ends with six tab characters after the `1`).
   `n_opt <= 64`, is enough.
 - A class label is a representation of an equivalence class of alignments of two strings. It is **not** the place
   where a molecular event happened, and two different classes are not proof of two different events (GPT,
-  round 24).
+  round 24). The wording "alignments that differ only in the place of a gap" is **not** accurate: merge moves link
+  alignments with different numbers of gap blocks (section 5, GPT round 25).

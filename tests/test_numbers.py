@@ -1,4 +1,6 @@
 import math
+from pathlib import Path
+
 import numpy as np
 import pytest
 from analysis import eigen_threshold as E, poisson_loading as P, triplet_cluster_fit as T, price_check as PC
@@ -1108,3 +1110,184 @@ def test_blind_aligner_agrees_with_the_reference_implementation(tmp_path):
     assert out.read_text(encoding="utf-8") == open(
         "analysis/results/alignment_test_vectors.reference_output.tsv", encoding="utf-8").read()
     assert "overflow 2" in r.stderr
+
+
+def test_aa_aaaa_one_class_mixes_block_structures_and_the_nomerge_variant_splits_it():
+    """GPT, round 25: reference AA, read AAAA. =I=I and ==II are one class although they have two and one gap blocks
+    (ledger C-148); the no-merge variant gives two classes, as written in ALIGNMENT_SPEC.md section 5."""
+    from analysis import alignment_signature as A
+    for ref, read, rep in (("AA", "AAAA", "II=="), ("AAAA", "AA", "DD==")):
+        alns = sorted(A.optimal_alignments(ref, read))
+        assert len(alns) == 6
+        cl = A.shift_classes(ref, read, alns)
+        nm = A.shift_classes(ref, read, alns, merge=False)
+        assert len(cl) == 1 and len(nm) == 2
+        assert {A.blocks_and_events(ref, read, o)[0] for o in alns} == {1, 2}
+        assert [A.representative(k) for k in cl] == [rep]
+        assert all(len({A.blocks_and_events(ref, read, o)[0] for o in k}) == 1 for k in nm)
+    alns = A.optimal_alignments("AA", "AAAA")
+    nm = {frozenset(k) for k in A.shift_classes("AA", "AAAA", alns, merge=False)}
+    assert nm == {frozenset({"==II", "=II=", "II=="}), frozenset({"=I=I", "I=I=", "I==I"})}
+    c = A.classify("AA", "AAAA", window=A.WINDOW)
+    assert (c["n_class"], c["n_class_nomerge"], c["usable_class"], c["usable_nomerge"]) == (1, 2, True, False)
+
+
+def test_nomerge_classes_refine_the_classes_exhaustively_on_small_cases():
+    """Without merge moves every class is cut into pieces exactly when it mixes numbers of gap blocks."""
+    import itertools
+    from analysis import alignment_signature as A
+    mixed = 0
+    for L in (2, 3, 4):
+        for ref in map("".join, itertools.product("AC", repeat=L)):
+            for m in range(max(1, L - 2), L + 3):
+                for read in map("".join, itertools.product("AC", repeat=m)):
+                    alns = A.optimal_alignments(ref, read)
+                    cl = A.shift_classes(ref, read, alns)
+                    nm = A.shift_classes(ref, read, alns, merge=False)
+                    for k in cl:
+                        inner = [g for g in nm if g <= k]
+                        assert sum(len(g) for g in inner) == len(k)   # every no-merge class lies inside one class
+                        if len({len(A._runs(o)) for o in k}) == 1:
+                            assert inner == [k]
+                        else:
+                            assert len(inner) > 1
+                            mixed += 1
+    assert mixed > 0
+
+
+def test_window_counts_for_short_references_are_one_only_below_13_bases():
+    """GPT, round 25: ALIGNMENT_SPEC.md section 6 said the four counts are 1 for any reference shorter than 58 bases;
+    that was wrong (ledger C-147, X-56). Below 13 bases the window events are empty, from 13 bases they are not."""
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    ref = CORRECT["minus"][:30]
+    c = A.classify(ref, "GGGCTGCCAACCCAGGGCGGGCTCGATTCCG", window=A.WINDOW)
+    assert (c["n_opt"], c["n_class"], c["n_class_window"], c["n_class_window_internal"],
+            c["n_class_window_start"], c["n_class_window_end"]) == (4, 2, 2, 1, 2, 1)
+    for L, empty in ((12, True), (13, False)):
+        r = CORRECT["minus"][:L]
+        q = r + ("A" if r[-1] != "A" else "C")        # one insertion at the end, place L
+        ops = A.optimal_alignments(r, q)[0]
+        assert (A.window_events(A.events(r, q, ops), A.WINDOW) == ()) == empty
+
+
+def test_input_contract_is_enforced(tmp_path):
+    import subprocess
+    import sys
+    from analysis import alignment_signature as A
+    root = Path(__file__).resolve().parents[1]
+    head = "id\treference\tread\n"
+    bad = {"no header": "x\tAC\tAC\n", "wrong header": "id\tref\tread\nx\tAC\tAC\n", "empty line": head + "a\tAC\tAC\n\nb\tAC\tAC\n",
+           "short row": head + "a\tAC\n", "four fields": head + "a\tAC\tAC\tAC\n", "empty field": head + "a\t\tAC\n",
+           "lower case": head + "a\tac\tAC\n", "other letter": head + "a\tAC\tAN\n", "duplicate id": head + "a\tAC\tAC\na\tCA\tCA\n",
+           "carriage return": head.replace("\n", "\r\n") + "a\tAC\tAC\r\n", "empty file": ""}
+    for name, text in bad.items():
+        p = tmp_path / "bad.tsv"
+        p.write_bytes(text.encode())
+        with pytest.raises(ValueError):
+            A.read_vectors(p)
+    p = tmp_path / "ok.tsv"
+    p.write_text(head + "a\tAC\tCA\nb\tAA\tAAAA", encoding="utf-8")      # no newline after the last line is accepted
+    assert A.read_vectors(p) == [("a", "AC", "CA"), ("b", "AA", "AAAA")]
+    p = tmp_path / "bad2.tsv"
+    p.write_text(head + "a\tAC\tAC\nb\tAC\n", encoding="utf-8")
+    out = tmp_path / "out.tsv"
+    r = subprocess.run([sys.executable, "-m", "analysis.alignment_signature", "--run", str(p), str(out)],
+                       capture_output=True, text=True, cwd=root)
+    assert r.returncode != 0 and "input error: line 3" in r.stderr and not out.exists()
+    r = subprocess.run([sys.executable, "-m", "analysis.alignment_signature", "--run",
+                        str(root / "analysis/results/alignment_test_vectors.tsv"), str(out)],
+                       capture_output=True, text=True, cwd=root)
+    assert r.returncode == 0 and out.read_bytes() == (root / "analysis/results/alignment_test_vectors.reference_output.tsv").read_bytes()
+
+
+def _gpt_solver(patch_window_only=False):
+    """GPT's program of round 25, lines 1 to 100 (the function solve); optionally patched to return the two
+    window-only counts instead of the four window counts and the representatives."""
+    root = Path(__file__).resolve().parents[1]
+    code = "\n".join((root / "rounds/raw/round25_gpt_cross_aligner/round25_cross_aligner.py").read_text(encoding="utf-8").split("\n")[:100])
+    if patch_window_only:
+        old = "    return [nopt,0,len(reps),wc(13,58),wc(14,57),wc(13,57),wc(14,58),'|'.join(reps)]"
+        assert code.count(old) == 1
+        code = code.replace(old, "    return [nopt,0,len(reps),wc(13,13),wc(58,58)]").replace("return [nopt,1,'','','','','','']", "return [nopt,1,None,None,None]")
+    ns = {}
+    exec(compile(code, "gpt_cross_aligner", "exec"), ns)
+    return ns
+
+
+def test_gpt_cross_aligner_reproduces_the_reference_output_and_the_window_only_columns():
+    """GPT's independent program gives byte-identical output on the 200 vectors (ledger C-146), and its window counts
+    with the insertion range (13, 13) and (58, 58) equal the two window-only keys of classify (C-150)."""
+    import csv
+    from analysis import alignment_signature as A
+    root = Path(__file__).resolve().parents[1]
+    res = root / "analysis/results"
+    ref_out = (res / "alignment_test_vectors.reference_output.tsv").read_bytes()
+    assert (root / "rounds/raw/round25_gpt_cross_aligner/alignment_round25_gpt_crosscheck.tsv").read_bytes() == ref_out
+    rows = list(csv.DictReader((res / "alignment_test_vectors.tsv").read_text(encoding="utf-8").splitlines(), delimiter="\t"))
+    ns = _gpt_solver()
+    lines = ["\t".join(ns["HEADER"])] + ["\t".join(str(x) for x in [r["id"]] + ns["solve"](r["reference"], r["read"])) for r in rows]
+    assert ("\n".join(lines) + "\n").encode() == ref_out
+    ns2 = _gpt_solver(patch_window_only=True)
+    differ = 0
+    for r in rows:
+        h, m = ns2["solve"](r["reference"], r["read"]), A.classify(r["reference"], r["read"], window=A.WINDOW)
+        if m["overflow"]:
+            assert h[2] is None
+            continue
+        assert [h[0], h[2], h[3], h[4]] == [m["n_opt"], m["n_class"], m["n_class_window_start_only"], m["n_class_window_end_only"]]
+        differ += m["n_class_window_start_only"] != m["n_class_window"] or m["n_class_window_end_only"] != m["n_class_window"]
+    assert differ == 4
+
+
+def test_spec_examples_are_not_vectors_and_the_sensitivity_file_holds_the_reported_numbers():
+    from analysis import alignment_signature as A
+    root = Path(__file__).resolve().parents[1]
+    pairs = {(r, q) for _, r, q in A.read_vectors(root / "analysis/results/alignment_test_vectors.tsv")}
+    assert ("AT", "TA") not in pairs and ("AA", "AAAA") not in pairs
+    c = A.classify("AT", "TA", window=A.WINDOW)
+    assert (c["n_opt"], c["n_class"]) == (3, 3)
+    assert sorted(A.representative(k) for k in A.shift_classes("AT", "TA", A.optimal_alignments("AT", "TA"))) == ["D=I", "I=D", "XX"]
+    c = A.classify("AA", "AAAA", window=A.WINDOW)
+    assert (c["n_opt"], c["n_class"], c["n_class_window"]) == (6, 1, 1)
+    spec = (root / "analysis/results/ALIGNMENT_SPEC.md").read_text(encoding="utf-8")
+    assert "D=I|I=D|XX" in spec and "II==" in spec and "shorter than 58 bases the window" not in spec
+    txt = (root / "analysis/results/alignment_nomerge_sensitivity_round25.txt").read_text(encoding="utf-8")
+    assert "[2000, 949, 1943, 1925, 18]" in txt and "[2000, 990, 1952, 1937, 15]" in txt and "changes without merge moves: 19" in txt
+
+
+def test_window_rule_for_deletions_uses_the_left_most_placement_and_so_misses_a_repeat_at_the_left_boundary():
+    """Known limitation, open decision for GPT (ledger C-153): deleting the first two window bases ref[13:15] gives the same
+    read as deleting ref[12:14] (a run of G), the representative puts the deletion at place 12, and the window rule
+    (start index in [13, 58)) does not count it. The S2 usability rule does not depend on the window."""
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    for ref in CORRECT.values():
+        read = ref[:13] + ref[15:]
+        assert read == ref[:12] + ref[14:]
+        alns = A.optimal_alignments(ref, read)
+        classes = A.shift_classes(ref, read, alns)
+        assert len(classes) == 1
+        ev = A.events(ref, read, A.representative(classes[0]))
+        assert ev == (("D", 12, "GG"),) and A.window_events(ev, A.WINDOW) == ()
+        assert A.classify(ref, read, window=A.WINDOW)["usable_class"]
+
+
+def test_left_and_right_moves_each_give_a_valid_alignment_of_the_same_cost():
+    """GPT, round 25 (test list for track_b_01_align): the left move and the right move are checked separately."""
+    import itertools
+    from analysis import alignment_signature as A
+    moves = {-1: 0, 1: 0}
+    for L in (3, 4):
+        for ref in map("".join, itertools.product("AC", repeat=L)):
+            for m in range(max(1, L - 2), L + 3):
+                for read in map("".join, itertools.product("AC", repeat=m)):
+                    alns = set(A.optimal_alignments(ref, read))
+                    for o in alns:
+                        for run in A._runs(o):
+                            for d in (-1, 1):
+                                n = A._shift(ref, read, o, run, d)
+                                if n is not None:
+                                    moves[d] += 1
+                                    assert n in alns and A.cost_of(n) == A.cost_of(o) and A.replay(ref, read, n)
+    assert moves[-1] > 500 and moves[1] > 500
