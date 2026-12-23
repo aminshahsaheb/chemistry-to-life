@@ -11,18 +11,28 @@ corrected; the input contract is written down (section 1); worked examples and t
 (sections 5 and 7). The nine columns and the definition of the classes are unchanged, so an implementation that
 agreed with the reference on the 200 vectors still does.
 
+What changed in round 27 (2026-12-23, PREREG v0.10, after GPT's review of round 26): a deletion is a window event
+when the deleted bases overlap the window, not only when it starts inside it (section 6); the input contract names
+the byte-order mark and says how identifiers are compared, and the output may not replace the input or be left
+half written (section 1); a second report over all optimal alignments is defined (section 9). The nine-column
+output on the 200 vectors is unchanged, byte for byte; it cannot show the new deletion rule, section 9 can.
+
 ## 1. Task
 
 For every line of a tab-separated input file with the columns `id`, `reference`, `read` (header line first),
 compute the quantities of section 6 and write them to a tab-separated output file (section 7).
 
-**Input contract.** UTF-8 text, tab separated. The first line is exactly `id`, `reference`, `read` separated by
+**Input contract.** UTF-8 text without a byte-order mark, tab separated. The first line is exactly `id`, `reference`, `read` separated by
 single tabs. Every further line has exactly three non-empty fields and ends with a newline (a missing newline
 after the last line is accepted; a carriage return is an error; an empty line is an error). `reference` and
-`read` consist only of the upper-case letters `A`, `C`, `G`, `T`. Identifiers are unique. A violation stops the
-program with a message that names the line and writes no output: no line is skipped or repaired silently. The
-path of the output file is an argument of the program, not part of the specification; a run is recorded together
-with the sha256 of the input file and of the output file.
+`read` consist only of the upper-case letters `A`, `C`, `G`, `T`. An identifier is any non-empty string without a
+tab, a carriage return or a newline. Identifiers are unique and are compared as exact strings: case matters, and
+nothing is trimmed or normalised, so leading and trailing spaces belong to the identifier. A violation (invalid
+UTF-8 included) stops the program with a message that names the line, and no output is written: no line is skipped
+or repaired silently. The path of the output file is an argument of the program, not part of the specification. It
+must not be the input file. The output is written completely or not at all (write a temporary file next to it,
+then rename), so a failed run leaves an existing output file unchanged. A run is recorded together with the sha256
+of the input file and of the output file.
 
 ## 2. Alignments and cost
 
@@ -104,9 +114,15 @@ with the order `I < D < X < =`.
 
 - `n_opt`, `overflow` (0 or 1), `n_class`.
 - Window events. The window is the reference positions 13 up to but not including 58 (0-based; a 74-nt
-  reference has 45 window positions). For a given representative, the *window events* are the events of its event list that satisfy: for `X` and `D`
-  events, `13 <= i < 58` (decided by the value of `i` of the event, that is the start of a deletion block);
-  for `I` events, `lo <= i <= hi`, where `(lo, hi)` is an insertion range, inclusive at both ends.
+  reference has 45 window positions). For a given alignment, the *window events* are the events of its event list
+  that satisfy:
+  - `('X', i, q)`: `13 <= i < 58`;
+  - `('D', i, s)`: the deleted reference positions `i` to `i + len(s) - 1` include a window position, that is
+    `i < 58` and `i + len(s) > 13` (until round 26 only `i` was tested);
+  - `('I', i, s)`: `lo <= i <= hi`, where `(lo, hi)` is an insertion range, inclusive at both ends.
+  An event is kept or left out as a whole; it is not cut at the window end.
+- The four counts below look at the representatives only. They measure how many different window-event lists the
+  **classes** have, not how much the alignments **inside** a class differ; section 9 looks at every alignment.
 - For each of four insertion ranges, count the number of **distinct** window-event lists among the
   representatives of all classes (two lists are the same if they are equal as ordered lists of events):
 
@@ -156,3 +172,28 @@ ends with six tab characters after the `1`).
   where a molecular event happened, and two different classes are not proof of two different events (GPT,
   round 24). The wording "alignments that differ only in the place of a gap" is **not** accurate: merge moves link
   alignments with different numbers of gap blocks (section 5, GPT round 25).
+
+## 9. Boundary report (all optimal alignments)
+
+A representative is a name for a class, not the place of an event: in a repeat, some members of one class can have
+an edit inside the window and others outside it. This second output looks at **all** optimal alignments of a read.
+It does not change the classes, usability, or the file of section 7.
+
+For one alignment let its *window events* be those of section 6 with the insertion range (13, 58), and its
+*weight* the number of columns of `ops` that edit a window unit, with `i` as in section 4 taken before the column:
+`X` columns with `13 <= i < 58`, `D` columns with `13 <= i < 58`, and `I` columns with `13 <= i <= 58`.
+
+Output: tab-separated, one header line, one line per input line in input order, each ending with a newline.
+
+```
+id	overflow	n_window_lists	events_min	events_max	w_min	w_max	touch_any	touch_all	boundary_sensitive
+```
+
+- `overflow`: 1 when `n_opt` is larger than 64; the eight following fields are then empty.
+- `n_window_lists`: number of distinct window-event lists over all optimal alignments.
+- `events_min`, `events_max`: smallest and largest number of window events in one alignment.
+- `w_min`, `w_max`: smallest and largest weight over all optimal alignments.
+- `touch_any`: 1 if at least one optimal alignment has a window event, else 0. `touch_all`: 1 if every one does.
+- `boundary_sensitive`: 1 if some class holds two alignments of different weight, else 0. Moving a gap block
+  inside the window, or merging two blocks inside it, does not change the weight; only an edit that crosses a
+  window end does.

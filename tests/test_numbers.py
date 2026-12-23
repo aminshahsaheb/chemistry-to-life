@@ -1256,23 +1256,6 @@ def test_spec_examples_are_not_vectors_and_the_sensitivity_file_holds_the_report
     assert "[2000, 949, 1943, 1925, 18]" in txt and "[2000, 990, 1952, 1937, 15]" in txt and "changes without merge moves: 19" in txt
 
 
-def test_window_rule_for_deletions_uses_the_left_most_placement_and_so_misses_a_repeat_at_the_left_boundary():
-    """Known limitation, open decision for GPT (ledger C-153): deleting the first two window bases ref[13:15] gives the same
-    read as deleting ref[12:14] (a run of G), the representative puts the deletion at place 12, and the window rule
-    (start index in [13, 58)) does not count it. The S2 usability rule does not depend on the window."""
-    from analysis import alignment_signature as A
-    from analysis.track_a_authors_filter import CORRECT
-    for ref in CORRECT.values():
-        read = ref[:13] + ref[15:]
-        assert read == ref[:12] + ref[14:]
-        alns = A.optimal_alignments(ref, read)
-        classes = A.shift_classes(ref, read, alns)
-        assert len(classes) == 1
-        ev = A.events(ref, read, A.representative(classes[0]))
-        assert ev == (("D", 12, "GG"),) and A.window_events(ev, A.WINDOW) == ()
-        assert A.classify(ref, read, window=A.WINDOW)["usable_class"]
-
-
 def test_left_and_right_moves_each_give_a_valid_alignment_of_the_same_cost():
     """GPT, round 25 (test list for track_b_01_align): the left move and the right move are checked separately."""
     import itertools
@@ -1291,3 +1274,100 @@ def test_left_and_right_moves_each_give_a_valid_alignment_of_the_same_cost():
                                     moves[d] += 1
                                     assert n in alns and A.cost_of(n) == A.cost_of(o) and A.replay(ref, read, n)
     assert moves[-1] > 500 and moves[1] > 500
+
+
+def test_deletion_is_in_the_window_when_the_deleted_bases_overlap_it():
+    """GPT round 27: deleting two bases of the GGGG run at the window start is represented at index 12."""
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    for ref in CORRECT.values():
+        read = ref[:13] + ref[15:]
+        rep = A.events(ref, read, A.representative(A.optimal_alignments(ref, read)))
+        assert rep == (("D", 12, "GG"),)                      # starts before the window
+        assert A.window_events(rep) == rep                    # but base 13 is deleted: a window event
+        r = A.window_boundary(ref, read)
+        assert r["touch_all"] and r["boundary_sensitive"] and (r["w_min"], r["w_max"]) == (1, 2)
+
+
+def test_window_weight_against_a_column_walk_and_substitutions_are_fixed_within_a_class():
+    import itertools
+    import random
+    from analysis import alignment_signature as A
+    lo, hi = window = (2, 5)
+
+    def by_columns(ops):
+        i = w = 0
+        for ch in ops:
+            if ch == "I":
+                w += lo <= i <= hi
+                continue
+            if ch in "XD":
+                w += lo <= i < hi
+            i += 1
+        return w
+
+    rng = random.Random(1)
+    refs = ["".join(p) for p in itertools.product("AC", repeat=6)]
+    sensitive = 0
+    for ref in refs:
+        for _ in range(40):
+            read = "".join(rng.choice("AC") for _ in range(rng.randint(4, 8)))
+            if A.optimum(ref, read)[1] > 64:
+                continue
+            alns = A.optimal_alignments(ref, read)
+            for o in alns:
+                assert A.window_weight(A.events(ref, read, o), window) == by_columns(o)
+            for c in A.shift_classes(ref, read, alns):
+                assert len({tuple(e for e in A.events(ref, read, o) if e[0] == "X") for o in c}) == 1
+            r = A.window_boundary(ref, read, window=window)
+            sensitive += r["boundary_sensitive"]
+            assert r["touch_any"] == (max(map(by_columns, alns)) > 0)
+            assert r["touch_all"] == (min(map(by_columns, alns)) > 0)
+    assert sensitive > 0
+
+
+def test_boundary_report_and_vector_files_have_the_fixed_hashes():
+    import hashlib
+    from analysis import alignment_signature as A
+    d = Path(__file__).resolve().parents[1] / "analysis/results"
+    vec = A.read_vectors(d / "alignment_test_vectors.tsv")
+    out = A.run_boundary(vec)
+    assert out == (d / "alignment_test_vectors.boundary_output.tsv").read_text(encoding="utf-8")
+    fixed = {"alignment_test_vectors.tsv": "79e4c3005e029002be80174457d5c72b04e693812d6a0622a7450d064bf44f2f",
+             "alignment_test_vectors.reference_output.tsv": "cbf92fd9ecb9bd021e84aaa32765fc79fda7fabb1a7f85bc6d17da66d9cbc09c",
+             "alignment_test_vectors.boundary_output.tsv": "164b9ada0c63c881c4eac7562fb2f4c13d3616f47800cb6b4919bfca37c00e16"}
+    for name, digest in fixed.items():
+        assert hashlib.sha256((d / name).read_bytes()).hexdigest() == digest, name
+    assert (d / "alignment_test_vectors.boundary_output.sha256").read_text().split()[0] == fixed["alignment_test_vectors.boundary_output.tsv"]
+
+
+def test_output_never_overwrites_input_and_a_failed_run_keeps_the_old_output(tmp_path):
+    from analysis import alignment_signature as A
+    head = "id\treference\tread\n"
+    good = tmp_path / "in.tsv"
+    good.write_bytes((head + "a b\tAC\tCA\nA B\tAA\tAAAA\n a b\tAC\tAC\n").encode())
+    assert [v[0] for v in A.read_vectors(good)] == ["a b", "A B", " a b"]       # no trimming, no case folding
+    link = tmp_path / "link.tsv"
+    link.symlink_to(good)
+    before = good.read_bytes()
+    for target in (good, link):
+        with pytest.raises(ValueError, match="input file"):
+            A.write_report(good, target, A.run_vectors)
+    assert good.read_bytes() == before
+    out = tmp_path / "out.tsv"
+    out.write_text("old", encoding="utf-8")
+    for name, data, line in (("bom", b"\xef\xbb\xbf" + head.encode(), 1), ("latin1", head.encode() + b"\xe9\tAC\tAC\n", 2)):
+        bad = tmp_path / f"{name}.tsv"
+        bad.write_bytes(data)
+        with pytest.raises(ValueError, match=f"line {line}:"):
+            A.write_report(bad, out, A.run_vectors)
+
+    def fails(_):
+        raise RuntimeError("stopped while computing")
+
+    with pytest.raises(RuntimeError):
+        A.write_report(good, out, fails)
+    assert out.read_text(encoding="utf-8") == "old"
+    n, text = A.write_report(good, out, A.run_vectors)
+    assert n == 3 and out.read_text(encoding="utf-8") == text
+    assert not list(tmp_path.glob("*.tmp"))

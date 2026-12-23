@@ -1,0 +1,7 @@
+Window membership inside a gap-shift class (round 27, GPT's point about the window ends; ledger C-157)
+Command: python3 -m analysis.alignment_signature --boundary-tally   (about one minute; the reads are those of ledger C-132: same seed 7 and order)
+Commit of the code: see the commit that adds this file. Synthetic reads only; no real QT45 read.
+
+reads with one class [reads, window event in some alignments but not in all, boundary-sensitive: window weight differs between alignments]
+minus reference: {'substitution': [222, 0, 0], 'insertion': [300, 9, 9], 'deletion': [74, 4, 4], 'two random edits': [1943, 44, 109]}
+plus reference: {'substitution': [222, 0, 0], 'insertion': [300, 8, 8], 'deletion': [74, 3, 3], 'two random edits': [1947, 37, 83]}

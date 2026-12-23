@@ -254,13 +254,79 @@ def blocks_and_events(ref: str, read: str, ops: str):
 
 
 def window_events(ev, window=WINDOW, ins=None):
-    """Events that touch the analysis window: X and D at reference index in [lo, hi); I at place in
-    ins = (first, last), inclusive, default (lo, hi): an insertion at either end of the window is counted
-    (PREREG v0.7). GPT round 24 asked for the ends to be reported apart: ins=(lo + 1, hi - 1) is internal only,
-    (lo, hi - 1) adds the start end, (lo + 1, hi) the stop end."""
+    """Events that touch the analysis window: X at reference index in [lo, hi); D when the deleted bases
+    [i, i + len) intersect [lo, hi), that is i < hi and i + len > lo (PREREG v0.10, GPT round 27; before that only
+    the start index i was tested); I at place in ins = (first, last), inclusive, default (lo, hi): an insertion at
+    either end of the window is counted (PREREG v0.7). GPT round 24 asked for the ends to be reported apart:
+    ins=(lo + 1, hi - 1) is internal only, (lo, hi - 1) adds the start end, (lo + 1, hi) the stop end."""
     lo, hi = window
     a, b = ins if ins else (lo, hi)
-    return tuple(e for e in ev if (lo <= e[1] < hi if e[0] in "XD" else a <= e[1] <= b))
+    out = []
+    for e in ev:
+        kind, i, bases = e
+        if kind == "X":
+            keep = lo <= i < hi
+        elif kind == "D":
+            keep = i < hi and i + len(bases) > lo
+        else:
+            keep = a <= i <= b
+        if keep:
+            out.append(e)
+    return tuple(out)
+
+
+def window_weight(ev, window=WINDOW):
+    """Number of edited units inside the window: 1 per mismatch at a window position, 1 per deleted reference base
+    inside [lo, hi), 1 per inserted base at a place from lo to hi. Moving a gap block inside the window, or merging
+    two blocks inside it, does not change this number; only a move across a window end does."""
+    lo, hi = window
+    w = 0
+    for kind, i, bases in ev:
+        if kind == "X":
+            w += lo <= i < hi
+        elif kind == "D":
+            w += max(0, min(i + len(bases), hi) - max(i, lo))
+        elif lo <= i <= hi:
+            w += len(bases)
+    return w
+
+
+def window_boundary(ref: str, read: str, window=WINDOW, limit: int = 64):
+    """Window membership over ALL optimal alignments, not only the class representatives (GPT round 27). Returns
+    None on overflow, else a dict: n_window_lists (distinct window-event lists), events_min / events_max (number of
+    window events in one alignment), w_min / w_max (window_weight), touch_any / touch_all (at least one / every
+    alignment has a window event), boundary_sensitive (some shift class holds alignments with different
+    window_weight, so whether an edit is inside the window depends on the alignment chosen within the class)."""
+    _, n_opt = optimum(ref, read)
+    if n_opt > limit:
+        return None
+    alns = optimal_alignments(ref, read)
+    per = {o: events(ref, read, o) for o in alns}
+    inside = [window_events(per[o], window) for o in alns]
+    weights = {o: window_weight(per[o], window) for o in alns}
+    return dict(
+        n_window_lists=len(set(inside)),
+        events_min=min(map(len, inside)), events_max=max(map(len, inside)),
+        w_min=min(weights.values()), w_max=max(weights.values()),
+        touch_any=any(inside), touch_all=all(inside),
+        boundary_sensitive=any(len({weights[o] for o in c}) > 1 for c in shift_classes(ref, read, alns)))
+
+
+BOUNDARY_COLUMNS = ("n_window_lists", "events_min", "events_max", "w_min", "w_max", "touch_any", "touch_all",
+                    "boundary_sensitive")
+
+
+def run_boundary(vectors, window=WINDOW, limit: int = 64):
+    """Tab-separated report of window_boundary, one line per vector (ALIGNMENT_SPEC.md section 9); true and false
+    are written as 1 and 0; all eight columns are empty on overflow."""
+    lines = ["id\toverflow\t" + "\t".join(BOUNDARY_COLUMNS)]
+    for vid, ref, read in vectors:
+        r = window_boundary(ref, read, window=window, limit=limit)
+        if r is None:
+            lines.append(f"{vid}\t1" + "\t" * len(BOUNDARY_COLUMNS))
+        else:
+            lines.append(f"{vid}\t0\t" + "\t".join(str(int(r[k])) for k in BOUNDARY_COLUMNS))
+    return "\n".join(lines) + "\n"
 
 
 _ORDER = {"I": 0, "D": 1, "X": 2, "=": 3}
@@ -389,26 +455,36 @@ def run_vectors(vectors, window=WINDOW, limit: int = 64):
 
 
 def read_vectors(path):
-    """Read an input file under the input contract of ALIGNMENT_SPEC.md section 1: UTF-8 text, tab separated, first
-    line exactly 'id<TAB>reference<TAB>read', then one line per read with exactly three non-empty fields,
-    reference and read only the letters A, C, G, T, identifiers unique. Any violation stops with ValueError
-    naming the line; nothing is skipped silently. A final line without a newline is accepted; an empty line is not."""
+    """Read an input file under the input contract of ALIGNMENT_SPEC.md section 1: UTF-8 text without a byte-order
+    mark, tab separated, first line exactly 'id<TAB>reference<TAB>read', then one line per read with exactly three
+    non-empty fields, reference and read only the letters A, C, G, T, identifiers unique as exact strings (no
+    trimming, no case folding, no Unicode normalisation). Any violation stops with ValueError naming the line;
+    nothing is skipped silently. A final line without a newline is accepted; an empty line is not."""
     import re
-    text = open(path, encoding="utf-8", newline="").read()
-    lines = text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if data.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("line 1: a UTF-8 byte-order mark is not allowed")
+    raw = data.split(b"\n")
+    if raw and raw[-1] == b"":
+        raw.pop()
+    lines = []
+    for n, chunk in enumerate(raw, start=1):
+        try:
+            lines.append(chunk.decode("utf-8"))
+        except UnicodeDecodeError:
+            raise ValueError(f"line {n}: not valid UTF-8") from None
     if not lines or lines[0] != "id\treference\tread":
         raise ValueError("line 1: the header must be exactly id<TAB>reference<TAB>read")
     seen, out = set(), []
     for n, line in enumerate(lines[1:], start=2):
+        if "\r" in line:
+            raise ValueError(f"line {n}: carriage return (Windows line ending) is not allowed")
         f = line.split("\t")
         if len(f) != 3 or not all(f):
             raise ValueError(f"line {n}: expected exactly three non-empty tab-separated fields, got {len(f)}"
                              + (" (empty field or empty line)" if len(f) == 3 or line == "" else ""))
         vid, ref, read = f
-        if "\r" in line:
-            raise ValueError(f"line {n}: carriage return (Windows line ending) is not allowed")
         if not re.fullmatch("[ACGT]+", ref) or not re.fullmatch("[ACGT]+", read):
             raise ValueError(f"line {n} ({vid}): reference and read must consist only of the letters A, C, G, T")
         if vid in seen:
@@ -416,6 +492,26 @@ def read_vectors(path):
         seen.add(vid)
         out.append((vid, ref, read))
     return out
+
+
+def write_report(in_path, out_path, make):
+    """Read in_path under the input contract and write make(vectors) to out_path. The output must not be the input
+    file; it is written to a temporary file next to out_path and moved into place only after it is complete, so a
+    failed run leaves an existing out_path as it was. Returns (number of reads, text)."""
+    import os
+    if os.path.exists(out_path) and os.path.samefile(in_path, out_path):
+        raise ValueError("the output path is the input file")
+    vec = read_vectors(in_path)
+    text = make(vec)
+    tmp = f"{out_path}.{os.getpid()}.tmp"
+    try:
+        with open(tmp, "x", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        os.replace(tmp, out_path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return len(vec), text
 
 
 def sensitivity():
@@ -452,6 +548,38 @@ def sensitivity():
     diff = [(v, c["n_class"], c["n_class_nomerge"]) for v, c in diff if not c["overflow"] and c["n_class"] != c["n_class_nomerge"]]
     lines.append(f"test vectors: {len(vec)}; vectors whose class count changes without merge moves: {len(diff)}: "
                  + ", ".join(f"{v} ({a} -> {b})" for v, a, b in diff))
+    return "\n".join(lines)
+
+
+def boundary_tally():
+    """Round 27: how often window membership depends on the alignment chosen inside a class, on the synthetic reads of
+    ledger C-132 (same seed and order). Only reads usable under the class rule (one class). About one minute."""
+    from analysis.track_a_authors_filter import CORRECT
+    lines = ["reads with one class [reads, window event in some alignments but not in all, boundary-sensitive: window "
+             "weight differs between alignments]"]
+    for name, ref in CORRECT.items():
+        rng, B = random.Random(7), "ACGT"
+
+        def rand_edit(r):
+            k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
+            if k == "sub":
+                return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
+            return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
+
+        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
+                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
+                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
+        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
+        rows = {}
+        for read, k in edits:
+            if not classify(ref, read)["usable_class"]:
+                continue
+            b = window_boundary(ref, read)
+            r = rows.setdefault(k, [0, 0, 0])
+            r[0] += 1
+            r[1] += b["touch_any"] and not b["touch_all"]
+            r[2] += b["boundary_sensitive"]
+        lines.append(f"{name} reference: {rows}")
     return "\n".join(lines)
 
 
@@ -510,33 +638,43 @@ def main(argv=None):
     ap.add_argument("--tally", action="store_true", help="print the counts of claims C-131 and C-132 (about 3 minutes)")
     ap.add_argument("--sensitivity", action="store_true",
                     help="usable reads under raw / class / no-merge rules on the real references (round 25)")
+    ap.add_argument("--boundary-tally", action="store_true",
+                    help="how often window membership depends on the alignment inside a class (round 27)")
     ap.add_argument("--run", nargs=2, metavar=("IN", "OUT"),
                     help="read IN under the input contract and write the nine-column report to OUT")
-    ap.add_argument("--write-vectors", metavar="DIR", help="write alignment_test_vectors.tsv (inputs only) and "
-                    "alignment_test_vectors.reference_output.tsv with its sha256 into DIR")
+    ap.add_argument("--run-boundary", nargs=2, metavar=("IN", "OUT"),
+                    help="as --run, but write the window-boundary report (ALIGNMENT_SPEC.md section 9)")
+    ap.add_argument("--write-vectors", metavar="DIR", help="write alignment_test_vectors.tsv (inputs only), the two "
+                    "reference outputs and their sha256 files into DIR")
     a = ap.parse_args(argv)
     if a.tally:
         print(tally())
     if a.sensitivity:
         print(sensitivity())
-    if a.run:
-        try:
-            vec = read_vectors(a.run[0])
-        except ValueError as e:
-            raise SystemExit(f"input error: {e}")
-        rep = run_vectors(vec)
-        with open(a.run[1], "w", encoding="utf-8", newline="") as f:
-            f.write(rep)
-        print(len(vec), "reads; output sha256", hashlib.sha256(rep.encode()).hexdigest())
+    if a.boundary_tally:
+        print(boundary_tally())
+    for paths, make in ((a.run, run_vectors), (a.run_boundary, run_boundary)):
+        if paths:
+            try:
+                n, text = write_report(paths[0], paths[1], make)
+            except ValueError as e:
+                raise SystemExit(f"input error: {e}")
+            print(n, "reads; output sha256", hashlib.sha256(text.encode()).hexdigest())
     if a.write_vectors:
         import pathlib
         d = pathlib.Path(a.write_vectors)
         v = build_vectors()
-        (d / "alignment_test_vectors.tsv").write_text(
-            "id\treference\tread\n" + "".join(f"{i}\t{r}\t{q}\n" for i, r, q in v), encoding="utf-8")
-        rep = run_vectors(v)
-        (d / "alignment_test_vectors.reference_output.tsv").write_text(rep, encoding="utf-8")
-        print(len(v), "vectors; reference output sha256", hashlib.sha256(rep.encode()).hexdigest())
+        files = {"alignment_test_vectors.tsv": "id\treference\tread\n" + "".join(f"{i}\t{r}\t{q}\n" for i, r, q in v),
+                 "alignment_test_vectors.reference_output.tsv": run_vectors(v),
+                 "alignment_test_vectors.boundary_output.tsv": run_boundary(v)}
+        for name, text in files.items():
+            with open(d / name, "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+        for name in list(files)[1:]:
+            digest = hashlib.sha256(files[name].encode()).hexdigest()
+            with open(d / name.replace(".tsv", ".sha256"), "w", encoding="utf-8", newline="") as fh:
+                fh.write(digest + "\n")
+            print(len(v), "vectors;", name, "sha256", digest)
 
 
 if __name__ == "__main__":
