@@ -1563,3 +1563,32 @@ def test_holdout_vectors_are_fixed_by_the_other_program_file(tmp_path):
     assert (tmp_path / "c/holdout_vectors.tsv").read_bytes() != (tmp_path / "a/holdout_vectors.tsv").read_bytes()
     with pytest.raises(FileExistsError):
         H.main([str(other), str(tmp_path / "c")])
+
+
+def test_gpt_boundary_program_reproduces_the_holdout_and_public_outputs(tmp_path):
+    """Round 29 (ledger C-170): GPT's own section-9 program, unchanged, on the 200 public vectors and on 400 vectors
+    fixed by the sha256 of that program."""
+    import hashlib
+    import subprocess
+    import sys
+    from analysis import alignment_holdout as H
+    from analysis import alignment_signature as A
+    root = Path(__file__).resolve().parents[1]
+    folder = root / "rounds/raw/round28_gpt_files"
+    program = folder / "round28_boundary_report_independent.py"
+    seed = hashlib.sha256(program.read_bytes()).hexdigest()
+    assert seed == "f6f94a201577157dc33e1b2ddadeb336643bc335607666fc654f285f0ae04ee2"
+    vectors = H.vectors(seed, 400)
+    stored = folder / "holdout/holdout_vectors.tsv"
+    assert stored.read_text(encoding="utf-8") == "id\treference\tread\n" + "".join(f"{i}\t{r}\t{q}\n" for i, r, q in vectors)
+    assert A.run_boundary(vectors) == (folder / "holdout/holdout_boundary_output.tsv").read_text(encoding="utf-8")
+    assert (folder / "holdout/gpt_boundary_output.tsv").read_bytes() == (folder / "holdout/holdout_boundary_output.tsv").read_bytes()
+    public = root / "analysis/results"
+    for number, (given, expected) in enumerate((
+            (stored, folder / "holdout/holdout_boundary_output.tsv"),
+            (public / "alignment_test_vectors.tsv", public / "alignment_test_vectors.boundary_output.tsv"))):
+        out = tmp_path / f"{number}.tsv"
+        run = subprocess.run([sys.executable, "-I", str(program), str(given), str(out)], capture_output=True, text=True,
+                             cwd=tmp_path, timeout=600)
+        assert run.returncode == 0, run.stderr
+        assert out.read_bytes() == expected.read_bytes()

@@ -127,7 +127,7 @@ def fig2_ledger_growth(out):
     ax.yaxis.grid(True, color=GRID, lw=0.8)
     ax.set_axisbelow(True)
     fig.suptitle("Corrections are logged, not erased", x=0.075, y=0.985, ha="left", fontsize=11, fontweight="bold", color=INK)
-    fig.text(0.075, 0.915, "Claims and corrections in the ledger, by the round recorded on each entry. Every correction names who made the earlier error.",
+    fig.text(0.075, 0.915, "Ledger entries by the round recorded on them. Every correction names who made the earlier error.",
              fontsize=8, color=INK2, va="top")
     fig.subplots_adjust(left=0.09, right=0.98, top=0.82, bottom=0.14)
     return _save(fig, "fig2_ledger_growth.png", out)
