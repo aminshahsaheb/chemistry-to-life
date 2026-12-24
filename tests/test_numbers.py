@@ -1371,3 +1371,195 @@ def test_output_never_overwrites_input_and_a_failed_run_keeps_the_old_output(tmp
     n, text = A.write_report(good, out, A.run_vectors)
     assert n == 3 and out.read_text(encoding="utf-8") == text
     assert not list(tmp_path.glob("*.tmp"))
+
+
+# ---- round 28: items of the freeze checklist (analysis/results/FREEZE_CHECKLIST.md) ----
+def test_window_rule_at_the_exact_edges():
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    weight = {("I", 12, "A"): 0, ("I", 13, "A"): 1, ("I", 58, "A"): 1, ("I", 59, "A"): 0,
+              ("D", 11, "AA"): 0, ("D", 12, "A"): 0, ("D", 13, "A"): 1, ("D", 57, "AC"): 1, ("D", 58, "A"): 0,
+              ("X", 12, "A"): 0, ("X", 13, "A"): 1, ("X", 57, "A"): 1, ("X", 58, "A"): 0}
+    for event, w in weight.items():
+        assert A.window_weight((event,)) == w, event
+        assert A.window_events((event,)) == ((event,) if w else ()), event
+    for ref in CORRECT.values():
+        for place in (13, 58):                              # a base unlike both neighbours: one alignment only
+            b = next(x for x in "ACGT" if x not in (ref[place - 1], ref[place]))
+            r = A.window_boundary(ref, ref[:place] + b + ref[place:])
+            assert r["touch_all"] and (r["w_min"], r["w_max"]) == (1, 1)
+
+
+def test_insertion_and_deletion_in_one_read():
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    for ref in CORRECT.values():
+        b = next(x for x in "ACGT" if x not in (ref[19], ref[20]))
+        read = ref[:20] + b + ref[20:40] + ref[41:]        # insertion at place 20, deletion of ref[40]; still 74 nt
+        alns = A.optimal_alignments(ref, read)
+        assert len(read) == 74 and all("I" in o and "D" in o for o in alns) and A.cost_of(alns[0]) == 2
+        assert len(A.shift_classes(ref, read, alns)) == 1
+        r = A.window_boundary(ref, read)
+        assert (r["w_min"], r["w_max"]) == (2, 2)
+
+
+def test_what_is_fixed_within_a_class_and_what_the_boundary_flag_means():
+    """Exhaustive on short strings: substituted columns and the totals of inserted and deleted bases are the same in
+    every alignment of a class; the boundary flag is true exactly when one class holds two window weights, never
+    because two different classes differ."""
+    import itertools
+    from analysis import alignment_signature as A
+    window = (1, 3)
+    only_between = flagged = 0
+    reads = [q for m in (3, 4, 5) for q in map("".join, itertools.product("ACG", repeat=m))]
+    for ref in map("".join, itertools.product("ACG", repeat=4)):
+        for read in reads:
+            alns = A.optimal_alignments(ref, read)
+            per_class = []
+            for c in A.shift_classes(ref, read, alns):
+                ev = [A.events(ref, read, o) for o in c]
+                assert len({tuple(e for e in v if e[0] == "X") for v in ev}) == 1
+                assert len({tuple(sum(len(e[2]) for e in v if e[0] == t) for t in "ID") for v in ev}) == 1
+                per_class.append({A.window_weight(v, window) for v in ev})
+            r = A.window_boundary(ref, read, window=window)
+            assert r["boundary_sensitive"] == any(len(s) > 1 for s in per_class)
+            flagged += r["boundary_sensitive"]
+            only_between += r["w_min"] != r["w_max"] and not r["boundary_sensitive"]
+    assert flagged > 0 and only_between > 0
+
+
+def test_window_deletion_bounds_and_what_the_boundary_report_does_not_show():
+    """GPT round 28: a deleted base of a run stays inside the window in every alignment but changes its column."""
+    from analysis import alignment_signature as A
+    from analysis.track_a_authors_filter import CORRECT
+    lo, hi = A.WINDOW
+    for ref in CORRECT.values():
+        i = next(i for i in range(lo + 1, hi - 3)
+                 if ref[i] == ref[i + 1] and ref[i - 1] != ref[i] and ref[i + 2] != ref[i])
+        read = ref[:i] + ref[i + 1:]
+        any_, all_ = A.window_deletions(ref, read)
+        assert any_ == {i - lo, i + 1 - lo} and all_ == frozenset()
+        r = A.window_boundary(ref, read)
+        assert not r["boundary_sensitive"] and (r["w_min"], r["w_max"]) == (1, 1)
+        j = next(j for j in range(lo + 1, hi - 1) if ref[j] not in (ref[j - 1], ref[j + 1]))
+        assert A.window_deletions(ref, ref[:j] + ref[j + 1:]) == ({j - lo}, {j - lo})
+    assert A.window_deletions("AAAAACCC", "ACACCAAA") is None                    # 65 optima
+
+
+def test_overflow_rows_have_every_result_field_empty():
+    d = Path(__file__).resolve().parents[1] / "analysis/results"
+    for name, fields, flag, tail in (("alignment_test_vectors.reference_output.tsv", 9, 2, 6),
+                                     ("alignment_test_vectors.boundary_output.tsv", 10, 1, 8)):
+        rows = [x.split("\t") for x in (d / name).read_text(encoding="utf-8").splitlines()[1:]]
+        over = [r for r in rows if r[flag] == "1"]
+        assert len(over) == 2 and all(len(r) == fields and r[-tail:] == [""] * tail for r in over)
+
+
+def test_the_result_files_describe_the_same_synthetic_reads():
+    """Round 28 (X-60): the round-27 boundary file came from other plus reads than C-132. The one-class counts of the
+    four stored runs must agree, and the generator itself is fixed by a hash."""
+    import ast
+    import hashlib
+    from analysis import alignment_signature as A
+    d = Path(__file__).resolve().parents[1] / "analysis/results"
+
+    def one_class(name, column):
+        out = {}
+        for line in (d / name).read_text(encoding="utf-8").splitlines():
+            if line.startswith(("minus reference", "plus reference")):
+                rows = ast.literal_eval("{" + line.split(": {", 1)[1])
+                out[line.split()[0]] = {k: v[column] for k, v in rows.items()}
+        assert set(out) == {"minus", "plus"}
+        return out
+
+    tally = one_class("alignment_tally_round24.txt", 3)
+    assert tally["plus"]["two random edits"] == 1952
+    assert one_class("alignment_nomerge_sensitivity_round25.txt", 2) == tally
+    assert one_class("alignment_boundary_round28.txt", 0) == tally
+    assert one_class("alignment_s2_invariance_round28.txt", 0) == tally
+    reads = "\n".join(f"{name}\t{kind}\t{read}" for name, _, edits in A.c132_reads() for read, kind in edits)
+    assert hashlib.sha256(reads.encode()).hexdigest() == "5a27e6061f0a751144b107c69e85b352e78abbe417801dbe81b7e0debe699d18"
+
+
+def test_exact_null_on_several_fully_enumerable_cases():
+    """Freeze precondition 3: expectations, variances, pair-inclusion probabilities and the exact sampler against
+    full enumeration, also with a block whose positions never have an error (rates at the clip floor)."""
+    import itertools
+    import math
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(5)
+    floor = W.position_weights(np.zeros((4, 3), bool))[0]
+    cases = [
+        ([[0, 1, 2], [3, 4, 5]], np.array([0.05, 0.4, 0.2, 0.7, 0.1, 0.3]), [2, 3, 4, 6]),
+        ([[0, 1, 2], [3, 4, 5], [6, 7, 8]], np.array([0.3, 0.2, 0.5, floor, floor, floor, 0.1, 0.6, 0.25]), [2, 3, 4]),
+        (W.make_blocks(10), rng.uniform(0.02, 0.8, 10), [1, 2, 3, 5]),
+        (W.make_blocks(11, shift=1), rng.uniform(0.02, 0.8, 11), [2, 4]),
+    ]
+    N = 200000
+    for blocks, w, ks in cases:
+        P, kmax = len(w), max(ks)
+        Ek, Vk = W.block_pair_moments(w, blocks, kmax)
+        pi = W.pair_inclusion_probabilities(w, kmax)
+        X = np.zeros((len(ks), P), bool)
+        for r, k in enumerate(ks):
+            X[r, :k] = True
+        cross = np.zeros((len(blocks), len(blocks)))
+        for r, k in enumerate(ks):
+            subs = list(itertools.combinations(range(P), k))
+            pr = np.array([np.prod(w[list(s)]) for s in subs])
+            pr /= pr.sum()
+            t = np.array([sum(math.comb(len(set(b) & set(s)), 2) for b in blocks) for s in subs])
+            assert Ek[k] == pytest.approx((pr * t).sum(), abs=1e-12)
+            assert Vk[k] == pytest.approx((pr * t ** 2).sum() - (pr * t).sum() ** 2, abs=1e-12)
+            for i, j in itertools.combinations(range(P), 2):
+                assert pi[k, i, j] == pytest.approx(sum(p for s, p in zip(subs, pr) if i in s and j in s), abs=1e-12)
+            for s, p in zip(subs, pr):
+                c = [len(set(b) & set(s)) for b in blocks]
+                cross += p * np.outer(c, c)
+            S = W.sample_conditional_bernoulli(w, np.full(N, k), np.random.default_rng(100 + r))
+            assert (S.sum(axis=1) == k).all()
+            code = S @ (1 << np.arange(P))
+            freq = np.bincount(code, minlength=1 << P)[[sum(1 << j for j in s) for s in subs]] / N
+            assert freq.sum() == pytest.approx(1.0)
+            assert (np.abs(freq - pr) <= 5 * np.sqrt(pr * (1 - pr) / N) + 1 / N).all()
+        np.fill_diagonal(cross, 0.0)
+        assert np.abs(W.cross_block_ratios(X, blocks, w)["expected"] - cross).max() < 1e-10
+
+
+def test_data_with_every_error_in_one_block():
+    """Freeze precondition 3: the fitted rates explain such data completely, so there is no excess and no cross pair."""
+    from analysis import within_triplet_test as W
+    blocks = W.make_blocks(9)
+    X = np.zeros((30, 9), bool)
+    X[:10, [0, 1]] = True
+    X[10:20, [1, 2]] = True
+    X[20:, [0, 1, 2]] = True
+    t = W.conditional_pair_test(X, blocks)
+    assert t["observed"] == 50 and t["ratio"] == pytest.approx(1.0, abs=1e-3)
+    res = W.cross_block_ratios(X, blocks)
+    assert res["observed"].sum() == 0 and res["expected"].max() < 1e-2
+    spread = W.cross_spread(X, blocks)
+    assert spread["n_pairs"] == 3 and spread["n_zero_O"] + spread["n_zero_E"] == 3
+    assert not spread["D"] > 1e-2                                   # zero up to the clip floor, or not defined
+    null = W.cross_structure(X, blocks, B=20, seed=1)
+    assert null["estimable"] and null["n_zero_O"] + null["n_zero_E"] == 3
+
+
+def test_holdout_vectors_are_fixed_by_the_other_program_file(tmp_path):
+    from analysis import alignment_holdout as H
+    from analysis import alignment_signature as A
+    other = tmp_path / "other.py"
+    other.write_text("raise SystemExit('this file must never be run')\n", encoding="utf-8")
+    H.main([str(other), str(tmp_path / "a")])
+    H.main([str(other), str(tmp_path / "b")])
+    names = ("holdout_vectors.tsv", "holdout_reference_output.tsv", "holdout_boundary_output.tsv", "holdout_seed.txt")
+    assert all((tmp_path / "a" / n).read_bytes() == (tmp_path / "b" / n).read_bytes() for n in names)
+    vec = A.read_vectors(tmp_path / "a/holdout_vectors.tsv")                  # obeys the input contract
+    assert len(vec) == 400
+    rows = [x.split("\t") for x in (tmp_path / "a/holdout_boundary_output.tsv").read_text().splitlines()[1:]]
+    assert any(r[1] == "1" for r in rows) and any(r[1] == "0" and r[-1] == "1" for r in rows)     # overflow and flag occur
+    other.write_text("raise SystemExit('this file must never be run.')\n", encoding="utf-8")
+    H.main([str(other), str(tmp_path / "c")])
+    assert (tmp_path / "c/holdout_vectors.tsv").read_bytes() != (tmp_path / "a/holdout_vectors.tsv").read_bytes()
+    with pytest.raises(FileExistsError):
+        H.main([str(other), str(tmp_path / "c")])

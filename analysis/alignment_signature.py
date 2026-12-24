@@ -312,6 +312,41 @@ def window_boundary(ref: str, read: str, window=WINDOW, limit: int = 64):
         boundary_sensitive=any(len({weights[o] for o in c}) > 1 for c in shift_classes(ref, read, alns)))
 
 
+def c132_reads(n_two: int = 2000, seed: int = 7):
+    """The synthetic reads of ledger C-132: for each reference of TA.CORRECT every single-base edit and n_two reads with
+    two uniformly random edits, drawn from ONE generator across the two references (minus first). Yields
+    (name, reference, [(read, kind)]). All tallies use this function: until round 28 boundary_tally made its own
+    generator for each reference, so its plus reads with two edits were not those of C-132 (ledger X-60)."""
+    from analysis.track_a_authors_filter import CORRECT
+    rng, B = random.Random(seed), "ACGT"
+
+    def rand_edit(r):
+        k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
+        if k == "sub":
+            return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
+        return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
+
+    for name, ref in CORRECT.items():
+        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
+                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
+                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
+        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(n_two)]
+        yield name, ref, edits
+
+
+def window_deletions(ref: str, read: str, window=WINDOW, limit: int = 64):
+    """The two S2 bounds of PREREG v0.11 (GPT round 28): the window positions (0 is reference index lo) deleted in at
+    least one optimal alignment and in every one. A deletion can stay inside the window in every alignment and still
+    sit in another column, which the boundary report does not show. Returns (any, all) as frozensets, None on overflow."""
+    if optimum(ref, read)[1] > limit:
+        return None
+    lo, hi = window
+    sets = [frozenset(q - lo for kind, i, bases in events(ref, read, o) if kind == "D"
+                      for q in range(i, i + len(bases)) if lo <= q < hi)
+            for o in optimal_alignments(ref, read)]
+    return frozenset().union(*sets), sets[0].intersection(*sets[1:])
+
+
 BOUNDARY_COLUMNS = ("n_window_lists", "events_min", "events_max", "w_min", "w_max", "touch_any", "touch_all",
                     "boundary_sensitive")
 
@@ -517,23 +552,10 @@ def write_report(in_path, out_path, make):
 def sensitivity():
     """Round 25 (GPT): reads that are usable under the raw rule, the class rule and the no-merge rule, on the same
     reads as ledger C-132 (same seed and order), plus the 200 test vectors. About 20 seconds."""
-    from analysis.track_a_authors_filter import CORRECT
-    rng, B = random.Random(7), "ACGT"
-
-    def rand_edit(r):
-        k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
-        if k == "sub":
-            return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
-        return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
-
     lines = ["reads usable under: raw identical alignments / class rule (merge moves allowed) / no-merge rule; "
              "last number: reads usable under the class rule only because of merge moves"]
-    for name, ref in CORRECT.items():
+    for name, ref, edits in c132_reads():
         rows = {}
-        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
-                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
-                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
-        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
         for read, k in edits:
             c = classify(ref, read)
             r = rows.setdefault(k, [0, 0, 0, 0, 0])
@@ -553,23 +575,10 @@ def sensitivity():
 
 def boundary_tally():
     """Round 27: how often window membership depends on the alignment chosen inside a class, on the synthetic reads of
-    ledger C-132 (same seed and order). Only reads usable under the class rule (one class). About one minute."""
-    from analysis.track_a_authors_filter import CORRECT
+    ledger C-132 (c132_reads). Only reads usable under the class rule (one class). About one minute."""
     lines = ["reads with one class [reads, window event in some alignments but not in all, boundary-sensitive: window "
              "weight differs between alignments]"]
-    for name, ref in CORRECT.items():
-        rng, B = random.Random(7), "ACGT"
-
-        def rand_edit(r):
-            k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
-            if k == "sub":
-                return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
-            return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
-
-        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
-                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
-                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
-        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
+    for name, ref, edits in c132_reads():
         rows = {}
         for read, k in edits:
             if not classify(ref, read)["usable_class"]:
@@ -583,10 +592,34 @@ def boundary_tally():
     return "\n".join(lines)
 
 
+def s2_tally():
+    """Round 28: what depends on the alignment chosen inside the class of a usable S2 read, on the reads of C-132
+    (PREREG v0.11 section 4). About one minute."""
+    lines = ["reads with one class [reads; substituted columns differ between alignments; inserted or deleted base "
+             "totals differ; deletion columns of the window differ; of those, not boundary-sensitive]"]
+    for name, ref, edits in c132_reads():
+        rows = {}
+        for read, k in edits:
+            if not classify(ref, read)["usable_class"]:
+                continue
+            ev = [events(ref, read, o) for o in optimal_alignments(ref, read)]
+            x = {tuple(e for e in v if e[0] == "X") for v in ev}
+            n = {tuple(sum(len(e[2]) for e in v if e[0] == t) for t in "ID") for v in ev}
+            cols = {frozenset(q for kind, i, bases in v if kind == "D" for q in range(i, i + len(bases))
+                              if WINDOW[0] <= q < WINDOW[1]) for v in ev}
+            r = rows.setdefault(k, [0, 0, 0, 0, 0])
+            r[0] += 1
+            r[1] += len(x) > 1
+            r[2] += len(n) > 1
+            r[3] += len(cols) > 1
+            r[4] += len(cols) > 1 and not window_boundary(ref, read)["boundary_sensitive"]
+        lines.append(f"{name} reference: {rows}")
+    return "\n".join(lines)
+
+
 def tally():
     """The counts of ledger claims C-131 (small alphabets) and C-132 (real references). About three minutes."""
     import itertools
-    from analysis.track_a_authors_filter import CORRECT
     lines = []
     for alpha, Ls, dm in (("AC", (4, 5, 6, 7), (-2, 3)), ("ACG", (4, 5), (-1, 2))):
         t = dict(pairs=0, overflow=0, multi=0, raw=0, leftfirst=0, one_class=0, leftfirst_false_ambiguous=0)
@@ -605,20 +638,8 @@ def tally():
                         t["one_class"] += c["usable_class"]
                         t["leftfirst_false_ambiguous"] += c["n_class"] == 1 and c["n_leftfirst"] > 1
         lines.append(f"alphabet {alpha}, reference length {Ls[0]}-{Ls[-1]}: {t}")
-    rng, B = random.Random(7), "ACGT"
-
-    def rand_edit(r):
-        k, i = rng.choice(("sub", "ins", "del")), rng.randrange(len(r))
-        if k == "sub":
-            return r[:i] + rng.choice([b for b in B if b != r[i]]) + r[i + 1:]
-        return r[:i] + rng.choice(B) + r[i:] if k == "ins" else r[:i] + r[i + 1:]
-
-    for name, ref in CORRECT.items():
+    for name, ref, edits in c132_reads():
         rows = {}
-        edits = ([(ref[:i] + b + ref[i + 1:], "substitution") for i in range(len(ref)) for b in B if b != ref[i]]
-                 + [(ref[:i] + b + ref[i:], "insertion") for i in range(len(ref) + 1) for b in B]
-                 + [(ref[:i] + ref[i + 1:], "deletion") for i in range(len(ref))])
-        edits += [(rand_edit(rand_edit(ref)), "two random edits") for _ in range(2000)]
         for read, k in edits:
             c = classify(ref, read, window=WINDOW)
             r = rows.setdefault(k, [0, 0, 0, 0, 0])
@@ -640,6 +661,8 @@ def main(argv=None):
                     help="usable reads under raw / class / no-merge rules on the real references (round 25)")
     ap.add_argument("--boundary-tally", action="store_true",
                     help="how often window membership depends on the alignment inside a class (round 27)")
+    ap.add_argument("--s2-tally", action="store_true",
+                    help="what depends on the chosen alignment inside the class of a usable read (round 28)")
     ap.add_argument("--run", nargs=2, metavar=("IN", "OUT"),
                     help="read IN under the input contract and write the nine-column report to OUT")
     ap.add_argument("--run-boundary", nargs=2, metavar=("IN", "OUT"),
@@ -653,6 +676,8 @@ def main(argv=None):
         print(sensitivity())
     if a.boundary_tally:
         print(boundary_tally())
+    if a.s2_tally:
+        print(s2_tally())
     for paths, make in ((a.run, run_vectors), (a.run_boundary, run_boundary)):
         if paths:
             try:

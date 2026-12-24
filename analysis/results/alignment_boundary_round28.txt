@@ -1,0 +1,8 @@
+Window membership inside a gap-shift class, corrected run (round 28; ledger C-169, X-60)
+Command: python3 -m analysis.alignment_signature --boundary-tally   (about one minute; reads from c132_reads(), those of ledger C-132)
+Commit of the code: see the commit that adds this file. Synthetic reads only; no real QT45 read.
+Replaces alignment_boundary_round27.txt: there the plus reads with two edits came from a fresh generator and were not those of C-132.
+
+reads with one class [reads, window event in some alignments but not in all, boundary-sensitive: window weight differs between alignments]
+minus reference: {'substitution': [222, 0, 0], 'insertion': [300, 9, 9], 'deletion': [74, 4, 4], 'two random edits': [1943, 44, 109]}
+plus reference: {'substitution': [222, 0, 0], 'insertion': [300, 8, 8], 'deletion': [74, 3, 3], 'two random edits': [1952, 39, 76]}

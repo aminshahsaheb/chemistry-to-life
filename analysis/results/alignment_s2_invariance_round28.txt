@@ -1,0 +1,7 @@
+What depends on the alignment chosen inside the class of a usable S2 read (round 28; ledger C-165; PREREG v0.11 section 4)
+Command: python3 -m analysis.alignment_signature --s2-tally   (about one minute; reads from c132_reads(), those of ledger C-132)
+Commit of the code: see the commit that adds this file. Synthetic reads with uniformly random edits; not the real error spectrum.
+
+reads with one class [reads; substituted columns differ between alignments; inserted or deleted base totals differ; deletion columns of the window differ; of those, not boundary-sensitive]
+minus reference: {'substitution': [222, 0, 0, 0, 0], 'insertion': [300, 0, 0, 0, 0], 'deletion': [74, 0, 0, 20, 16], 'two random edits': [1943, 0, 0, 343, 265]}
+plus reference: {'substitution': [222, 0, 0, 0, 0], 'insertion': [300, 0, 0, 0, 0], 'deletion': [74, 0, 0, 21, 18], 'two random edits': [1952, 0, 0, 335, 284]}

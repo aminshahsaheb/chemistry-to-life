@@ -1,3 +1,6 @@
+SUPERSEDED (round 28, ledger X-60): the plus reads with two random edits below are NOT those of C-132 (fresh generator for the plus
+reference). Corrected run: alignment_boundary_round28.txt. The text below is the record of the round-27 run, unchanged.
+
 Window membership inside a gap-shift class (round 27, GPT's point about the window ends; ledger C-157)
 Command: python3 -m analysis.alignment_signature --boundary-tally   (about one minute; the reads are those of ledger C-132: same seed 7 and order)
 Commit of the code: see the commit that adds this file. Synthetic reads only; no real QT45 read.
