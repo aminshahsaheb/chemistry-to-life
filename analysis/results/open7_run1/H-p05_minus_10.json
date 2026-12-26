@@ -1,0 +1,61 @@
+{
+ "arm": "H-p05",
+ "gap_tied": 233,
+ "gap_tied_with_pair": 233,
+ "reads": 50000,
+ "reads_checked_against_the_pipeline_aligner": 200,
+ "repetition": 10,
+ "rules": {
+  "all": {
+   "E": 0.9917554027502888,
+   "N": 50000,
+   "R0": 1.657413413297619,
+   "R1": 1.6628785802169683,
+   "R2": 1.659890026600567,
+   "reads_2plus": 2486,
+   "share_of_pair_reads": 1.0,
+   "with_pair": 2486
+  },
+  "registered": {
+   "E": null,
+   "N": 47514,
+   "R0": null,
+   "R1": null,
+   "R2": null,
+   "reads_2plus": 0,
+   "share_of_pair_reads": 0.0,
+   "with_pair": 0
+  },
+  "saving 0": {
+   "E": 0.815217187261851,
+   "N": 47747,
+   "R0": 6.437256748266376,
+   "R1": 6.9631743140015505,
+   "R2": 7.669703280580991,
+   "reads_2plus": 233,
+   "share_of_pair_reads": 0.09372485921158488,
+   "with_pair": 233
+  },
+  "saving <= 1": {
+   "E": 0.8086013694823084,
+   "N": 47910,
+   "R0": 5.471753326348249,
+   "R1": 6.194739830563353,
+   "R2": 6.530232194896237,
+   "reads_2plus": 396,
+   "share_of_pair_reads": 0.1592920353982301,
+   "with_pair": 396
+  }
+ },
+ "seed": 6409102203559468956,
+ "strand": "minus",
+ "truth": {
+  "E": null,
+  "N": 47514,
+  "R0": null,
+  "R1": null,
+  "R2": null,
+  "reads_2plus": 0
+ },
+ "with_pair": 2486
+}

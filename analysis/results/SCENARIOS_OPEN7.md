@@ -1,6 +1,6 @@
 # OPEN-7: adversarial error generators against the read rules
 
-Status: **design registered before any run (round 31).** The generators are GPT's, written down before he had seen any
+Status: **design registered before any run (round 31); run once, `OPEN7_RESULT_run1.md`.** The text below is unchanged since the run. The generators are GPT's, written down before he had seen any
 output of them (`rounds/raw/round30_gpt_reply_fa.md`, section 4). The points his text leaves open were settled by
 Claude and are marked as such; he has not seen them. Code: `analysis/open7_scenarios.py`. Synthetic reads only.
 

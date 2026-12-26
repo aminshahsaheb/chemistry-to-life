@@ -1,0 +1,36 @@
+{
+ "command": [
+  "python3",
+  "-I",
+  "analysis/open7_scenarios.py",
+  "run",
+  "--out",
+  "analysis/results/open7_run1",
+  "--jobs",
+  "2"
+ ],
+ "commit": "0da4663396146ed4094908e58d60d1e799636ab2",
+ "data_sets_in_this_call": 240,
+ "isolated_mode": true,
+ "jobs": 2,
+ "local_changes": [],
+ "numpy": "2.5.3",
+ "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+ "python": "3.13.18",
+ "reads_per_set": 50000,
+ "rng": "numpy.random.default_rng (PCG64)",
+ "script_sha256": {
+  "analysis/alignment_signature.py": "f720fbd6a4a43bf7f5a904c59bd4afe01a34060a7da0817f3d17bb1e352bc0df",
+  "analysis/open7_scenarios.py": "f49661834b6068992275b8fca41dcef6826dca0a4ab8e0b41774a058a8dd3d18",
+  "analysis/selection_bias.py": "fb0876748e98d117ac95df63ef5c87a76835eb9096cf278e907340d02c5b2c73",
+  "analysis/stage_a_inventory.py": "0c7f2cab519c6500d1ba3c1f4c0002584ae32cb73940e44f34f1b9cb6c8fb414",
+  "analysis/track_a_authors_filter.py": "027113cfccc819d01d371928451240ebc51dde5681d709081c878d1d0eb755bc",
+  "analysis/track_b_00_register.py": "5f65c25be8893f1a57d0b13af7f85693eef8cb36bd17f94a2558b1ab83eb96f0",
+  "analysis/track_b_01_align.py": "8f889163bad6cf850c14dddd70246cb0d8bc16333720f3657459c390055394f4",
+  "analysis/track_b_02_sets.py": "80cf46a552d558545a87ab7836e73be12302493c824da591bed8a772289f9328",
+  "analysis/track_b_03_report.py": "0996696ca16275c051edcf4120c857766452d820f5f53f66838be2a053dd6f1b",
+  "analysis/track_b_io.py": "d94d7eb8248efeaaa4bdd1cc8a141ad18414733784d5eeef6d6ccc731cf7ea06",
+  "analysis/within_triplet_test.py": "ff9dd2600fb3b258be1796a760a6db5fad66d3de16ee379e047d0e2a7683aeb0"
+ },
+ "tree": "clean"
+}
