@@ -1,6 +1,6 @@
 # Freeze checklist for PREREG (Track B, gate 2)
 
-State at round 30 (2026-12-26). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
+State at round 31 (2026-12-26). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); the changes of round 31 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
 
 Status: **done** (a test or a file shows it), **reported** (stated by one analyst, not reproduced by the other), **open** (not done).
 
@@ -28,7 +28,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | exact sampler and E_ab on several enumerable cases, not only L = 12 | done | `test_exact_null_on_several_fully_enumerable_cases`, `test_toy_case_L12_full_enumeration_matches_the_table_of_gpt_and_both_samplers` |
 | a block with no error | done | `test_exact_null_on_several_fully_enumerable_cases` (rates at the clip floor) |
 | every error in one block | done | `test_data_with_every_error_in_one_block` |
-| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185); GPT has not seen the run |
+| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185) and his OPEN-7 generators (`open7_scenarios.py`, `OPEN7_RESULT_run1.md`, C-187 to C-189); he has not reproduced either run |
 
 ## Registration and read sets
 
@@ -41,11 +41,11 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | aligner vectors: input never overwritten, a failed run keeps the old output | done | `test_output_never_overwrites_input_and_a_failed_run_keeps_the_old_output` |
 | registration run on the real archive | open | GPT read the script and did not run it; on the maintainer's machine |
 | alignment script of the pipeline (`track_b_01_align.py`) | done, not reviewed | `test_aligner_agrees_with_the_reference_functions_on_all_committed_vectors`, `test_the_shortcut_for_one_substitution_equals_the_full_computation`, `test_aligner_limit_and_input` |
-| primer checks, sets S0 to S3, reason recorded for every read (`track_b_02_sets.py`) | done on synthetic reads, not reviewed | `test_the_thirty_cases_of_the_second_analyst`, `test_span_edges_of_s2_and_overlapping_repeat`, `test_overflow_is_its_own_reason` |
+| primer checks, sets S0 to S3, reason recorded for every read (`track_b_02_sets.py`) | done on synthetic reads, not reviewed | `test_the_thirty_cases_of_the_second_analyst`, `test_span_edges_of_s2_and_overlapping_repeat`, `test_overflow_is_its_own_reason`, `test_the_three_alignment_rules_at_their_edges` |
 | every read traceable; sets reconciled; one status code per record | done for the sets on synthetic reads | `test_registration_and_sets_from_one_end_to_the_other`, `test_status_and_membership_invariants_on_random_records` |
 | tables, haplotypes, statistics and report (`track_b_03_report.py`) | done on synthetic reads, not reviewed | `test_tables_reproduce_the_expected_answers_of_the_second_analyst` (not blind, X-66), `test_end_to_end_report_is_reproducible_and_marks_test_runs`, `test_report_refuses_inputs_that_do_not_belong_together` |
 | end-to-end run on a synthetic archive of the real layout | done, not reviewed | `test_a_generated_archive_goes_through_steps_0_2_and_3` |
-| the primary positional set does not select reads by the distance between their errors | **open** | [OPEN-7] of PREREG section 3; `SELECTION_BIAS_round30.txt`; `test_exact_counts` (ledger C-183) |
+| a primary positional set, or a reading rule for two of them, decided (neither alignment rule is free of bias) | **open** | [OPEN-7] of PREREG section 3; `SELECTION_BIAS_round30.txt`, `OPEN7_RESULT_run1.md` (ledger C-183, C-187 to C-190, D-19) |
 | review of the whole path by somebody who did not write it | open | |
 
 ## Record at the freeze
