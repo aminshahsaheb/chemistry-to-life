@@ -226,8 +226,10 @@ def test_end_to_end_report_is_reproducible_and_marks_test_runs(tmp_path):
     assert stats["registered_B"] is False and list(stats["files"]) == sorted(R.SELF_FILES)
     for f in stats["files"].values():
         assert sorted(f["sets"]) == sorted(T.MATRIX_SETS)
-        assert "second_seed_recurrence" in f["sets"]["S0-model"]["robustness"]
-        assert "second_seed_recurrence" not in f["sets"]["S1"]["robustness"]
+        for set_name in T.MATRIX_SETS:
+            assert ("second_seed_recurrence" in f["sets"][set_name]["robustness"]) == (set_name in T.PRIMARY_SETS)
+            assert f["sets"][set_name]["recurrence"]["B"] == SMALL_B[
+                "recurrence_primary" if set_name in T.PRIMARY_SETS else "recurrence_other"]
     text = (out / "report.md").read_text(encoding="utf-8")
     assert "TEST RUN" in text and not any(phrase.lower() in text.lower() for phrase in FORBIDDEN)
     report = json.loads((out / "run_report.json").read_text())

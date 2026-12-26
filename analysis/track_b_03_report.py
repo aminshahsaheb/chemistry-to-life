@@ -39,12 +39,16 @@ from analysis import within_triplet_test as W  # noqa: E402
 from analysis.track_a_authors_filter import CORRECT, LENGTH, authors_filter  # noqa: E402
 from analysis.track_b_io import new_folder, write_durably  # noqa: E402
 
-SCHEMA = "track_b_report/1"
+SCHEMA = "track_b_report/2"
 LO, HI = R.WINDOW                      # the 45 window positions of the 74-nt reference, numbered 1 to 45 in every output
 POSITIONS = HI - LO
-MATRIX_SETS = ("S0-direct", "S0-direct-norepeat", "S0-model", "S1")
+MATRIX_SETS = ("S0-direct", "S0-direct-norepeat", "S0-model", "S0-anchor", "S0-save1", "S1", "S1-anchor")
+S0_RULE_SETS = (("s0_model", "S0-model"), ("s0_anchor", "S0-anchor"), ("s0_save1", "S0-save1"))
+S1_RULE_SETS = (("s1", "S1"), ("s1_anchor", "S1-anchor"))
 S2_SETS = ("S2", "S2-nomerge")
-PRIMARY = "S0-model"
+# [OPEN-7] the registered strict rule and the coordinate-anchored one are reported together; both get the B of a
+# primary set and the second seeds, so that the choice between them changes no number
+PRIMARY_SETS = ("S0-model", "S0-anchor")
 GROUPS = ("1", "2", "3+")
 REGISTERED_B = dict(null=1000, recurrence_primary=10000, recurrence_other=1000)
 SEEDS = dict(null=1, null_second=11, recurrence=2, recurrence_second=12)
@@ -337,7 +341,7 @@ def collapsed(codes, min_errors):
 
 def set_statistics(codes, strand, name, B):
     """Sections 5, 6, 7 and 9 for one matrix set of one file."""
-    primary = name == PRIMARY
+    primary = name in PRIMARY_SETS
     out = dict(within_triplet=within_triplet(codes, strand, B["null"], SEEDS["null"]),
                recurrence=recurrence(codes, strand, B["recurrence_primary" if primary else "recurrence_other"],
                                      SEEDS["recurrence"]),
@@ -391,18 +395,19 @@ def read_inputs(zip_path, registration, sets_dir):
     return manifest, sets, hashes
 
 
-def matrix_spans(record, s0_direct: bool, d2_repeat: bool, s0_model: bool, s1: bool):
-    """(set, span) for every matrix set the record is in, given its memberships."""
+def matrix_spans(record, m):
+    """(set, span) for every matrix set the record is in; `m` is its line of memberships.tsv."""
     out = []
-    if s0_direct:
+    if m["s0_direct"] == "in":
         span = authors_filter(record)
         out.append(("S0-direct", span))
-        if not d2_repeat:
+        if m["d2_repeat"] != "1":
             out.append(("S0-direct-norepeat", span))
-        if s0_model:
-            out.append(("S0-model", span))
-    if s1:
-        out.append(("S1", S.s1_product(record)))
+        out += [(name, span) for column, name in S0_RULE_SETS if m[column] == "in"]
+    tolerant = [name for column, name in S1_RULE_SETS if m[column] == "in"]
+    if tolerant:
+        span = S.s1_product(record)
+        out += [(name, span) for name in tolerant]
     return out
 
 
@@ -420,8 +425,7 @@ def read_sets_of_file(zf, info, entry, table, expected):
             if len(row) != len(S.COLUMNS) or (m["member"], m["record"]) != (str(entry), str(count)):
                 raise R.Fatal(f"memberships.tsv does not follow the archive at record {count} of member {entry}")
             record = sequence.decode("latin-1")
-            for name, span in matrix_spans(record, m["s0_direct"] == "in", m["d2_repeat"] == "1",
-                                           m["s0_model"] == "in", m["s1"] == "in"):
+            for name, span in matrix_spans(record, m):
                 if span is None or len(span) != LENGTH:
                     raise R.Fatal(f"record {count} of member {entry} is in {name} without a span of {LENGTH}")
                 spans[name] += span.encode("ascii")
@@ -431,7 +435,7 @@ def read_sets_of_file(zf, info, entry, table, expected):
     sizes = {name: len(spans[name]) // LENGTH for name in MATRIX_SETS}
     wanted = {"S0-direct": expected["s0_direct_in_with_d2_repeat"],
               "S0-direct-norepeat": expected["s0_direct_in_without_d2_repeat"],
-              "S0-model": expected["sets"]["s0_model"].get("in", 0), "S1": expected["sets"]["s1"].get("in", 0)}
+              **{name: expected["sets"][column].get("in", 0) for column, name in S0_RULE_SETS + S1_RULE_SETS}}
     if count != expected["d1"] or sizes != wanted or \
             s2.sets["S2"]["reads", "all"] != expected["sets"]["s2"].get("in", 0) or \
             s2.sets["S2-nomerge"]["reads", "all"] != expected["sets"]["s2_nomerge"].get("in", 0):
@@ -453,10 +457,12 @@ def count_rows(f):
         for code, n in by_code.items():
             if n:
                 yield name, "status", code, n
-    for key, label in (("s0_direct", "S0-direct"), ("s0_model", "S0-model"), ("s1", "S1"), ("s2", "S2"),
-                       ("s2_nomerge", "S2-nomerge")):
+    for key, label in (("s0_direct", "S0-direct"),) + S0_RULE_SETS + S1_RULE_SETS + (("s2", "S2"),
+                                                                                    ("s2_nomerge", "S2-nomerge")):
         for reason, n in f["sets"][key].items():
             yield label, "membership", reason, n
+    for key, label in (("s0_anchor", "S0-anchor"), ("s1_anchor", "S1-anchor")):
+        yield label, "gap_tied", "all", f["gap_tied"][key]
     for key, n in f["s0_model_and_s1"].items():
         yield "S0-model+S1", "overlap", key, n
     for key, label in (("s1", "S1"), ("s2", "S2")):
@@ -486,19 +492,31 @@ def report_text(sets, s2, statistics, B, registered, tables_only):
           "molecules, and no statement about a mechanism follows. No pattern label is used and no p-value.",
           f"The full tables are in `tables.tsv`. Archive sha256 `{sets['archive_sha256']}`.", "",
           "## Reads per file and set", "", "Each share is of D1, the records of the file.", "",
-          "| file | D1 | D2 | S0-direct | without D2-repeat | S0-model | S1 | S2 | S2 no-merge |",
-          "|---|" + "---:|" * 8]
+          "| file | D1 | D2 | S0-direct | without D2-repeat | S0-model | S0-anchor | S0-save1 | S1 | S1-anchor | S2 "
+          "| S2 no-merge |",
+          "|---|" + "---:|" * 11]
     for name, f in sets["files"].items():
         s = f["sets"]
         cells = [f["d2"], f["s0_direct_in_with_d2_repeat"], f["s0_direct_in_without_d2_repeat"]]
-        cells += [s[key].get("in", 0) for key in ("s0_model", "s1", "s2", "s2_nomerge")]
+        cells += [s[key].get("in", 0) for key in ("s0_model", "s0_anchor", "s0_save1", "s1", "s1_anchor", "s2",
+                                                  "s2_nomerge")]
         L.append(f"| {name} | {f['d1']} | " + " | ".join(share(n, f["d1"]) for n in cells) + " |")
-    L += ["", "D2 reads that are not in S0-direct (invalid records) or not in S0-model, by reason:", "",
-          "| file | invalid record | primer repeat | internal indel or ambiguous | overflow |", "|---|" + "---:|" * 4]
+    L += ["", "S0-model and S1 keep a read only if every optimal alignment is the position-by-position one. S0-anchor "
+              "and S1-anchor also keep a read whose gapped optima only tie with it; the position-by-position alignment "
+              "is then a choice of coordinates, not a finding about the molecule. S0-save1 also keeps the reads in "
+              "which a gap saves one unit. The choice of a primary set is open (PREREG, OPEN-7).", "",
+          "D2 reads that are not in S0-direct (invalid records) or not in the sets built on it, by reason, and the "
+          "reads of the anchored sets that have a tied gapped alignment:", "",
+          "| file | invalid record | primer repeat | S0-model: indel or ambiguous | S0-model: overflow | S0-anchor: "
+          "gap cheaper | S0-save1: cheaper by 2+ | gap-tied in S0-anchor | gap-tied in S1-anchor |",
+          "|---|" + "---:|" * 8]
     for name, f in sets["files"].items():
-        s = f["sets"]["s0_model"]
-        L.append(f"| {name} | {f['d2_by_status']['1']} | {s.get('primer_repeat', 0)} | "
-                 f"{s.get('internal_indel_or_ambiguous', 0)} | {s.get('overflow', 0)} |")
+        s, tied = f["sets"], f["gap_tied"]
+        L.append(f"| {name} | {f['d2_by_status']['1']} | {s['s0_model'].get('primer_repeat', 0)} | "
+                 f"{s['s0_model'].get('internal_indel_or_ambiguous', 0)} | {s['s0_model'].get('overflow', 0)} | "
+                 f"{s['s0_anchor'].get('gap_cheaper', 0)} | {s['s0_save1'].get('gap_cheaper_by_2_or_more', 0)} | "
+                 f"{share(tied['s0_anchor'], s['s0_anchor'].get('in', 0))} | "
+                 f"{share(tied['s1_anchor'], s['s1_anchor'].get('in', 0))} |")
     if s2:
         L += ["", "## S2, indel-tolerant (description only, in no statistic)", "",
               "Usable: all optimal alignments form one class. Window only: the optima agree on the events at the window "

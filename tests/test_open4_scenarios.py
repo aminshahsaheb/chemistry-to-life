@@ -97,8 +97,9 @@ def test_a_run_is_kept_continued_and_failures_are_recorded(tmp_path, monkeypatch
 
 
 def test_a_generated_archive_goes_through_steps_0_2_and_3(tmp_path):
-    """The registered set of the scenario run and the S0-model of the pipeline are the same reads with the same
-    numbers."""
+    """The rules of the scenario run (analysis/selection_bias.py, its own saving computation) and the sets of the
+    pipeline are the same reads with the same numbers: registered = S0-model, saving 0 = S0-anchor, saving <= 1 =
+    S0-save1, all = S0-direct."""
     n = 1500
     zp = tmp_path / "scenario.zip"
     O.write_archive("A", 2, zp, n=n)
@@ -110,7 +111,8 @@ def test_a_generated_archive_goes_through_steps_0_2_and_3(tmp_path):
     files = json.loads((tmp_path / "out" / "statistics.json").read_text())["files"]
     for strand, name in (("minus", "QTminusbyQT_NNN"), ("plus", "QTplusbyQT_defhex")):
         direct = O.run_one("A", strand, 2, n=n, B=SMALL_B)
-        for rule, set_name in (("registered", "S0-model"), ("all", "S0-direct")):
+        for rule, set_name in (("registered", "S0-model"), ("saving 0", "S0-anchor"), ("saving <= 1", "S0-save1"),
+                               ("all", "S0-direct")):
             piped, own = files[name]["sets"][set_name]["within_triplet"], direct["sets"][rule]["within_triplet"]
             assert piped == own, (strand, rule)
     assert all(files[name]["sets"]["S0-model"]["within_triplet"]["N"] == 0

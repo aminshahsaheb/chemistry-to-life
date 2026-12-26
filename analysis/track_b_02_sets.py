@@ -2,6 +2,10 @@
 
     python3 -I analysis/track_b_02_sets.py ARCHIVE.zip --registration DIR --out NEWDIR
 
+S0-model and S1 keep a read only if every optimal alignment is the position-by-position one (the registered rule).
+S0-anchor and S1-anchor also keep a read whose gapped optima only tie with it ("saving 0"); S0-save1 also keeps the
+reads in which a gap saves one unit. All are written side by side while [OPEN-7] of the PREREG is open.
+
 DIR is the folder written by track_b_00_register.py; the archive must be the registered one (same sha256). NEWDIR must
 not exist and receives memberships.tsv (one line per record with the reason it entered or left each set),
 sets.json (counts per file) and run_report.json. The archive is read in place; no record is changed or dropped.
@@ -26,13 +30,14 @@ from analysis import track_b_01_align as AL  # noqa: E402
 from analysis.track_a_authors_filter import CORRECT, LEFT, LENGTH, RIGHT, STRAND, authors_filter, rc_dna  # noqa: E402
 from analysis.track_b_io import new_folder, write_durably  # noqa: E402
 
-SCHEMA = "track_b_sets/1"
+SCHEMA = "track_b_sets/2"
 S2_SPANS = range(72, 77)
+SET_COLUMNS = ("s0_direct", "s0_model", "s0_anchor", "s0_save1", "s1", "s1_anchor", "s2", "s2_nomerge")
 STATUS = {1: "empty record or a character outside ACGT", 2: "LEFT or RIGHT more than once", 3: "neither LEFT nor RIGHT",
           4: "LEFT only", 5: "RIGHT only", 6: "both once, RIGHT before LEFT", 7: "both once in order, span not 74",
           8: "both once in order, span 74"}
 COLUMNS = ("member", "record", "status", "d2", "d2_repeat", "span_length", "s0_direct", "s0_model", "s1", "s2",
-           "s2_nomerge")
+           "s2_nomerge", "s0_anchor", "s0_save1", "s1_anchor")
 SCRIPTS = ("analysis/track_b_02_sets.py", "analysis/track_b_01_align.py", "analysis/alignment_signature.py",
            "analysis/track_b_00_register.py", "analysis/track_b_io.py", "analysis/stage_a_inventory.py",
            "analysis/track_a_authors_filter.py")
@@ -49,6 +54,9 @@ class Membership(NamedTuple):
     s1: str
     s2: str
     s2_nomerge: str
+    s0_anchor: str
+    s0_save1: str
+    s1_anchor: str
 
 
 def occurrences(text: str, site: str):
@@ -119,13 +127,16 @@ def classify(record: str, strand: str) -> Membership:
     s0_direct = "not_d2" if not d2 else "invalid_record" if not valid else "in"
 
     if s0_direct != "in":
-        s0_model = s0_direct
+        s0_model = s0_anchor = s0_save1 = s0_direct
     elif repeat:
-        s0_model = "primer_repeat"
-    else:
+        s0_model = s0_anchor = s0_save1 = "primer_repeat"
+    else:                                   # `product` has 74 letters, so a.saving is a number, overflow or not
         a = AL.align(reference, product)
         s0_model = "overflow" if a.overflow else "in" if a.gap_free else "internal_indel_or_ambiguous"
+        s0_anchor = "in" if a.saving == 0 else "gap_cheaper"
+        s0_save1 = "in" if a.saving <= 1 else "gap_cheaper_by_2_or_more"
 
+    s1_anchor = None
     if not valid:
         s1 = "invalid_record"
     else:
@@ -141,6 +152,8 @@ def classify(record: str, strand: str) -> Membership:
         else:
             a = AL.align(reference, span_of(record, cl[0], cr[0]))
             s1 = "overflow" if a.overflow else "in" if a.gap_free else "gap_ambiguous"
+            s1_anchor = "in" if a.saving == 0 else "gap_cheaper"
+    s1_anchor = s1_anchor or s1            # a record that never reaches the alignment has the same reason in both
 
     if not valid:
         s2 = nomerge = "invalid_record"
@@ -159,7 +172,8 @@ def classify(record: str, strand: str) -> Membership:
         else:
             s2 = "in" if a.one_class else "several_classes"
             nomerge = "in" if a.one_class_nomerge else "several_classes"
-    return Membership(status, d2, d2 and repeat, repeat, span, s0_direct, s0_model, s1, s2, nomerge)
+    return Membership(status, d2, d2 and repeat, repeat, span, s0_direct, s0_model, s1, s2, nomerge, s0_anchor,
+                      s0_save1, s1_anchor)
 
 
 class Tally:
@@ -168,7 +182,8 @@ class Tally:
     def __init__(self):
         self.records = 0
         self.status, self.d2_status = Counter(), Counter()
-        self.sets = {k: Counter() for k in ("s0_direct", "s0_model", "s1", "s2", "s2_nomerge")}
+        self.sets = {k: Counter() for k in SET_COLUMNS}
+        self.gap_tied = Counter()
         self.overlap, self.d2_repeat_in_s0_direct = Counter(), 0
         self.recovered = {"s1": Counter(), "s2": Counter()}
         self.lengths = {k: Counter() for k in STATUS}
@@ -189,6 +204,9 @@ class Tally:
         if m.s0_direct == "in" and m.d2_repeat:
             self.d2_repeat_in_s0_direct += 1
         model, tolerant = m.s0_model == "in", m.s1 == "in"
+        # in the anchored set but not in the strict one: a gapped alignment ties with the position-by-position one
+        self.gap_tied["s0_anchor"] += m.s0_anchor == "in" and not model
+        self.gap_tied["s1_anchor"] += m.s1_anchor == "in" and not tolerant
         self.overlap["both"] += model and tolerant
         self.overlap["s1_only"] += tolerant and not model
         self.overlap["s0_model_only"] += model and not tolerant
@@ -203,6 +221,7 @@ class Tally:
             d2_by_status={str(k): self.d2_status[k] for k in STATUS},
             s3=self.records - d2, s3_by_status={str(k): self.status[k] - self.d2_status[k] for k in STATUS},
             sets={k: dict(sorted(v.items())) for k, v in self.sets.items()},
+            gap_tied={k: self.gap_tied[k] for k in ("s0_anchor", "s1_anchor")},
             s0_direct_in_with_d2_repeat=self.sets["s0_direct"]["in"],
             s0_direct_in_without_d2_repeat=self.sets["s0_direct"]["in"] - self.d2_repeat_in_s0_direct,
             s0_model_and_s1=dict(both=self.overlap["both"], s1_only=self.overlap["s1_only"],
@@ -257,8 +276,9 @@ def build(zip_path, registration, out_dir, command=()):
                         record = sequence.decode("latin-1")
                         m = classify(record, strand)
                         tally.add(m, len(sequence))
-                        write(f"{entry['member']}\t{number}\t{m.status}\t{int(m.d2)}\t{int(m.d2_repeat)}\t"
-                              f"{m.span_length or ''}\t{m.s0_direct}\t{m.s0_model}\t{m.s1}\t{m.s2}\t{m.s2_nomerge}\n")
+                        write("\t".join((str(entry["member"]), str(number), str(m.status), str(int(m.d2)),
+                                         str(int(m.d2_repeat)), str(m.span_length or ""), m.s0_direct, m.s0_model,
+                                         m.s1, m.s2, m.s2_nomerge, m.s0_anchor, m.s0_save1, m.s1_anchor)) + "\n")
                 if tally.records != entry["records"]:
                     raise R.Fatal(f"{name}: {tally.records} records read, {entry['records']} registered")
                 files[name] = dict(member=entry["member"], strand=strand, **tally.summary())

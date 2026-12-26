@@ -87,7 +87,7 @@ def every_alignment(ref, read):
 
 
 def by_enumeration(ref, read):
-    """(number of optima, all gap-free, one class, one class without merge moves), from the definitions alone. A move
+    """(number of optima, all gap-free, one class, one class without merge moves, saving), from the definitions alone. A move
     takes one whole gap block one column past a match column; both ends of a move must be optimal alignments (an
     alignment in that set has '=' only where the letters agree, so membership is the validity of the move)."""
     everything = list(every_alignment(ref, read))
@@ -116,7 +116,8 @@ def by_enumeration(ref, read):
                         parent[find(a)] = find(b)
         return len({find(a) for a in best}) == 1
 
-    return len(best), all("I" not in a and "D" not in a for a in best), one_class(True), one_class(False)
+    saving = sum(x != y for x, y in zip(ref, read)) - cost if len(ref) == len(read) else None
+    return len(best), all("I" not in a and "D" not in a for a in best), one_class(True), one_class(False), saving
 
 
 def test_aligner_against_enumeration_of_every_alignment():
@@ -137,15 +138,18 @@ def test_aligner_against_enumeration_of_every_alignment():
             pairs.append((ref, "".join(read)))
     pairs += [("AA", "AAAA"), ("AAAA", "AAAAAC"), ("AAAAA", "AAAAAAAAAA")]
     split_without_merge = several_classes = 0
+    savings = set()
     for ref, read in pairs:
-        n, gap_free, one, nomerge = by_enumeration(ref, read)
+        n, gap_free, one, nomerge, saving = by_enumeration(ref, read)
         got = AL.align(ref, read)
-        assert got.n_opt == n and got.overflow == (n > 64), (ref, read)
+        assert got.n_opt == n and got.overflow == (n > 64) and got.saving == saving, (ref, read)
+        savings.add(saving)
         if n <= 64:
             assert (got.gap_free, got.one_class, got.one_class_nomerge) == (gap_free, one, nomerge), (ref, read)
             several_classes += not one
             split_without_merge += one and not nomerge
     assert len(pairs) > 1100 and several_classes > 100 and split_without_merge > 0    # the oracle had work to do
+    assert {None, 0, 1, 2} <= savings
 
 
 @pytest.mark.parametrize("strand", ["minus", "plus"])
@@ -155,7 +159,7 @@ def test_the_shortcut_for_one_substitution_equals_the_full_computation(strand):
     for read in reads:
         assert A.optimum(ref, read)[1] == 1
         assert A.optimal_alignments(ref, read) == ["".join("=" if x == y else "X" for x, y in zip(ref, read))]
-        assert AL.align(ref, read) == AL.Alignment(1, False, True, True, True)
+        assert AL.align(ref, read) == AL.Alignment(1, False, True, True, True, 0)
 
 
 def test_occurrences_and_candidates_against_brute_force():
@@ -242,14 +246,19 @@ def test_status_and_membership_invariants_on_random_records():
             assert not m.d2                                       # codes 3 to 7 never are
         assert m.d2_repeat == (m.d2 and m.repeat)
         if m.status == 1:                                         # an invalid record enters no set
-            assert "in" not in (m.s0_direct, m.s0_model, m.s1, m.s2, m.s2_nomerge)
+            assert "in" not in (m.s0_direct, m.s0_model, m.s0_anchor, m.s0_save1, m.s1, m.s1_anchor, m.s2,
+                                m.s2_nomerge)
         if m.status == 2:
-            assert "in" not in (m.s0_model, m.s1, m.s2, m.s2_nomerge)
+            assert "in" not in (m.s0_model, m.s0_anchor, m.s0_save1, m.s1, m.s1_anchor, m.s2, m.s2_nomerge)
         assert (m.s0_direct == "in") == (m.d2 and m.status != 1)
         if m.s0_model == "in":
             assert m.s0_direct == "in" and m.status == 8 and m.s2 == "in"
         if m.s2_nomerge == "in":
             assert m.s2 == "in"
+        # the rules are nested: strict within anchored within save1 within S0-direct; the same for S1
+        assert (m.s0_model != "in" or m.s0_anchor == "in") and (m.s0_anchor != "in" or m.s0_save1 == "in")
+        assert m.s0_save1 != "in" or m.s0_direct == "in"
+        assert m.s1 != "in" or m.s1_anchor == "in"
     assert set(seen) == set(S.STATUS)                             # every code occurs
 
 
@@ -278,7 +287,10 @@ def test_registration_and_sets_from_one_end_to_the_other(tmp_path):
         expected = [S.classify(r, f["strand"]) for r in mine]
         got = [x for x in rows[1:] if int(x[0]) == f["member"]]
         assert f["d1"] == len(mine) == len(got) and [int(x[2]) for x in got] == [m.status for m in expected]
-        assert [x[7:11] for x in got] == [[m.s0_model, m.s1, m.s2, m.s2_nomerge] for m in expected]
+        assert [x[7:] for x in got] == [[m.s0_model, m.s1, m.s2, m.s2_nomerge, m.s0_anchor, m.s0_save1, m.s1_anchor]
+                                        for m in expected]
+        for loose, strict in (("s0_anchor", "s0_model"), ("s1_anchor", "s1")):
+            assert f["gap_tied"][loose] == f["sets"][loose].get("in", 0) - f["sets"][strict].get("in", 0)
         # reconciliation: every set accounts for every record, and the status codes add up
         assert sum(f["status"].values()) == f["d1"] == f["d2"] + f["s3"]
         assert all(sum(v.values()) == f["d1"] for v in f["sets"].values())
@@ -307,3 +319,25 @@ def test_sets_refuse_another_archive_and_an_existing_folder(tmp_path):
     assert second.returncode == 1 and "exists already" in second.stderr
     assert (tmp_path / "sets/sets.json").read_bytes() == before
     assert not [p for p in tmp_path.iterdir() if ".partial-" in p.name]
+
+
+GPT_ROUND30 = ROOT / "rounds/raw/round30_gpt_files/round30_track_b03_synthetic_reads.tsv"
+
+
+def test_the_three_alignment_rules_at_their_edges():
+    """Reads that GPT built in round 30, one per edge and strand: a tie with a gapped alignment (08), a gap that saves
+    one unit (19) and one that saves two (20)."""
+    with open(GPT_ROUND30, encoding="utf-8") as fh:
+        rows = {r["id"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    want = {"08-across-triplet-23": (0, "in", "in"),
+            "19-saving-1": (1, "gap_cheaper", "in"),
+            "20-saving-2": (2, "gap_cheaper", "gap_cheaper_by_2_or_more")}
+    for prefix, strand in (("m-", "minus"), ("p-", "plus")):
+        for name, (saving, anchor, save1) in want.items():
+            r = rows[prefix + name]
+            assert r["strand"] == strand
+            a = AL.align(CORRECT[strand], authors_filter(r["read"]))
+            m = S.classify(r["read"], strand)
+            assert a.saving == saving and not a.gap_free, prefix + name
+            assert (m.s0_model, m.s0_anchor, m.s0_save1, m.s1_anchor) == (
+                "internal_indel_or_ambiguous", anchor, save1, anchor), prefix + name
