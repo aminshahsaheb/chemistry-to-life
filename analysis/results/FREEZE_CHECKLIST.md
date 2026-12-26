@@ -1,6 +1,6 @@
 # Freeze checklist for PREREG (Track B, gate 2)
 
-State at round 29 (2026-12-25). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early; the changes of round 29 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
+State at round 30 (2026-12-26). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
 
 Status: **done** (a test or a file shows it), **reported** (stated by one analyst, not reproduced by the other), **open** (not done).
 
@@ -8,7 +8,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 
 | item | status | where |
 |---|---|---|
-| count of optimal alignments against brute force on short strings | done | `test_alignment_classes_exhaustive_small_alphabet` |
+| count of optimal alignments against brute force on short strings | done | `test_alignment_classes_exhaustive_small_alphabet`; for the aligner of the pipeline, against every alignment, `test_aligner_against_enumeration_of_every_alignment` |
 | exactly 64 optima usable by count; 65 and 252 overflow | done | `test_alignment_test_vectors_are_committed_and_reproducible`, `test_alignment_class_rule_on_the_homopolymer_examples` |
 | insertions and deletions in homopolymers and other repeats | done | `test_alignment_class_rule_on_the_homopolymer_examples`, `build_vectors` rows `r25-*` |
 | classes with different numbers of gap blocks | done | `test_aa_aaaa_one_class_mixes_block_structures_and_the_nomerge_variant_splits_it` |
@@ -28,7 +28,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | exact sampler and E_ab on several enumerable cases, not only L = 12 | done | `test_exact_null_on_several_fully_enumerable_cases`, `test_toy_case_L12_full_enumeration_matches_the_table_of_gpt_and_both_samplers` |
 | a block with no error | done | `test_exact_null_on_several_fully_enumerable_cases` (rates at the clip floor) |
 | every error in one block | done | `test_data_with_every_error_in_one_block` |
-| scenarios not built to break one specific rule | open | GPT's hidden-class and parity scenarios are in (C-89, C-99); his three generators are written down (`SCENARIOS_OPEN4.md`), not implemented, not run |
+| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185); GPT has not seen the run |
 
 ## Registration and read sets
 
@@ -43,8 +43,9 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | alignment script of the pipeline (`track_b_01_align.py`) | done, not reviewed | `test_aligner_agrees_with_the_reference_functions_on_all_committed_vectors`, `test_the_shortcut_for_one_substitution_equals_the_full_computation`, `test_aligner_limit_and_input` |
 | primer checks, sets S0 to S3, reason recorded for every read (`track_b_02_sets.py`) | done on synthetic reads, not reviewed | `test_the_thirty_cases_of_the_second_analyst`, `test_span_edges_of_s2_and_overlapping_repeat`, `test_overflow_is_its_own_reason` |
 | every read traceable; sets reconciled; one status code per record | done for the sets on synthetic reads | `test_registration_and_sets_from_one_end_to_the_other`, `test_status_and_membership_invariants_on_random_records` |
-| tables, haplotypes, statistics and report (`track_b_03`) | open | |
-| end-to-end run on a synthetic archive of the real layout | open | steps 0 to 2 run through; nothing after them exists |
+| tables, haplotypes, statistics and report (`track_b_03_report.py`) | done on synthetic reads, not reviewed | `test_tables_reproduce_the_expected_answers_of_the_second_analyst` (not blind, X-66), `test_end_to_end_report_is_reproducible_and_marks_test_runs`, `test_report_refuses_inputs_that_do_not_belong_together` |
+| end-to-end run on a synthetic archive of the real layout | done, not reviewed | `test_a_generated_archive_goes_through_steps_0_2_and_3` |
+| the primary positional set does not select reads by the distance between their errors | **open** | [OPEN-7] of PREREG section 3; `SELECTION_BIAS_round30.txt`; `test_exact_counts` (ledger C-183) |
 | review of the whole path by somebody who did not write it | open | |
 
 ## Record at the freeze
@@ -52,7 +53,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | item | status | where |
 |---|---|---|
 | vectors and reference outputs with fixed sha256 | done | `test_boundary_report_and_vector_files_have_the_fixed_hashes` |
-| command, seeds, environment and isolated mode in a run report | done for steps 0 and 2 | `run_report.json` of both scripts |
+| command, seeds, environment and isolated mode in a run report | done for steps 0, 2 and 3 | `run_report.json` of the three scripts |
 | status of the null batch with seed 21366217 | done | `missing` (C-135); rule for null batches in PREREG section 8 |
 | final hashes of code and inputs in the `PREREG FROZEN` commit; exact versions of PREREG and ALIGNMENT_SPEC | open | at the freeze |
 | `RESULTS.md` with evidence, synthetic computations and what was not done | open | at the freeze |
