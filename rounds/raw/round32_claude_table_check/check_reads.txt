@@ -1,0 +1,8 @@
+member 2 minus records 31
+member 3 minus records 31
+member 4 minus records 31
+member 5 minus records 31
+member 6 plus records 31
+member 7 plus records 31
+member 8 plus records 31
+values checked: 1085 differences: 0

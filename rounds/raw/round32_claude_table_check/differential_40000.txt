@@ -1,0 +1,4 @@
+records: 40000 seed: 20261227
+by kind: {'bad': 1294, 'indel': 3992, 'junk': 1530, 'none': 12083, 'pair': 13981, 'primer': 4699, 'repeat': 2421}
+records inside each set (repository): {'d2': 29299, 's0_direct': 28505, 's0_model': 13841, 's1': 17013, 's0_anchor': 15846, 's0_save1': 16980, 's1_anchor': 19186}
+values compared: 280000 differences: 0
