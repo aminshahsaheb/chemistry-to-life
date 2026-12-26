@@ -70,6 +70,84 @@ def test_aligner_limit_and_input():
             AL.align("ACGT", bad)
 
 
+def every_alignment(ref, read):
+    """Every alignment of two strings as an ops string, by plain recursion: no dynamic programme, no pipeline code."""
+    if not ref and not read:
+        yield ""
+        return
+    if ref and read:
+        for rest in every_alignment(ref[1:], read[1:]):
+            yield ("=" if ref[0] == read[0] else "X") + rest
+    if ref:
+        for rest in every_alignment(ref[1:], read):
+            yield "D" + rest
+    if read:
+        for rest in every_alignment(ref, read[1:]):
+            yield "I" + rest
+
+
+def by_enumeration(ref, read):
+    """(number of optima, all gap-free, one class, one class without merge moves), from the definitions alone. A move
+    takes one whole gap block one column past a match column; both ends of a move must be optimal alignments (an
+    alignment in that set has '=' only where the letters agree, so membership is the validity of the move)."""
+    everything = list(every_alignment(ref, read))
+    cost = min(len(a) - a.count("=") for a in everything)
+    best = {a for a in everything if len(a) - a.count("=") == cost}
+
+    def one_class(merge):
+        parent = {a: a for a in best}
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+
+        for a in best:
+            for block in re.finditer("I+|D+", a):
+                s, e = block.span()
+                moved = []
+                if s and a[s - 1] == "=":
+                    moved.append(a[:s - 1] + a[s:e] + "=" + a[e:])
+                if e < len(a) and a[e] == "=":
+                    moved.append(a[:s] + "=" + a[s:e] + a[e + 1:])
+                for b in moved:
+                    if b in best and (merge or len(re.findall("I+|D+", b)) == len(re.findall("I+|D+", a))):
+                        parent[find(a)] = find(b)
+        return len({find(a) for a in best}) == 1
+
+    return len(best), all("I" not in a and "D" not in a for a in best), one_class(True), one_class(False)
+
+
+def test_aligner_against_enumeration_of_every_alignment():
+    """The aligner calls the functions it was first compared with, so that comparison only checks the wrapper (GPT,
+    round 29). This oracle shares no code with them: it lists every alignment and applies the definitions."""
+    short = [format(n, f"0{length}b").replace("0", "A").replace("1", "C")
+             for length in range(1, 5) for n in range(2 ** length)]
+    pairs = [(a, b) for a in short for b in short]
+    rng = random.Random(30)
+    for _ in range(300):
+        ref = "".join(rng.choice("ACG") for _ in range(rng.randint(3, 6)))
+        read = list(ref)
+        for _ in range(rng.randint(1, 3)):
+            i = rng.randrange(len(read)) if read else 0
+            kind = rng.choice(("sub", "ins", "del"))
+            read[i:i + (kind != "ins")] = [] if kind == "del" else [rng.choice("ACG")]
+        if 0 < len(read) <= 6:
+            pairs.append((ref, "".join(read)))
+    pairs += [("AA", "AAAA"), ("AAAA", "AAAAAC"), ("AAAAA", "AAAAAAAAAA")]
+    split_without_merge = several_classes = 0
+    for ref, read in pairs:
+        n, gap_free, one, nomerge = by_enumeration(ref, read)
+        got = AL.align(ref, read)
+        assert got.n_opt == n and got.overflow == (n > 64), (ref, read)
+        if n <= 64:
+            assert (got.gap_free, got.one_class, got.one_class_nomerge) == (gap_free, one, nomerge), (ref, read)
+            several_classes += not one
+            split_without_merge += one and not nomerge
+    assert len(pairs) > 1100 and several_classes > 100 and split_without_merge > 0    # the oracle had work to do
+
+
 @pytest.mark.parametrize("strand", ["minus", "plus"])
 def test_the_shortcut_for_one_substitution_equals_the_full_computation(strand):
     ref = CORRECT[strand]

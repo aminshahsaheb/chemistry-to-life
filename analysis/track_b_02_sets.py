@@ -73,6 +73,21 @@ def candidates(text: str, site: str):
     return sorted(found)
 
 
+def span_of(record: str, start_left: int, start_right: int) -> str:
+    """From the first letter of the LEFT site to the last of the RIGHT site, in the orientation of the reference."""
+    return rc_dna(record[start_left:start_right + len(RIGHT)])
+
+
+def s1_product(record: str) -> str:
+    """The span of a record that is "in" S1: it has exactly one candidate for each primer site."""
+    return span_of(record, candidates(record, LEFT)[0], candidates(record, RIGHT)[0])
+
+
+def s2_product(record: str) -> str:
+    """The span of a record that reaches the alignment step of S2: each primer site exact and once."""
+    return span_of(record, occurrences(record, LEFT)[0], occurrences(record, RIGHT)[0])
+
+
 def classify(record: str, strand: str) -> Membership:
     """PREREG section 3 for one record. `record` is the sequence as it stands in the FASTA file."""
     reference = CORRECT[strand]
@@ -124,7 +139,7 @@ def classify(record: str, strand: str) -> Membership:
         elif cr[0] + len(RIGHT) - cl[0] != LENGTH:
             s1 = "span_not_74"
         else:
-            a = AL.align(reference, rc_dna(record[cl[0]:cr[0] + len(RIGHT)]))
+            a = AL.align(reference, span_of(record, cl[0], cr[0]))
             s1 = "overflow" if a.overflow else "in" if a.gap_free else "gap_ambiguous"
 
     if not valid:
@@ -138,7 +153,7 @@ def classify(record: str, strand: str) -> Membership:
     elif span not in S2_SPANS:
         s2 = nomerge = "span_outside_72_76"
     else:
-        a = AL.align(reference, rc_dna(record[left[0]:right[0] + len(RIGHT)]))
+        a = AL.align(reference, span_of(record, left[0], right[0]))
         if a.overflow:
             s2 = nomerge = "overflow"
         else:

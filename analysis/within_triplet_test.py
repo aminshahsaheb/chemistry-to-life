@@ -152,15 +152,20 @@ def pair_inclusion_probabilities(w, kmax):
     for k = 0..kmax (zero for k < 2 and for i = j)."""
     w = np.asarray(w, dtype=float)
     P = len(w)
-    ek = elementary_symmetric(w, kmax)
     pi = np.zeros((kmax + 1, P, P))
-    for i in range(P):
-        for j in range(i + 1, P):
-            rest = np.delete(w, [i, j])
-            er = elementary_symmetric(rest, max(kmax - 2, 0))
-            for k in range(2, kmax + 1):
-                if ek[k] > 0:
-                    pi[k, i, j] = pi[k, j, i] = w[i] * w[j] * er[k - 2] / ek[k]
+    if kmax < 2:
+        return pi
+    ek = elementary_symmetric(w, kmax)
+    i, j = np.triu_indices(P, 1)
+    # e_0..e_(kmax-2) of the weights without i and j, for every pair at once: the recursion of elementary_symmetric,
+    # in the same order, with a factor 0 for the two weights of the pair (round 30; bit-identical, and tested)
+    rest = np.zeros((len(i), kmax - 1))
+    rest[:, 0] = 1.0
+    for m in range(P):
+        rest[:, 1:] = rest[:, 1:] + np.where((i == m) | (j == m), 0.0, w[m])[:, None] * rest[:, :-1]
+    for k in range(2, kmax + 1):
+        if ek[k] > 0:
+            pi[k, i, j] = pi[k, j, i] = w[i] * w[j] * rest[:, k - 2] / ek[k]
     return pi
 
 

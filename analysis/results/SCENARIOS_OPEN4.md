@@ -1,6 +1,7 @@
 # Independent error scenarios for Track B (OPEN-4)
 
-Status: **written down, not implemented, not run.** No result exists for any scenario in this file.
+Status: **implemented in `analysis/open4_scenarios.py` (round 30).** The first run is recorded in
+`analysis/results/OPEN4_RESULT_run1.md`. Synthetic reads only.
 
 The three generators A, B and C are GPT's (round 28, `rounds/raw/round28_gpt_reply_fa.md`), asked for because a
 scenario that tests a rule should not be designed by the person who wrote the rule. He states that none of them was
@@ -32,17 +33,24 @@ threshold is built on them.**
   (probabilities 0.5, 0.3, 0.2), start uniform in the 45-nt window; inside it each position is substituted with
   probability 0.30. The segment is not aligned to a triplet or hexamer boundary.
 
-## Points the text of the generators leaves open (defaults proposed by Claude, waiting for GPT)
+## Points settled in round 29
 
-Nothing is implemented until GPT has answered or the maintainer has accepted the defaults.
+GPT accepted the three generators and the eight defaults Claude had proposed, and added these clarifications
+(`rounds/raw/round29_gpt_reply_fa.md`, section 4).
 
-| point | proposed default |
+| point | rule |
 |---|---|
-| which positions get errors, and where indels fall | the 45 window positions of the reference; the primer sites stay exact |
-| what a generator returns | full 74-nt products written in the orientation of the FASTA records, so that steps 1 and 2 run on them |
-| A: index i in the sine | the window position, 0 to 44; φ uniform on [0, 17) |
-| A: more than one indel in a read | applied one after another, each at a uniform place of the window of the current read |
-| C: segment at the end of the window | the start is uniform over the places where the whole segment fits in the window |
-| C: background inside a segment | replaced by the 0.30, not added to it |
-| (+) geometry | the same rules over the 45 window positions, the hexamer included |
-| seeds | the first 8 bytes of sha256 of the text `OPEN4|<generator>|<strand>|<repetition>` |
+| where errors are made | in the reference orientation on the 74-nt product, then reverse-complemented to the orientation of the FASTA records; both primer sites stay exact in every generator |
+| A: index in the sine | the 0-based place in the window, 0 to 44; φ uniform on [0, 17), one per repetition, the same for all its reads |
+| A: order | substitutions on the 45 places first, then K ~ Poisson(0.01) indels applied one after another to the current window; insertion and deletion equally likely; an insertion goes into any of the gaps of the window (46 before any change), a deletion removes any current window base |
+| C: inside a segment | 0.30 replaces the background rate; outside it stays 0.002; the start is uniform over the places where the whole segment fits |
+| seeds | `int.from_bytes(sha256("OPEN4|<generator>|<strand>|<repetition>")[:8], "big")`; random numbers from `numpy.random.default_rng` (PCG64) |
+| (+) geometry | errors over all 45 window places, the hexamer included; the hexamer is taken out only in the triplet statistic |
+
+One choice is Claude's and was not in either text: the base of an insertion is drawn uniformly from A, C, G, T.
+
+## What a run computes
+
+Step 2 decides which records reach S0-direct. The four rules of `analysis/selection_bias.py` divide them
+("registered" is S0-model; see [OPEN-7] in `PREREG.md`), section 5 is computed for all four, sections 6 and 7 for
+"registered" and "saving 0". Every data set writes its own file, a failed one included.

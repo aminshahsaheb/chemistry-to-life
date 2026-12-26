@@ -1592,3 +1592,21 @@ def test_gpt_boundary_program_reproduces_the_holdout_and_public_outputs(tmp_path
                              cwd=tmp_path, timeout=600)
         assert run.returncode == 0, run.stderr
         assert out.read_bytes() == expected.read_bytes()
+
+
+def test_vectorised_pair_probabilities_equal_the_pair_by_pair_recursion():
+    """Round 30: pair_inclusion_probabilities treats all pairs at once. The version before it, one pair at a time with
+    the two weights deleted, is written out here and must give the same numbers, bit for bit."""
+    from analysis import within_triplet_test as W
+    rng = np.random.default_rng(30)
+    for P, kmax in ((45, 0), (45, 1), (45, 2), (45, 7), (45, 45), (39, 20), (6, 3)):
+        w = rng.gamma(2.0, 0.01, size=P)
+        ek = W.elementary_symmetric(w, kmax)
+        expected = np.zeros((kmax + 1, P, P))
+        for i in range(P):
+            for j in range(i + 1, P):
+                er = W.elementary_symmetric(np.delete(w, [i, j]), max(kmax - 2, 0))
+                for k in range(2, kmax + 1):
+                    if ek[k] > 0:
+                        expected[k, i, j] = expected[k, j, i] = w[i] * w[j] * er[k - 2] / ek[k]
+        assert np.array_equal(W.pair_inclusion_probabilities(w, kmax), expected), (P, kmax)
