@@ -1,0 +1,59 @@
+{
+ "B": {
+  "null": 1000,
+  "recurrence_other": 1000,
+  "recurrence_primary": 10000
+ },
+ "alignment_spec_sha256": "a8d2fa787a9f879cf14091a6fb03a712b6f3a699ef83b3a5ae6e9608c36285e0",
+ "archive_file": "synthetic.zip",
+ "command": [
+  "python3",
+  "-I",
+  "-B",
+  "run.py",
+  "<checkout>",
+  "round30_track_b03_synthetic_reads.tsv",
+  "output"
+ ],
+ "commit": "b061dd42534eb416644c7f189fbeb14fa48a809b",
+ "finished_utc": "2026-12-26T08:33:46+00:00",
+ "isolated_mode": true,
+ "jobs": 1,
+ "local_changes": [],
+ "machine": "x86_64",
+ "manifest_sha256": "8d4eae9c410aa3fc15e1cb6bd4b1a5f996f118dbd03344dcdf5fb88f6c429836",
+ "memberships_sha256": "3b92f30258c01fe3ec59bcfcf9396362fc16b63d089afa2fda5f128246132033",
+ "numpy": "2.5.3",
+ "outputs": {
+  "report.md": "d95f74a8cfc0b540a20ca7043cf7d77bb2cde409e4795146b77944f4b42a02f4",
+  "statistics.json": "1a00535a86da0a50d88b14a08c5a7fa5ba01a9e56061281b4a1978c25ca4b3f3",
+  "tables.tsv": "1f2be0682172ab8a2304e988c71b8bc220f3c7b2c08b22745a2b836e918a6aab"
+ },
+ "prereg_sha256": "7133884c0152e6b68b9171b99193f616afdf4a5b3f388899d8a2cae7dc1f4453",
+ "python": "3.13.18",
+ "registered_B": true,
+ "schema": "track_b_run_report/1",
+ "script_sha256": {
+  "analysis/alignment_signature.py": "f720fbd6a4a43bf7f5a904c59bd4afe01a34060a7da0817f3d17bb1e352bc0df",
+  "analysis/stage_a_inventory.py": "0c7f2cab519c6500d1ba3c1f4c0002584ae32cb73940e44f34f1b9cb6c8fb414",
+  "analysis/track_a_authors_filter.py": "027113cfccc819d01d371928451240ebc51dde5681d709081c878d1d0eb755bc",
+  "analysis/track_b_00_register.py": "5f65c25be8893f1a57d0b13af7f85693eef8cb36bd17f94a2558b1ab83eb96f0",
+  "analysis/track_b_01_align.py": "8f889163bad6cf850c14dddd70246cb0d8bc16333720f3657459c390055394f4",
+  "analysis/track_b_02_sets.py": "80cf46a552d558545a87ab7836e73be12302493c824da591bed8a772289f9328",
+  "analysis/track_b_03_report.py": "0996696ca16275c051edcf4120c857766452d820f5f53f66838be2a053dd6f1b",
+  "analysis/track_b_io.py": "d94d7eb8248efeaaa4bdd1cc8a141ad18414733784d5eeef6d6ccc731cf7ea06",
+  "analysis/within_triplet_test.py": "ff9dd2600fb3b258be1796a760a6db5fad66d3de16ee379e047d0e2a7683aeb0"
+ },
+ "seeds": {
+  "null": 1,
+  "null_second": 11,
+  "recurrence": 2,
+  "recurrence_second": 12
+ },
+ "sets_sha256": "d5860d8154fb2d3ff95376e76ed1e0ba2e9b3ca77465ab1a85dea7cc8f242daf",
+ "started_utc": "2026-12-26T08:30:58+00:00",
+ "step": "03_report",
+ "system": "Linux",
+ "tables_only": false,
+ "tree": "clean"
+}
