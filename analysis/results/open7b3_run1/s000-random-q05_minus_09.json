@@ -1,0 +1,181 @@
+{
+ "arm": "s000-random-q05",
+ "pair_reads_by_distance": {
+  "2": 370,
+  "3+": 2227
+ },
+ "pairs_that_changed_nothing": 0,
+ "reads": 50000,
+ "reads_checked_against_step_2": 250,
+ "reads_without_pair": {
+  "D": null,
+  "E": null,
+  "N": 47403,
+  "R0": null,
+  "R1": null,
+  "R2": null,
+  "reads_2plus": 0
+ },
+ "repetition": 9,
+ "seed": 2856718609048770405,
+ "sets": {
+  "S0-anchor": {
+   "D": 1.9195355367689733,
+   "E": 1.404758140848013,
+   "N": 47613,
+   "R0": 5.491082810101166,
+   "R1": 4.071174131950227,
+   "R2": 4.197050566576554,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 165,
+    "3+": 45
+   },
+   "reads_2plus": 210,
+   "saving1_members": 0,
+   "share_of_pair_reads": 0.08086253369272237,
+   "tied_members": 165,
+   "with_pair": 210
+  },
+  "S0-direct": {
+   "D": 0.5892379316264671,
+   "E": 1.0757950736311819,
+   "N": 50000,
+   "R0": 1.6675120669225862,
+   "R1": 1.5530668124347549,
+   "R2": 1.6204825466150363,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 370,
+    "3+": 2227
+   },
+   "reads_2plus": 2597,
+   "saving1_members": 205,
+   "share_of_pair_reads": 1.0,
+   "tied_members": 165,
+   "with_pair": 2597
+  },
+  "S0-model": {
+   "D": 1.188719799773868,
+   "E": 1.5601770302574198,
+   "N": 47448,
+   "R0": 4.026338643796862,
+   "R1": 2.52944702035742,
+   "R2": 2.9397405455312557,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 43,
+    "3+": 2
+   },
+   "reads_2plus": 45,
+   "saving1_members": 0,
+   "share_of_pair_reads": 0.01732768579129765,
+   "tied_members": 0,
+   "with_pair": 45
+  },
+  "S0-save1": {
+   "D": 2.3587545819472653,
+   "E": 1.3698180434322085,
+   "N": 47818,
+   "R0": 5.521969890715189,
+   "R1": 4.165548997392963,
+   "R2": 4.301146391227967,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 288,
+    "3+": 127
+   },
+   "reads_2plus": 415,
+   "saving1_members": 205,
+   "share_of_pair_reads": 0.15979976896418946,
+   "tied_members": 165,
+   "with_pair": 415
+  },
+  "S1": {
+   "D": 1.188719799773868,
+   "E": 1.5601770302574198,
+   "N": 47448,
+   "R0": 4.026338643796862,
+   "R1": 2.52944702035742,
+   "R2": 2.9397405455312557,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 43,
+    "3+": 2
+   },
+   "reads_2plus": 45,
+   "saving1_members": 0,
+   "share_of_pair_reads": 0.01732768579129765,
+   "tied_members": 0,
+   "with_pair": 45
+  },
+  "S1-anchor": {
+   "D": 1.9195355367689733,
+   "E": 1.404758140848013,
+   "N": 47613,
+   "R0": 5.491082810101166,
+   "R1": 4.071174131950227,
+   "R2": 4.197050566576554,
+   "members_without_pair": {
+    "D": null,
+    "E": null,
+    "N": 47403,
+    "R0": null,
+    "R1": null,
+    "R2": null,
+    "reads_2plus": 0
+   },
+   "pair_members_by_distance": {
+    "2": 165,
+    "3+": 45
+   },
+   "reads_2plus": 210,
+   "saving1_members": 0,
+   "share_of_pair_reads": 0.08086253369272237,
+   "tied_members": 165,
+   "with_pair": 210
+  }
+ },
+ "strand": "minus",
+ "with_pair": 2597
+}

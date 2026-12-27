@@ -1,6 +1,6 @@
 # Freeze checklist for PREREG (Track B, gate 2)
 
-State at round 31 (2026-12-26). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); the changes of round 31 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
+State at round 32 (2026-12-27). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); of the changes of round 31 he checked the expected rows with his own program (`rounds/raw/round31_gpt_reply_fa.md`, C-191); the changes of round 32 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
 
 Status: **done** (a test or a file shows it), **reported** (stated by one analyst, not reproduced by the other), **open** (not done).
 
@@ -28,7 +28,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | exact sampler and E_ab on several enumerable cases, not only L = 12 | done | `test_exact_null_on_several_fully_enumerable_cases`, `test_toy_case_L12_full_enumeration_matches_the_table_of_gpt_and_both_samplers` |
 | a block with no error | done | `test_exact_null_on_several_fully_enumerable_cases` (rates at the clip floor) |
 | every error in one block | done | `test_data_with_every_error_in_one_block` |
-| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185) and his OPEN-7 generators (`open7_scenarios.py`, `OPEN7_RESULT_run1.md`, C-187 to C-189); he has not reproduced either run |
+| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185) his OPEN-7 generators (`open7_scenarios.py`, `OPEN7_RESULT_run1.md`, C-187 to C-189) and his boundary pairs (`open7b3_scenarios.py`, `OPEN7B3_RESULT_run1.md`, C-194, C-195); he has not reproduced any of these runs |
 
 ## Registration and read sets
 
@@ -45,7 +45,11 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | every read traceable; sets reconciled; one status code per record | done for the sets on synthetic reads | `test_registration_and_sets_from_one_end_to_the_other`, `test_status_and_membership_invariants_on_random_records` |
 | tables, haplotypes, statistics and report (`track_b_03_report.py`) | done on synthetic reads, not reviewed | `test_tables_reproduce_the_expected_answers_of_the_second_analyst` (not blind, X-66), `test_end_to_end_report_is_reproducible_and_marks_test_runs`, `test_report_refuses_inputs_that_do_not_belong_together` |
 | end-to-end run on a synthetic archive of the real layout | done, not reviewed | `test_a_generated_archive_goes_through_steps_0_2_and_3` |
-| a primary positional set, or a reading rule for two of them, decided (neither alignment rule is free of bias) | **open** | [OPEN-7] of PREREG section 3; `SELECTION_BIAS_round30.txt`, `OPEN7_RESULT_run1.md` (ledger C-183, C-187 to C-190, D-19) |
+| primary positional sets named | done (draft) | S0-model and S0-anchor side by side, S0-save1 as sensitivity (PREREG section 3, v0.15, D-19) |
+| expected rows for all six positional sets from a program the author did not write | **open** | GPT's program covers S0-direct, S0-model, S1 and S2 and the matrix tables (C-191); S0-anchor, S0-save1 and S1-anchor are not covered |
+| reading rule for the two co-primary sets, with a qualitative difference defined in numbers | **open** | [OPEN-7]; `SELECTION_BIAS_round30.txt`, `OPEN7_RESULT_run1.md` (C-183, C-187 to C-190) |
+| safeguard against compensating deletion and insertion pairs | **open** | boundary pairs raise E as well as R0 (`OPEN7B3_RESULT_run1.md`, C-194, C-195; post hoc C-196) |
+| condition under which E is estimable | **open** | [OPEN-8] of PREREG section 5 (post hoc, C-197) |
 | review of the whole path by somebody who did not write it | open | |
 
 ## Record at the freeze
@@ -56,7 +60,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | command, seeds, environment and isolated mode in a run report | done for steps 0, 2 and 3 | `run_report.json` of the three scripts |
 | status of the null batch with seed 21366217 | done | `missing` (C-135); rule for null batches in PREREG section 8 |
 | final hashes of code and inputs in the `PREREG FROZEN` commit; exact versions of PREREG and ALIGNMENT_SPEC | open | at the freeze |
-| `RESULTS.md` with evidence, synthetic computations and what was not done | open | at the freeze |
+| `RESULTS.md` with evidence, synthetic computations and what was not done | open: written in round 32, to be brought up to date at the freeze | `RESULTS.md` |
 
 ## Not required while the labels stay inactive
 

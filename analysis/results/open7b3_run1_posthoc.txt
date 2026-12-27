@@ -1,0 +1,23 @@
+POST HOC. data sets: 240
+
+(a) both S0-model and S0-anchor show R0 above the floor and E above 1
+    rate   data sets   R0>1   R0>1.5   R0>2
+    s000          80     44     44     36
+    s005          80     55     49     35
+    s020          80      0      0      0
+
+(b) E over the reads that carry no pair (independent errors)
+    s000: estimable in 0 of 80; none; below 0: 0; above 1.15: 0
+    s005: estimable in 34 of 80; -2.46 to 1.97; below 0: 12; above 1.15: 7
+    s020: estimable in 10 of 80; -0.52 to 0.93; below 0: 4; above 1.15: 0
+
+(c) null standard errors at p = 0.005, reads without a pair
+    arm              strand      N  reads_2plus  se(R0)  se(R1)  se(R2)
+    s005-copy-q05    minus  47453         1052   0.131   0.136   0.136
+    s005-copy-q05    plus   47430          778   0.141   0.154   0.154
+    s005-copy-q20    minus  40101          876   0.144   0.150   0.149
+    s005-copy-q20    plus   40109          666   0.154   0.168   0.168
+    s005-random-q05  minus  47483          951   0.138   0.143   0.144
+    s005-random-q05  plus   47566          804   0.142   0.155   0.155
+    s005-random-q20  minus  40034          870   0.145   0.150   0.150
+    s005-random-q20  plus   39908          649   0.157   0.172   0.172
