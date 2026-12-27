@@ -1,0 +1,665 @@
+{
+ "archive": {
+  "directory_entries": 0,
+  "doi": "10.5281/zenodo.13891380",
+  "integrity": "every member was read to the end and passed its CRC32 check",
+  "md5": "be77edb1d06022e333860e20b96d2188",
+  "md5_matches_published": true,
+  "members": 10,
+  "name": "fidelity_zenodo.zip",
+  "published_md5": "be77edb1d06022e333860e20b96d2188",
+  "record_version": "not_resolved",
+  "record_version_note": "the archive carries no version label; the record is named by DOI and published md5",
+  "sha256": "23641c8f00e00a7c3d66287844a2bae639c3d00e8a881dd8af8960e6cb5d8514",
+  "size": 4046,
+  "uncompressed_size": 17553,
+  "url": "https://zenodo.org/records/13891380"
+ },
+ "expected_files": {
+  "ambiguous": [],
+  "missing": []
+ },
+ "fasta": [
+  {
+   "base_counts": {
+    "A": 9,
+    "C": 24,
+    "G": 26,
+    "T": 15,
+    "other": {}
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": []
+   },
+   "length_distribution": [
+    [
+     74,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 0,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45minusref.fasta",
+   "records": 1,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 15,
+    "C": 22,
+    "G": 28,
+    "T": 9,
+    "other": {}
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": []
+   },
+   "length_distribution": [
+    [
+     74,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 1,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45plusref.fasta",
+   "records": 1,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 476,
+    "C": 772,
+    "G": 759,
+    "T": 298,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 2,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusby5TU_NNN.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 476,
+    "C": 772,
+    "G": 759,
+    "T": 298,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 3,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusby5TU_def.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 476,
+    "C": 772,
+    "G": 759,
+    "T": 298,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 4,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusbyQT_NNN.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 476,
+    "C": 772,
+    "G": 759,
+    "T": 298,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 5,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusbyQT_def.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 293,
+    "C": 844,
+    "G": 687,
+    "T": 481,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 6,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusby5TU_def.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 293,
+    "C": 844,
+    "G": 687,
+    "T": 481,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 7,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusby5TU_defhex.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  },
+  {
+   "base_counts": {
+    "A": 293,
+    "C": 844,
+    "G": 687,
+    "T": 481,
+    "other": {
+     "N": 1
+    }
+   },
+   "empty_lines": 0,
+   "invalid": {
+    "empty_identifier": [],
+    "empty_sequence": [],
+    "letter_outside_ACGT": [
+     [
+      27,
+      27
+     ]
+    ]
+   },
+   "length_distribution": [
+    [
+     73,
+     1
+    ],
+    [
+     74,
+     28
+    ],
+    [
+     75,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ],
+   "lines_with_cr": 0,
+   "member": 8,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusbyQT_defhex.fasta",
+   "records": 31,
+   "repeated_identifier": []
+  }
+ ],
+ "members": [
+  {
+   "compressed_size": 54,
+   "crc32": "21a3ecf4",
+   "flags": [],
+   "id": 0,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45minusref.fasta",
+   "sha256": "311c7112be055be270c5656f3c11838816db1938c0202a1ccf862eb2e071eee3",
+   "size": 82
+  },
+  {
+   "compressed_size": 53,
+   "crc32": "8a948820",
+   "flags": [],
+   "id": 1,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45plusref.fasta",
+   "sha256": "0b9beb5c8000625d183369e5ed258c0960bf0c54a016d38e80fe5256aeecccc8",
+   "size": 81
+  },
+  {
+   "compressed_size": 244,
+   "crc32": "5d717f4b",
+   "flags": [],
+   "id": 2,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusby5TU_NNN.fasta",
+   "sha256": "fda6b748d20c2cb65436145801e61ea41669360ee60c679201842292722035ad",
+   "size": 2482
+  },
+  {
+   "compressed_size": 244,
+   "crc32": "5d717f4b",
+   "flags": [],
+   "id": 3,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusby5TU_def.fasta",
+   "sha256": "fda6b748d20c2cb65436145801e61ea41669360ee60c679201842292722035ad",
+   "size": 2482
+  },
+  {
+   "compressed_size": 244,
+   "crc32": "5d717f4b",
+   "flags": [],
+   "id": 4,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusbyQT_NNN.fasta",
+   "sha256": "fda6b748d20c2cb65436145801e61ea41669360ee60c679201842292722035ad",
+   "size": 2482
+  },
+  {
+   "compressed_size": 244,
+   "crc32": "5d717f4b",
+   "flags": [],
+   "id": 5,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTminusbyQT_def.fasta",
+   "sha256": "fda6b748d20c2cb65436145801e61ea41669360ee60c679201842292722035ad",
+   "size": 2482
+  },
+  {
+   "compressed_size": 247,
+   "crc32": "41ee7609",
+   "flags": [],
+   "id": 6,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusby5TU_def.fasta",
+   "sha256": "5281d1089de768a77d6f39076ef7cee295c1ebd66c26bc2beca72f916455b04c",
+   "size": 2482
+  },
+  {
+   "compressed_size": 247,
+   "crc32": "41ee7609",
+   "flags": [],
+   "id": 7,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusby5TU_defhex.fasta",
+   "sha256": "5281d1089de768a77d6f39076ef7cee295c1ebd66c26bc2beca72f916455b04c",
+   "size": 2482
+  },
+  {
+   "compressed_size": 247,
+   "crc32": "41ee7609",
+   "flags": [],
+   "id": 8,
+   "macos_metadata": false,
+   "path": "fidelity_zenodo/self_analysis_zenodo/processed_self/QTplusbyQT_defhex.fasta",
+   "sha256": "5281d1089de768a77d6f39076ef7cee295c1ebd66c26bc2beca72f916455b04c",
+   "size": 2482
+  },
+  {
+   "compressed_size": 18,
+   "crc32": "94b3f770",
+   "flags": [],
+   "id": 9,
+   "macos_metadata": true,
+   "path": "__MACOSX/fidelity_zenodo/self_analysis_zenodo/processed_self/._QTminusbyQT_def.fasta",
+   "sha256": "908be9032a359ae629f6b04927c044d1194338db4cf2d8b12daa09741d1db85e",
+   "size": 16
+  }
+ ],
+ "record_index": {
+  "columns": [
+   "member",
+   "record",
+   "identifier",
+   "length",
+   "valid",
+   "repeated_identifier"
+  ],
+  "escaping": "bytes outside printable ASCII as \\xNN, a backslash doubled",
+  "file": "record_index.tsv",
+  "identifier_rule": "the whole header line after '>', not cut at the first space",
+  "record_hashes": false,
+  "records": 219,
+  "sha256": "678c3e65bc239dc3ef4fb6bc737a7acbed130d199c77f4f8bb9e494c191993e5"
+ },
+ "references": [
+  {
+   "coordinates": "0-based, half-open positions of the reference",
+   "equals_pipeline_reference": true,
+   "hexamer": null,
+   "id": "minus",
+   "identifier": "minus",
+   "length": 74,
+   "member": 0,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45minusref.fasta",
+   "records": 1,
+   "sequence": "GGGCTGCCAACCGGGGCGGGCTCGATTCCGTTATCAATGTCCGACTGCGCTGCCCTGCGGGTCGGCATGGCATC",
+   "sequence_sha256": "78ee06bf27f03ce9b45f0e2a3b596dc0151fbb4348fd612d6342ccbd42ba8a36",
+   "triplets": [
+    [
+     13,
+     16
+    ],
+    [
+     16,
+     19
+    ],
+    [
+     19,
+     22
+    ],
+    [
+     22,
+     25
+    ],
+    [
+     25,
+     28
+    ],
+    [
+     28,
+     31
+    ],
+    [
+     31,
+     34
+    ],
+    [
+     34,
+     37
+    ],
+    [
+     37,
+     40
+    ],
+    [
+     40,
+     43
+    ],
+    [
+     43,
+     46
+    ],
+    [
+     46,
+     49
+    ],
+    [
+     49,
+     52
+    ],
+    [
+     52,
+     55
+    ],
+    [
+     55,
+     58
+    ]
+   ],
+   "window": [
+    13,
+    58
+   ]
+  },
+  {
+   "coordinates": "0-based, half-open positions of the reference",
+   "equals_pipeline_reference": true,
+   "hexamer": [
+    34,
+    40
+   ],
+   "id": "plus",
+   "identifier": "plus",
+   "length": 74,
+   "member": 1,
+   "path": "fidelity_zenodo/self_analysis_zenodo/QT45plusref.fasta",
+   "records": 1,
+   "sequence": "GGGCTGCCAACCGGGCAGGGCAGCGCAGTCGGACATTGATAACGGAATCGAGCCCGCCGGGTCGGCATGGCATC",
+   "sequence_sha256": "6ebc45472bdc32e9ea12ec5a714a45f76dccb4d6cb823b3da297e92a05e0e9d4",
+   "triplets": [
+    [
+     13,
+     16
+    ],
+    [
+     16,
+     19
+    ],
+    [
+     19,
+     22
+    ],
+    [
+     22,
+     25
+    ],
+    [
+     25,
+     28
+    ],
+    [
+     28,
+     31
+    ],
+    [
+     31,
+     34
+    ],
+    [
+     40,
+     43
+    ],
+    [
+     43,
+     46
+    ],
+    [
+     46,
+     49
+    ],
+    [
+     49,
+     52
+    ],
+    [
+     52,
+     55
+    ],
+    [
+     55,
+     58
+    ]
+   ],
+   "window": [
+    13,
+    58
+   ]
+  }
+ ],
+ "schema": "track_b_register/2"
+}

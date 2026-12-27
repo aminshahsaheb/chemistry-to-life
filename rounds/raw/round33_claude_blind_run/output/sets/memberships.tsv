@@ -1,0 +1,218 @@
+member	record	status	d2	d2_repeat	span_length	s0_direct	s0_model	s1	s2	s2_nomerge	s0_anchor	s0_save1	s1_anchor
+2	1	8	1	0	74	in	in	in	in	in	in	in	in
+2	2	8	1	0	74	in	in	in	in	in	in	in	in
+2	3	8	1	0	74	in	in	in	in	in	in	in	in
+2	4	8	1	0	74	in	in	in	in	in	in	in	in
+2	5	8	1	0	74	in	in	in	in	in	in	in	in
+2	6	8	1	0	74	in	in	in	in	in	in	in	in
+2	7	8	1	0	74	in	in	in	in	in	in	in	in
+2	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+2	9	8	1	0	74	in	in	in	in	in	in	in	in
+2	10	8	1	0	74	in	in	in	in	in	in	in	in
+2	11	8	1	0	74	in	in	in	in	in	in	in	in
+2	12	8	1	0	74	in	in	in	in	in	in	in	in
+2	13	8	1	0	74	in	in	in	in	in	in	in	in
+2	14	8	1	0	74	in	in	in	in	in	in	in	in
+2	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+2	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+2	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+2	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+2	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+2	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+2	21	8	1	0	74	in	in	in	in	in	in	in	in
+2	22	8	1	0	74	in	in	in	in	in	in	in	in
+2	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+2	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+2	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+2	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+2	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+2	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+2	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+2	30	8	1	0	74	in	in	in	in	in	in	in	in
+2	31	8	1	0	74	in	in	in	in	in	in	in	in
+3	1	8	1	0	74	in	in	in	in	in	in	in	in
+3	2	8	1	0	74	in	in	in	in	in	in	in	in
+3	3	8	1	0	74	in	in	in	in	in	in	in	in
+3	4	8	1	0	74	in	in	in	in	in	in	in	in
+3	5	8	1	0	74	in	in	in	in	in	in	in	in
+3	6	8	1	0	74	in	in	in	in	in	in	in	in
+3	7	8	1	0	74	in	in	in	in	in	in	in	in
+3	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+3	9	8	1	0	74	in	in	in	in	in	in	in	in
+3	10	8	1	0	74	in	in	in	in	in	in	in	in
+3	11	8	1	0	74	in	in	in	in	in	in	in	in
+3	12	8	1	0	74	in	in	in	in	in	in	in	in
+3	13	8	1	0	74	in	in	in	in	in	in	in	in
+3	14	8	1	0	74	in	in	in	in	in	in	in	in
+3	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+3	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+3	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+3	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+3	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+3	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+3	21	8	1	0	74	in	in	in	in	in	in	in	in
+3	22	8	1	0	74	in	in	in	in	in	in	in	in
+3	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+3	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+3	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+3	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+3	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+3	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+3	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+3	30	8	1	0	74	in	in	in	in	in	in	in	in
+3	31	8	1	0	74	in	in	in	in	in	in	in	in
+4	1	8	1	0	74	in	in	in	in	in	in	in	in
+4	2	8	1	0	74	in	in	in	in	in	in	in	in
+4	3	8	1	0	74	in	in	in	in	in	in	in	in
+4	4	8	1	0	74	in	in	in	in	in	in	in	in
+4	5	8	1	0	74	in	in	in	in	in	in	in	in
+4	6	8	1	0	74	in	in	in	in	in	in	in	in
+4	7	8	1	0	74	in	in	in	in	in	in	in	in
+4	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+4	9	8	1	0	74	in	in	in	in	in	in	in	in
+4	10	8	1	0	74	in	in	in	in	in	in	in	in
+4	11	8	1	0	74	in	in	in	in	in	in	in	in
+4	12	8	1	0	74	in	in	in	in	in	in	in	in
+4	13	8	1	0	74	in	in	in	in	in	in	in	in
+4	14	8	1	0	74	in	in	in	in	in	in	in	in
+4	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+4	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+4	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+4	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+4	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+4	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+4	21	8	1	0	74	in	in	in	in	in	in	in	in
+4	22	8	1	0	74	in	in	in	in	in	in	in	in
+4	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+4	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+4	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+4	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+4	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+4	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+4	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+4	30	8	1	0	74	in	in	in	in	in	in	in	in
+4	31	8	1	0	74	in	in	in	in	in	in	in	in
+5	1	8	1	0	74	in	in	in	in	in	in	in	in
+5	2	8	1	0	74	in	in	in	in	in	in	in	in
+5	3	8	1	0	74	in	in	in	in	in	in	in	in
+5	4	8	1	0	74	in	in	in	in	in	in	in	in
+5	5	8	1	0	74	in	in	in	in	in	in	in	in
+5	6	8	1	0	74	in	in	in	in	in	in	in	in
+5	7	8	1	0	74	in	in	in	in	in	in	in	in
+5	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+5	9	8	1	0	74	in	in	in	in	in	in	in	in
+5	10	8	1	0	74	in	in	in	in	in	in	in	in
+5	11	8	1	0	74	in	in	in	in	in	in	in	in
+5	12	8	1	0	74	in	in	in	in	in	in	in	in
+5	13	8	1	0	74	in	in	in	in	in	in	in	in
+5	14	8	1	0	74	in	in	in	in	in	in	in	in
+5	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+5	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+5	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+5	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+5	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+5	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+5	21	8	1	0	74	in	in	in	in	in	in	in	in
+5	22	8	1	0	74	in	in	in	in	in	in	in	in
+5	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+5	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+5	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+5	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+5	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+5	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+5	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+5	30	8	1	0	74	in	in	in	in	in	in	in	in
+5	31	8	1	0	74	in	in	in	in	in	in	in	in
+6	1	8	1	0	74	in	in	in	in	in	in	in	in
+6	2	8	1	0	74	in	in	in	in	in	in	in	in
+6	3	8	1	0	74	in	in	in	in	in	in	in	in
+6	4	8	1	0	74	in	in	in	in	in	in	in	in
+6	5	8	1	0	74	in	in	in	in	in	in	in	in
+6	6	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	7	8	1	0	74	in	in	in	in	in	in	in	in
+6	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	9	8	1	0	74	in	in	in	in	in	in	in	in
+6	10	8	1	0	74	in	in	in	in	in	in	in	in
+6	11	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	12	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	13	8	1	0	74	in	in	in	in	in	in	in	in
+6	14	8	1	0	74	in	in	in	in	in	in	in	in
+6	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+6	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+6	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+6	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+6	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+6	21	8	1	0	74	in	in	in	in	in	in	in	in
+6	22	8	1	0	74	in	in	in	in	in	in	in	in
+6	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+6	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+6	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+6	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+6	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+6	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+6	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+6	30	8	1	0	74	in	in	in	in	in	in	in	in
+6	31	8	1	0	74	in	in	in	in	in	in	in	in
+7	1	8	1	0	74	in	in	in	in	in	in	in	in
+7	2	8	1	0	74	in	in	in	in	in	in	in	in
+7	3	8	1	0	74	in	in	in	in	in	in	in	in
+7	4	8	1	0	74	in	in	in	in	in	in	in	in
+7	5	8	1	0	74	in	in	in	in	in	in	in	in
+7	6	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	7	8	1	0	74	in	in	in	in	in	in	in	in
+7	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	9	8	1	0	74	in	in	in	in	in	in	in	in
+7	10	8	1	0	74	in	in	in	in	in	in	in	in
+7	11	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	12	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	13	8	1	0	74	in	in	in	in	in	in	in	in
+7	14	8	1	0	74	in	in	in	in	in	in	in	in
+7	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+7	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+7	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+7	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+7	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+7	21	8	1	0	74	in	in	in	in	in	in	in	in
+7	22	8	1	0	74	in	in	in	in	in	in	in	in
+7	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+7	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+7	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+7	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+7	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+7	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+7	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+7	30	8	1	0	74	in	in	in	in	in	in	in	in
+7	31	8	1	0	74	in	in	in	in	in	in	in	in
+8	1	8	1	0	74	in	in	in	in	in	in	in	in
+8	2	8	1	0	74	in	in	in	in	in	in	in	in
+8	3	8	1	0	74	in	in	in	in	in	in	in	in
+8	4	8	1	0	74	in	in	in	in	in	in	in	in
+8	5	8	1	0	74	in	in	in	in	in	in	in	in
+8	6	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	7	8	1	0	74	in	in	in	in	in	in	in	in
+8	8	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	9	8	1	0	74	in	in	in	in	in	in	in	in
+8	10	8	1	0	74	in	in	in	in	in	in	in	in
+8	11	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	12	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	13	8	1	0	74	in	in	in	in	in	in	in	in
+8	14	8	1	0	74	in	in	in	in	in	in	in	in
+8	15	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	16	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	several_classes	several_classes	in	in	in
+8	17	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+8	18	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	several_classes	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+8	19	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	in	gap_cheaper
+8	20	8	1	0	74	in	internal_indel_or_ambiguous	gap_ambiguous	in	in	gap_cheaper	gap_cheaper_by_2_or_more	gap_cheaper
+8	21	8	1	0	74	in	in	in	in	in	in	in	in
+8	22	8	1	0	74	in	in	in	in	in	in	in	in
+8	23	4	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+8	24	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+8	25	5	0	0		not_d2	not_d2	in	primer_missing	primer_missing	not_d2	not_d2	in
+8	26	2	1	1	74	in	primer_repeat	several_candidates	primer_repeat	primer_repeat	primer_repeat	primer_repeat	several_candidates
+8	27	1	1	0	74	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record	invalid_record
+8	28	7	0	0	73	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+8	29	7	0	0	75	not_d2	not_d2	span_not_74	in	in	not_d2	not_d2	span_not_74
+8	30	8	1	0	74	in	in	in	in	in	in	in	in
+8	31	8	1	0	74	in	in	in	in	in	in	in	in
