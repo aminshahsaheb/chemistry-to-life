@@ -74,6 +74,27 @@ def test_tables_reproduce_the_expected_answers_of_the_second_analyst(tmp_path):
     assert "Tables only" in (out / "report.md").read_text(encoding="utf-8")
 
 
+def test_tables_keep_agreeing_with_the_seven_sets_of_the_second_analyst(tmp_path):
+    """The 62 records of round 30 and GPT's round-32 rows for the seven positional sets, the anchored ones included,
+    written from the text of PREREG v0.15. NOT a blind test (ledger X-70); it keeps the code from drifting away."""
+    raw = ROOT / "rounds/raw"
+    with open(raw / "round30_gpt_files/round30_track_b03_synthetic_reads.tsv", encoding="utf-8") as fh:
+        rows = [(r["strand"], r["read"] or "") for r in csv.DictReader(fh, delimiter="\t")]
+    with open(raw / "round32_gpt_files/round32_round30_expected_table_7sets.tsv", encoding="utf-8") as fh:
+        answers = list(csv.DictReader(fh, delimiter="\t"))
+    want = {(r["strand"], r["set"], r["table"], r["key"]): r["value"] for r in answers}
+    assert len(rows) == 62 and len(want) == len(answers) == 1205
+    sets, names = {r["set"] for r in answers}, {r["table"] for r in answers}
+    assert len(sets) == 7
+    _, out = pipeline(tmp_path, rows, tables_only=True)
+    mine = tables(out)
+    for name in R.SELF_FILES:
+        strand = "plus" if "plus" in name else "minus"
+        got = {(r["strand"], r["set"], r["table"], r["key"]): r["value"] for r in mine
+               if r["file"] == name and r["set"] in sets and r["table"] in names}
+        assert got == {k: v for k, v in want.items() if k[0] == strand}, name
+
+
 @pytest.mark.parametrize("strand", ["minus", "plus"])
 def test_matrix_tables_against_a_count_written_letter_by_letter(strand):
     rng = random.Random(30)

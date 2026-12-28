@@ -1,0 +1,3 @@
+translation against his function: 1500 reads, 0 costs differ, 0 path counts differ
+his CSV: 140 rows, 1400 values, 0 differences
+saved results, registered seeds, repetitions 1 to 10: 940 values, 0 differences

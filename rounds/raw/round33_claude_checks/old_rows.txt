@@ -1,0 +1,1 @@
+old rows: 754 rows of the same sets in the new table: 754 SAME

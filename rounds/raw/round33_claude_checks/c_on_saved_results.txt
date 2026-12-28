@@ -1,0 +1,10 @@
+s000 S0-model             : median C per arm and strand from -0.00 to 0.86
+s000 S0-anchor            : median C per arm and strand from 0.89 to 1.66
+s005 reads without a pair : C from -0.40 to 0.43 over 80 data sets
+s005 reads without a pair : 'R0 > 1 and C > 0' in 20 of 80 data sets
+s005 S0-model             : median C per arm and strand from -0.11 to 1.41
+s005 S0-anchor            : median C per arm and strand from 0.77 to 1.53
+s020 reads without a pair : C from -0.11 to 0.08 over 80 data sets
+s020 reads without a pair : 'R0 > 1 and C > 0' in 18 of 80 data sets
+s020 S0-model             : median C per arm and strand from -0.06 to 0.22
+s020 S0-anchor            : median C per arm and strand from 0.10 to 0.47

@@ -1,0 +1,9 @@
+N       rate    sample+R0,R1,R2 s   alignment s (reads aligned)
+45000   0.005   0.042               0.021 (988)
+45000   0.02    0.038               0.181 (10150)
+400000  0.005   0.431               0.151 (8664)
+400000  0.02    0.433               1.666 (90765)
+calibration as written, 16 cells: 1,000 core-hours (16 x 200 outer x 1999 draws x 7 files x 2 sets x 0.040 s)
+calibration as written, 32 cells: 2,001 core-hours (32 x 200 outer x 1999 draws x 7 files x 2 sets x 0.040 s)
+calibration as written, 48 cells: 3,001 core-hours (48 x 200 outer x 1999 draws x 7 files x 2 sets x 0.040 s)
+difference test on real data, 4999 draws over 2,543,032 D2 reads: about 12 core-hours

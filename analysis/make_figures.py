@@ -119,7 +119,7 @@ def fig2_ledger_growth(out):
     ax.scatter(rounds[-1:], cx[-1:], s=40, color=ORANGE, edgecolor=SURFACE, linewidth=1.2, zorder=4)
     ax.text(rounds[-1] + 0.35, cc[-1], f"Claims  {cc[-1]}", va="center", fontsize=9, color=INK, fontweight="bold")
     ax.text(rounds[-1] + 0.35, cx[-1], f"Corrections  {cx[-1]}", va="center", fontsize=9, color=INK, fontweight="bold")
-    ax.set_xlim(1, last + 5.5)
+    ax.set_xlim(1, last + 7.0)  # room for the end labels
     ax.set_ylim(0, cc[-1] * 1.08)
     ax.set_xticks(range(1, last + 1, 3) if last > 12 else rounds)
     ax.set_xlabel("round")

@@ -1,0 +1,17 @@
+== round32_open7b3_independent_check.py against analysis/within_triplet_test.py
+block_pair_moments                 parameters same; 11 of 18 code lines of his are lines of the repository function (19 lines)
+elementary_symmetric               parameters same; 2 of 5 code lines of his are lines of the repository function (5 lines)
+make_blocks                        parameters same; 8 of 12 code lines of his are lines of the repository function (10 lines)
+== round32_gpt_files/round32_open7b3_independent_check.py against analysis/track_b_02_sets.py
+main                               parameters differ; 0 of 28 code lines of his are lines of the repository function (12 lines)
+candidate_positions = candidates   parameters same; 2 of 9 code lines of his are lines of the repository function (8 lines)
+== round32_gpt_files/round32_round30_expected_table_generator.py against analysis/track_b_02_sets.py
+classify                           parameters same; 2 of 24 code lines of his are lines of the repository function (71 lines)
+main                               parameters differ; 0 of 6 code lines of his are lines of the repository function (12 lines)
+occurrences                        parameters differ; 0 of 5 code lines of his are lines of the repository function (5 lines)
+primer_candidates = candidates     parameters differ; 4 of 8 code lines of his are lines of the repository function (8 lines)
+== round31_gpt_files/round30_track_b03_expected_table_generator.py against analysis/track_b_02_sets.py
+classify                           parameters same; 1 of 17 code lines of his are lines of the repository function (71 lines)
+main                               parameters differ; 0 of 5 code lines of his are lines of the repository function (12 lines)
+occurrences                        parameters differ; 0 of 6 code lines of his are lines of the repository function (5 lines)
+primer_candidates = candidates     parameters differ; 4 of 9 code lines of his are lines of the repository function (8 lines)

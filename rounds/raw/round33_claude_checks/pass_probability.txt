@@ -1,0 +1,8 @@
+exact   200 outer: at most  3 positives (1.5%); true rate 2.5 % passes one cell with probability 0.261, all 16 cells with 4.8e-10, all 48 with 1.1e-28; true rate 5 % passes one cell with 0.009
+exact   500 outer: at most 15 positives (3.0%); true rate 2.5 % passes one cell with probability 0.809, all 16 cells with 0.033, all 48 with 3.7e-05; true rate 5 % passes one cell with 0.020
+exact  1000 outer: at most 36 positives (3.6%); true rate 2.5 % passes one cell with probability 0.987, all 16 cells with 0.8, all 48 with 0.52; true rate 5 % passes one cell with 0.021
+exact  2000 outer: at most 80 positives (4.0%); true rate 2.5 % passes one cell with probability 1.000, all 16 cells with 1, all 48 with 1; true rate 5 % passes one cell with 0.020
+Wilson  200 outer: at most  3 positives (1.5%); true rate 2.5 % passes one cell with probability 0.261, all 16 cells with 4.8e-10, all 48 with 1.1e-28; true rate 5 % passes one cell with 0.009
+Wilson  500 outer: at most 15 positives (3.0%); true rate 2.5 % passes one cell with probability 0.809, all 16 cells with 0.033, all 48 with 3.7e-05; true rate 5 % passes one cell with 0.020
+Wilson 1000 outer: at most 36 positives (3.6%); true rate 2.5 % passes one cell with probability 0.987, all 16 cells with 0.8, all 48 with 0.52; true rate 5 % passes one cell with 0.021
+Wilson 2000 outer: at most 80 positives (4.0%); true rate 2.5 % passes one cell with probability 1.000, all 16 cells with 1, all 48 with 1; true rate 5 % passes one cell with 0.020

@@ -1,6 +1,6 @@
 # Freeze checklist for PREREG (Track B, gate 2)
 
-State at round 32 (2026-12-27). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); of the changes of round 31 he checked the expected rows with his own program (`rounds/raw/round31_gpt_reply_fa.md`, C-191); the changes of round 32 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
+State at round 33 (2026-12-28). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); of the changes of round 31 he checked the expected rows with his own program (`rounds/raw/round31_gpt_reply_fa.md`, C-191); in his answer to round 32 (`rounds/raw/round32_gpt_reply_fa.md`) he extended the expected rows to the anchored sets and reproduced one arm of OPEN7-B3; the changes of round 33 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
 
 Status: **done** (a test or a file shows it), **reported** (stated by one analyst, not reproduced by the other), **open** (not done).
 
@@ -28,7 +28,7 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | exact sampler and E_ab on several enumerable cases, not only L = 12 | done | `test_exact_null_on_several_fully_enumerable_cases`, `test_toy_case_L12_full_enumeration_matches_the_table_of_gpt_and_both_samplers` |
 | a block with no error | done | `test_exact_null_on_several_fully_enumerable_cases` (rates at the clip floor) |
 | every error in one block | done | `test_data_with_every_error_in_one_block` |
-| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185) his OPEN-7 generators (`open7_scenarios.py`, `OPEN7_RESULT_run1.md`, C-187 to C-189) and his boundary pairs (`open7b3_scenarios.py`, `OPEN7B3_RESULT_run1.md`, C-194, C-195); he has not reproduced any of these runs |
+| scenarios not built to break one specific rule | reported | GPT's hidden-class and parity scenarios (C-89, C-99); his three generators implemented and run (`open4_scenarios.py`, `OPEN4_RESULT_run1.md`, C-185) his OPEN-7 generators (`open7_scenarios.py`, `OPEN7_RESULT_run1.md`, C-187 to C-189) and his boundary pairs (`open7b3_scenarios.py`, `OPEN7B3_RESULT_run1.md`, C-194, C-195); of these runs he has reproduced one arm of OPEN7-B3 (C-201) |
 
 ## Registration and read sets
 
@@ -46,10 +46,11 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | tables, haplotypes, statistics and report (`track_b_03_report.py`) | done on synthetic reads, not reviewed | `test_tables_reproduce_the_expected_answers_of_the_second_analyst` (not blind, X-66), `test_end_to_end_report_is_reproducible_and_marks_test_runs`, `test_report_refuses_inputs_that_do_not_belong_together` |
 | end-to-end run on a synthetic archive of the real layout | done, not reviewed | `test_a_generated_archive_goes_through_steps_0_2_and_3` |
 | primary positional sets named | done (draft) | S0-model and S0-anchor side by side, S0-save1 as sensitivity (PREREG section 3, v0.15, D-19) |
-| expected rows for all six positional sets from a program the author did not write | **open** | GPT's program covers S0-direct, S0-model, S1 and S2 and the matrix tables (C-191); S0-anchor, S0-save1 and S1-anchor are not covered |
-| reading rule for the two co-primary sets, with a qualitative difference defined in numbers | **open** | [OPEN-7]; `SELECTION_BIAS_round30.txt`, `OPEN7_RESULT_run1.md` (C-183, C-187 to C-190) |
-| safeguard against compensating deletion and insertion pairs | **open** | boundary pairs raise E as well as R0 (`OPEN7B3_RESULT_run1.md`, C-194, C-195; post hoc C-196) |
-| condition under which E is estimable | **open** | [OPEN-8] of PREREG section 5 (post hoc, C-197) |
+| expected rows for all seven positional sets from a program the author did not write | done; not a blind test | GPT's round-32 tables equal the output of `df4c5cb` on 62 synthetic reads, 4219 comparisons (C-198, X-70), and `classify()` on 40,000 random records (C-199); D1, D2, S2, S3 and the statistics are not covered |
+| reading rule for the two co-primary sets, with a qualitative difference defined in numbers | **open** | [OPEN-7]; a definition proposed by GPT in round 32 is not adopted (PREREG section 3, D-20, C-205) |
+| compensating deletion and insertion pairs: a safeguard, or the limit written down | done as a stated limit; no safeguard is known | PREREG section 3, v0.16 (C-202, C-203); `OPEN7B3_RESULT_run1.md` (C-194, C-195) |
+| E and its noise (post hoc, C-197) | done: E takes no part in a decision | PREREG section 5, v0.16 |
+| test of the frame contrast C against its null, calibrated before use | **open** | [OPEN-8]; GPT's plan needs repair and is too expensive on the machine used here (C-204, C-206 to C-208) |
 | review of the whole path by somebody who did not write it | open | |
 
 ## Record at the freeze

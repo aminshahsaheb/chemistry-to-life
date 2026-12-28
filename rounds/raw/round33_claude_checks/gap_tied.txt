@@ -1,0 +1,2 @@
+recounted: {'minus S0-anchor': 3, 'minus S1-anchor': 3, 'plus S0-anchor': 6, 'plus S1-anchor': 6}
+rows of the report: 14 differences: 0

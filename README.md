@@ -27,9 +27,9 @@ Languages: **English** · [فارسی](i18n/README.fa.md) · [العربية](i1
 | read the exchange itself (Persian) | [`rounds/`](rounds) |
 | reproduce a number | [`analysis/`](analysis), then `pytest` |
 
-## Where it stands (2026-12-27)
+## Where it stands (2026-12-28)
 
-Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 32.
+Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 33.
 
 ![D against its refit null on synthetic data, error rates matched](figures/fig1_d_against_null.png)
 
@@ -42,11 +42,11 @@ Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](deci
 
 ![The QT45 window and the triplet frames](figures/fig3_qt45_windows.png)
 
-**Pre-registration.** [`analysis/results/PREREG.md`](analysis/results/PREREG.md) (v0.15) is a **draft, not frozen**. It fixes the statistics before any real read is analysed, and the second analyst does not agree to a freeze yet. What has been computed, and on which data, is listed in [`RESULTS.md`](RESULTS.md); what is missing before a freeze in [`analysis/results/FREEZE_CHECKLIST.md`](analysis/results/FREEZE_CHECKLIST.md). The open points that matter most, all found on synthetic reads:
+**Pre-registration.** [`analysis/results/PREREG.md`](analysis/results/PREREG.md) (v0.16) is a **draft, not frozen**. It fixes the statistics before any real read is analysed, and the second analyst does not agree to a freeze yet. What has been computed, and on which data, is listed in [`RESULTS.md`](RESULTS.md); what is missing before a freeze in [`analysis/results/FREEZE_CHECKLIST.md`](analysis/results/FREEZE_CHECKLIST.md). The open points that matter most, all found on synthetic reads:
 
-- **Which reads enter the error matrix.** The strict rule leaves out close pairs of real substitutions; keeping ties lets in compensating deletions and insertions. No rule that looks at one read at a time separates the two, so both sets are computed ([OPEN-7]; C-183, C-187 to C-190).
-- **The frame contrast E is not a safeguard.** Three-letter deletions and insertions on triplet-block boundaries raise E as well as R0, and the two sets can agree on a signal that these pairs made (C-194 to C-196).
-- **E needs a better condition.** At low error rates the registered floor on its denominator lets noise through ([OPEN-8]; C-197).
+- **Which reads enter the error matrix.** The strict rule leaves out close pairs of real substitutions; keeping ties lets in compensating deletions and insertions. No rule that looks at one read at a time separates the two, so both sets are computed; when their results count as different is not yet defined in numbers ([OPEN-7]; C-183, C-187 to C-190, D-20).
+- **A limit of the method.** A compensating deletion and insertion can give the same 74-nt read as two substitutions. Both analysts therefore read every pattern as a statistical pattern of the reads, not as a statement about molecular events (C-194 to C-196, C-202).
+- **No calibrated test of a frame contrast yet.** The ratio E takes no part in a decision any more; the difference R0 - max(R1, R2) is the candidate, and the calibration proposed for it needs repair ([OPEN-8]; C-197, C-204, C-206 to C-208).
 
 **Earlier results** (all with their ledger ids in [`PROJECT_STATE.md`](PROJECT_STATE.md)):
 - The QT45 figures 92.6 / 94.1 / 10.9 / 43.4 % come from four different measurements.

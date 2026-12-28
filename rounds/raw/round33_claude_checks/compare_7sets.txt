@@ -1,0 +1,12 @@
+expected rows: 1205 sets: ['S0-anchor', 'S0-direct', 'S0-direct-norepeat', 'S0-model', 'S0-save1', 'S1', 'S1-anchor']
+output rows: 5542 files: ['QTminusby5TU_NNN', 'QTminusby5TU_def', 'QTminusbyQT_NNN', 'QTminusbyQT_def', 'QTplusby5TU_def', 'QTplusby5TU_defhex', 'QTplusbyQT_defhex'] sets: ['D1', 'D2', 'S0-anchor', 'S0-direct', 'S0-direct-norepeat', 'S0-model', 'S0-model+S1', 'S0-save1', 'S1', 'S1-anchor', 'S2', 'S2-candidates', 'S2-nomerge', 'S3']
+QTminusby5TU_NNN     expected 604 compared 604 missing 0 extra 0 different 0
+QTminusby5TU_def     expected 604 compared 604 missing 0 extra 0 different 0
+QTminusbyQT_NNN      expected 604 compared 604 missing 0 extra 0 different 0
+QTminusbyQT_def      expected 604 compared 604 missing 0 extra 0 different 0
+QTplusby5TU_def      expected 601 compared 601 missing 0 extra 0 different 0
+QTplusby5TU_defhex   expected 601 compared 601 missing 0 extra 0 different 0
+QTplusbyQT_defhex    expected 601 compared 601 missing 0 extra 0 different 0
+comparisons: 4219
+left out: tables his format does not define, in the four sets: {'gap_tied': 14, 'membership': 196, 'outside_d2_by_status': 14}
+left out: rows of sets his table does not cover: 1099 ['D1', 'D2', 'S0-model+S1', 'S2', 'S2-candidates', 'S2-nomerge', 'S3']

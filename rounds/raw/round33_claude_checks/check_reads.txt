@@ -1,0 +1,9 @@
+member 2 minus records 31
+member 3 minus records 31
+member 4 minus records 31
+member 5 minus records 31
+member 6 plus records 31
+member 7 plus records 31
+member 8 plus records 31
+records inside, all seven files: {'d2': 182, 'd2_repeat': 7, 's0_direct': 175, 's0_model': 110, 's0_anchor': 140, 's0_save1': 147, 's1': 131, 's1_anchor': 161}
+values checked: 1736 differences: 0

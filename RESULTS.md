@@ -1,11 +1,11 @@
 # Results so far (gate 2: the QT45 reads)
 
-What has been computed, on which kind of data, and what has not been done. State of 2026-12-27 (round 32). This page
+What has been computed, on which kind of data, and what has not been done. State of 2026-12-28 (round 33). This page
 is an index; the numbers and their limits are in the files it links, and the ledger ids are in
 [`ledger/claims.yaml`](ledger/claims.yaml).
 
 > **No read-level statistic has been computed on real reads, and no model has been fitted to them.** The
-> pre-registration ([`analysis/results/PREREG.md`](analysis/results/PREREG.md), draft v0.15) is not frozen.
+> pre-registration ([`analysis/results/PREREG.md`](analysis/results/PREREG.md), draft v0.16) is not frozen.
 
 ## 1. Real data
 
@@ -30,6 +30,9 @@ These test the method. They say nothing about what the real reads contain.
 | what does keeping ties let in (OPEN-7) | 8.5 to 16 % of reads with a compensating deletion and insertion | [`OPEN7_RESULT_run1.md`](analysis/results/OPEN7_RESULT_run1.md) (C-187 to C-189) |
 | do the report tables match an expected table made by the second analyst's own program | 2,642 comparisons, none different; four sets and the matrix tables only | [`round32_claude_table_check/`](rounds/raw/round32_claude_table_check/) (C-191 to C-193) |
 | pairs on triplet-block boundaries (OPEN7-B3) | they raise R0 and the frame contrast E; agreement of the two primary sets does not exclude them | [`OPEN7B3_RESULT_run1.md`](analysis/results/OPEN7B3_RESULT_run1.md) (C-194 to C-197) |
+| do the tables agree for the anchored sets too | 4,219 comparisons for seven sets on 62 reads and 40,000 random records, none different; not a blind test, and the second analyst's primer search follows the repository's | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-198 to C-200) |
+| does another program reproduce OPEN7-B3 | one arm reproduced; its statistic routines follow the repository's | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-201) |
+| can the contrast R0 - max(R1, R2) replace E | it is less noisy, but compensating pairs raise it too; the calibration proposed for it would reject a correct method and needs about 1,000 to 3,000 core-hours here | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-204 to C-208) |
 
 ## 3. Not done
 
@@ -37,10 +40,10 @@ These test the method. They say nothing about what the real reads contain.
 |---|---|
 | registration, read sets and report (steps 0, 2, 3) on the real archive | not run |
 | sections 5 to 7 of the PREREG on real reads | not run |
-| a rule in numbers for when S0-model and S0-anchor differ | not written ([OPEN-7]) |
-| a condition under which E is estimable | the present one lets noise through ([OPEN-8]) |
-| a safeguard against compensating pairs | none known |
-| review of the whole code path by somebody who did not write it | not done; the anchored sets are not independently checked |
+| a rule in numbers for when S0-model and S0-anchor differ | one proposed, not adopted ([OPEN-7], D-20) |
+| a calibrated test of a frame contrast | none; E takes no part in a decision any more ([OPEN-8]) |
+| a safeguard against compensating pairs | none known; written down as a limit of the method |
+| review of the whole code path by somebody who did not write it | not done; D1, D2 as a set of its own, S2, S3 and the statistics have no independent expected values |
 | freeze (`PREREG FROZEN`) | the second analyst does not agree yet |
 
 The item-by-item list is [`FREEZE_CHECKLIST.md`](analysis/results/FREEZE_CHECKLIST.md). Calculations outside gate 2
