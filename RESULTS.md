@@ -1,11 +1,11 @@
 # Results so far (gate 2: the QT45 reads)
 
-What has been computed, on which kind of data, and what has not been done. State of 2026-12-28 (round 33). This page
+What has been computed, on which kind of data, and what has not been done. State of 2026-12-28 (round 34). This page
 is an index; the numbers and their limits are in the files it links, and the ledger ids are in
 [`ledger/claims.yaml`](ledger/claims.yaml).
 
 > **No read-level statistic has been computed on real reads, and no model has been fitted to them.** The
-> pre-registration ([`analysis/results/PREREG.md`](analysis/results/PREREG.md), draft v0.16) is not frozen.
+> pre-registration ([`analysis/results/PREREG.md`](analysis/results/PREREG.md), draft v0.17) is not frozen.
 
 ## 1. Real data
 
@@ -32,7 +32,10 @@ These test the method. They say nothing about what the real reads contain.
 | pairs on triplet-block boundaries (OPEN7-B3) | they raise R0 and the frame contrast E; agreement of the two primary sets does not exclude them | [`OPEN7B3_RESULT_run1.md`](analysis/results/OPEN7B3_RESULT_run1.md) (C-194 to C-197) |
 | do the tables agree for the anchored sets too | 4,219 comparisons for seven sets on 62 reads and 40,000 random records, none different; not a blind test, and the second analyst's primer search follows the repository's | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-198 to C-200) |
 | does another program reproduce OPEN7-B3 | one arm reproduced; its statistic routines follow the repository's | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-201) |
-| can the contrast R0 - max(R1, R2) replace E | it is less noisy, but compensating pairs raise it too; the calibration proposed for it would reject a correct method and needs about 1,000 to 3,000 core-hours here | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-204 to C-208) |
+| can the contrast R0 - max(R1, R2) replace E | it is less noisy, but compensating pairs raise it too; the calibration first proposed for it would reject a correct method and needs about 1,000 to 3,000 core-hours here | [`round33_claude_checks/`](rounds/raw/round33_claude_checks/) (C-204 to C-208) |
+| is the condition R0 above 1 the same test in the two primary sets | no: on substitutions only S0-model gives R0 of 0.66 to 0.75 on average, and it misses planted signals that S0-anchor passes | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-209, C-210) |
+| is Z_C centred when the reads pass through the rules | in S0-anchor yes; in S0-model it is shifted upwards on (-), more with more reads | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-211) |
+| does the revised calibration cover the files and can it be run | no: six of seven files lie above its rates, and it needs about 1,600 core-hours | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-212, C-213) |
 
 ## 3. Not done
 
@@ -40,7 +43,7 @@ These test the method. They say nothing about what the real reads contain.
 |---|---|
 | registration, read sets and report (steps 0, 2, 3) on the real archive | not run |
 | sections 5 to 7 of the PREREG on real reads | not run |
-| a rule in numbers for when S0-model and S0-anchor differ | one proposed, not adopted ([OPEN-7], D-20) |
+| a rule in numbers for when S0-model and S0-anchor differ | two proposed, neither adopted ([OPEN-7], D-20) |
 | a calibrated test of a frame contrast | none; E takes no part in a decision any more ([OPEN-8]) |
 | a safeguard against compensating pairs | none known; written down as a limit of the method |
 | review of the whole code path by somebody who did not write it | not done; D1, D2 as a set of its own, S2, S3 and the statistics have no independent expected values |

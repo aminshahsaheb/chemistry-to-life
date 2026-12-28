@@ -1,0 +1,29 @@
+file                 strand  D2 reads  perfect/kept  rate at most
+QTminusby5TU_NNN     minus    421907       0.1785      3.757%
+QTminusby5TU_def     minus    490992       0.1616      3.969%
+QTminusbyQT_NNN      minus    329796       0.1088      4.810%
+QTminusbyQT_def      minus    510723       0.0874      5.272%
+QTplusby5TU_def      plus     257706       0.1395      4.283%
+QTplusby5TU_defhex   plus     362944       0.1826      3.708%
+QTplusbyQT_defhex    plus     168964       0.4341      1.837%
+
+mean rate that reproduces the share with an uneven profile (2,000 profiles; median and smallest)
+sigma 0.7  QTminusby5TU_NNN     median 3.718%  smallest 3.511%
+sigma 0.7  QTminusby5TU_def     median 3.926%  smallest 3.743%
+sigma 0.7  QTminusbyQT_NNN      median 4.745%  smallest 4.320%
+sigma 0.7  QTminusbyQT_def      median 5.193%  smallest 4.208%
+sigma 0.7  QTplusby5TU_def      median 4.232%  smallest 3.951%
+sigma 0.7  QTplusby5TU_defhex   median 3.670%  smallest 3.432%
+sigma 0.7  QTplusbyQT_defhex    median 1.828%  smallest 1.785%
+sigma 1.5  QTminusby5TU_NNN     median 3.534%  smallest 2.086%
+sigma 1.5  QTminusby5TU_def     median 3.719%  smallest 2.098%
+sigma 1.5  QTminusbyQT_NNN      median 4.435%  smallest 2.158%
+sigma 1.5  QTminusbyQT_def      median 4.785%  smallest 2.410%
+sigma 1.5  QTplusby5TU_def      median 3.989%  smallest 2.088%
+sigma 1.5  QTplusby5TU_defhex   median 3.486%  smallest 2.108%
+sigma 1.5  QTplusbyQT_defhex    median 1.784%  smallest 1.361%
+
+inner draws alone: six cells of 50,000 reads 413 core-hours, two cells of real size 1,209, together 1,622
+one file through generation, both rules and C for both sets, 50000 reads, rate 0.05: 0.64 s
+one file through generation, both rules and C for both sets, 400000 reads, rate 0.05: 5.09 s
+same eight cells without inner draws, every cell timed at rate 0.05: 15 + 36 = 51 core-hours

@@ -1,6 +1,6 @@
 # Freeze checklist for PREREG (Track B, gate 2)
 
-State at round 33 (2026-12-28). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); of the changes of round 31 he checked the expected rows with his own program (`rounds/raw/round31_gpt_reply_fa.md`, C-191); in his answer to round 32 (`rounds/raw/round32_gpt_reply_fa.md`) he extended the expected rows to the anchored sets and reproduced one arm of OPEN7-B3; the changes of round 33 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
+State at round 34 (2026-12-28). The list is GPT's (round 28, `rounds/raw/round27_gpt_reply_fa.md`), merged with PREREG section 8; the status column is Claude's. GPT checked the round-28 column (`rounds/raw/round28_gpt_reply_fa.md`) and found one item marked done too early, and read the round-29 code without running it (`rounds/raw/round29_gpt_reply_fa.md`); the changes of round 30 he read without running the command line (`rounds/raw/round30_gpt_reply_fa.md`); of the changes of round 31 he checked the expected rows with his own program (`rounds/raw/round31_gpt_reply_fa.md`, C-191); in his answer to round 32 (`rounds/raw/round32_gpt_reply_fa.md`) he extended the expected rows to the anchored sets and reproduced one arm of OPEN7-B3; the changes of round 33 he read and did not run (`rounds/raw/round33_gpt_reply_fa.md` and `round33_gpt_correction_fa.md`); the changes of round 34 are not yet checked by him. A test name is a function in `tests/`; `python3 -m pytest -q` runs them all, and CI runs them on every push.
 
 Status: **done** (a test or a file shows it), **reported** (stated by one analyst, not reproduced by the other), **open** (not done).
 
@@ -47,11 +47,11 @@ Status: **done** (a test or a file shows it), **reported** (stated by one analys
 | end-to-end run on a synthetic archive of the real layout | done, not reviewed | `test_a_generated_archive_goes_through_steps_0_2_and_3` |
 | primary positional sets named | done (draft) | S0-model and S0-anchor side by side, S0-save1 as sensitivity (PREREG section 3, v0.15, D-19) |
 | expected rows for all seven positional sets from a program the author did not write | done; not a blind test | GPT's round-32 tables equal the output of `df4c5cb` on 62 synthetic reads, 4219 comparisons (C-198, X-70), and `classify()` on 40,000 random records (C-199); D1, D2, S2, S3 and the statistics are not covered |
-| reading rule for the two co-primary sets, with a qualitative difference defined in numbers | **open** | [OPEN-7]; a definition proposed by GPT in round 32 is not adopted (PREREG section 3, D-20, C-205) |
+| reading rule for the two co-primary sets, with a qualitative difference defined in numbers | **open** | [OPEN-7]; the definitions GPT proposed in rounds 32 and 33 are not adopted: the second asks for R0 above 1, which S0-model does not meet on substitutions only (PREREG sections 3 and 5, D-20, C-205, C-209, C-210) |
 | compensating deletion and insertion pairs: a safeguard, or the limit written down | done as a stated limit; no safeguard is known | PREREG section 3, v0.16 (C-202, C-203); `OPEN7B3_RESULT_run1.md` (C-194, C-195) |
 | E and its noise (post hoc, C-197) | done: E takes no part in a decision | PREREG section 5, v0.16 |
-| test of the frame contrast C against its null, calibrated before use | **open** | [OPEN-8]; GPT's plan needs repair and is too expensive on the machine used here (C-204, C-206 to C-208) |
-| review of the whole path by somebody who did not write it | open | |
+| test of the frame contrast C against its null, calibrated before use | **open** | [OPEN-8]; GPT's revised plan of round 33 is not adopted: Z_C is shifted in S0-model, its rates lie below those of six files and it needs about 1,600 core-hours (C-204, C-206 to C-213) |
+| review of the whole path by somebody who did not write it | open | GPT outlined independent programs for R0, R1, R2 and for the primer search, from the text of the PREREG (S-41); not written |
 
 ## Record at the freeze
 

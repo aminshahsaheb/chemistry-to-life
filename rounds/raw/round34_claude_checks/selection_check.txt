@@ -1,0 +1,7 @@
+minus q=0.005: 3000 records, S0-model keeps 1.0000, S0-anchor 1.0000
+minus q=0.02: 3000 records, S0-model keeps 0.9913, S0-anchor 0.9997
+minus q=0.05: 3000 records, S0-model keeps 0.9477, S0-anchor 0.9987
+plus q=0.005: 3000 records, S0-model keeps 0.9993, S0-anchor 1.0000
+plus q=0.02: 3000 records, S0-model keeps 0.9927, S0-anchor 1.0000
+plus q=0.05: 3000 records, S0-model keeps 0.9330, S0-anchor 0.9990
+36000 memberships compared with classify(), 0 different
