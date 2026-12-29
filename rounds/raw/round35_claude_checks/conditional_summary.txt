@@ -1,0 +1,28 @@
+3500 data sets, 3,000 reads each, 99 null draws; rejected when at most 4 draws reach the observed C
+
+scenario      sets   mean C | null    rejected  95% interval       (-)    (+) null mean  null SD
+uniform        500  -0.0128 | margins     5.4%    3.7% to  7.7%   5.6%   5.2%   -0.0114   0.0717
+                            | plug-in     5.6%    3.9% to  8.0%   5.2%   6.0%   -0.0116   0.0722
+uneven        1000  -0.0162 | margins     4.7%    3.6% to  6.2%   4.4%   5.0%   -0.0192   0.0736
+                            | plug-in     5.2%    4.0% to  6.8%   5.0%   5.4%   -0.0194   0.0741
+read-quality  1000  -0.0134 | margins     4.4%    3.3% to  5.9%   3.6%   5.2%   -0.0126   0.0664
+                            | plug-in     3.4%    2.4% to  4.7%   2.2%   4.6%   -0.0189   0.0769
+duplicates     400  -0.0330 | margins    13.5%   10.5% to 17.2%  10.5%  16.5%   -0.0247   0.0736
+                            | plug-in    13.2%   10.3% to 16.9%  11.0%  15.5%   -0.0237   0.0736
+planted-0.5    200   0.0096 | margins     9.0%    5.8% to 13.8%  11.0%   7.0%   -0.0202   0.0737
+                            | plug-in     8.5%    5.4% to 13.2%   8.0%   9.0%   -0.0209   0.0739
+planted-1      200   0.0581 | margins    22.5%   17.3% to 28.8%  20.0%  25.0%   -0.0089   0.0731
+                            | plug-in    21.0%   15.9% to 27.2%  18.0%  24.0%   -0.0108   0.0736
+planted-2      200   0.1223 | margins    58.5%   51.6% to 65.1%  66.0%  51.0%   -0.0138   0.0724
+                            | plug-in    58.0%   51.1% to 64.6%  62.0%  54.0%   -0.0157   0.0726
+
+both nulls on the same data sets: rejected by both / only by margins / only by plug-in
+uniform         19 /   8 /   9
+uneven          36 /  11 /  16
+read-quality    26 /  18 /   8
+duplicates      45 /   9 /   8
+planted-0.5     15 /   3 /   2
+planted-1       37 /   8 /   5
+planted-2      107 /  10 /   9
+
+share of reads kept by the rule, mean over all data sets: 95.8%

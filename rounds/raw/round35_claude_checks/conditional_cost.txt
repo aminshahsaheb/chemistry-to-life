@@ -1,0 +1,19 @@
+file                   reads   rate  set        kept   substitutions  set-up s  one draw s
+QTminusby5TU_NNN      421907  3.76%  S0-model   407789         664464      0.63       1.539
+QTminusby5TU_NNN      421907  3.76%  S0-anchor  421701         713765      0.61       1.781
+QTminusby5TU_def      490992  3.97%  S0-model   472573         811749      0.74       2.311
+QTminusby5TU_def      490992  3.97%  S0-anchor  490706         877385      0.71       2.812
+QTminusbyQT_NNN       329796  4.81%  S0-model   312048         642117      0.54       1.953
+QTminusbyQT_NNN       329796  4.81%  S0-anchor  329477         711479      0.59       2.341
+QTminusbyQT_def       510723  5.27%  S0-model   478174        1073878      0.84       3.376
+QTminusbyQT_def       510723  5.27%  S0-anchor  510045        1205958      0.84       4.436
+QTplusby5TU_def       257706  4.28%  S0-model   246506         453665      0.39       1.112
+QTplusby5TU_def       257706  4.28%  S0-anchor  257515         495046      0.36       1.374
+QTplusby5TU_defhex    362944  3.71%  S0-model   351078         563912      0.56       1.205
+QTplusby5TU_defhex    362944  3.71%  S0-anchor  362776         605258      0.55       1.375
+QTplusbyQT_defhex     168964  1.84%  S0-model   167522         135600      0.15       0.136
+QTplusbyQT_defhex     168964  1.84%  S0-anchor  168959         139589      0.15       0.130
+all 7 files x 2 sets, hub and 999 draws: 7.2 core-hours
+all 7 files x 2 sets, hub and 9999 draws: 71.9 core-hours
+nested plug-in validation, one cell, 50,000 reads per file: 4.5 s per family, 1,244 core-hours
+nested plug-in validation, one cell, the real file sizes: 32.4 s per family, 8,989 core-hours
