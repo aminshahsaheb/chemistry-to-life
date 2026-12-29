@@ -1,0 +1,30 @@
+program sha256 3b9513203b2cc851e3c617f905eba7dc606e0fa0b08098f5d6953151a1395621
+input sha256   8a164a252544b5201a51c633a44a2286195ab54bbf32ef8de8f0e4b33a8589d2  (219802 reads, 24 groups)
+definition     repository
+strand set               N        R0(repo)      R1(repo)      R2(repo)       C(repo)   largest |difference|
+minus  clipped            3000    1.00510383    1.00137439    1.02172318   -0.01661935   3.8e-11
+minus  ends-heavy         5000    1.30192312    0.52838521    1.31160445   -0.00968133   3.1e-11
+minus  hexamer-heavy      4000    1.00065305    0.99408745    1.00140623   -0.00075318   4.8e-11
+minus  many-errors         400    0.99759269    0.99775214    0.99808792   -0.00049523   4.3e-11
+minus  one-error-each      500            NA            NA            NA            NA   0.0e+00
+minus  planted-shift0     8000    2.01024513    1.27345462    1.36678462    0.64346052   2.1e-11
+minus  planted-shift1     8000    1.25727275    1.94468380    1.31354678   -0.68741105   2.5e-11
+minus  planted-shift2     8000    1.33899920    1.34670454    1.73256643   -0.39356722   1.6e-11
+minus  single-read           1    0.99999998    0.99999989    0.99999991    0.00000007   3.0e-11
+minus  uneven-high        3000    1.00504353    0.99836292    1.00697781   -0.00193428   4.8e-11
+minus  uneven-mid        50000    0.99523104    1.00364255    0.97977593   -0.00841151   2.2e-11
+minus  uniform-low       20000    0.95141763    0.97917760    0.91072339   -0.02775997   4.8e-11
+plus   clipped            3000    1.00529413    1.00297074    1.00628979   -0.00099566   4.1e-11
+plus   ends-heavy         5000    1.22282047    1.08426683    0.45720221    0.13855364   4.7e-11
+plus   hexamer-heavy      4000    1.12878337    0.98622855    1.04666188    0.08212149   4.6e-11
+plus   many-errors         400    1.00516334    1.00483155    0.99210881    0.00033179   4.6e-11
+plus   one-error-each      500            NA            NA            NA            NA   0.0e+00
+plus   planted-shift0     8000    2.01805146    1.20370291    1.38473375    0.63331770   3.4e-11
+plus   planted-shift1     8000    1.31447728    2.23048974    1.48984212   -0.91601247   2.9e-11
+plus   planted-shift2     8000    1.28572902    1.28307000    1.89957255   -0.61384353   2.5e-11
+plus   single-read           1    0.00000000    0.00000000    0.00000000    0.00000000   0.0e+00
+plus   uneven-high        3000    1.01142909    1.00591460    0.97336547    0.00551449   4.9e-11
+plus   uneven-mid        50000    1.04588715    0.99221750    0.99871379    0.04717336   2.9e-11
+plus   uniform-low       20000    1.03548622    1.07782831    1.12565803   -0.09017182   3.5e-11
+groups in the program's output only: 0
+groups compared: 24, different: 0, largest difference: 4.9e-11 (relative above 1, absolute below; a group differs above 1e-9 or if NA does not match)

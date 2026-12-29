@@ -1,0 +1,5 @@
+selection, banded routine against the full one: 240000 decisions (144336 refusals), 0 different
+selection against classify() of the repository: 6000 decisions, 0 different
+C against frame_scan of the repository: largest difference 2.3e-14
+chain: margins unchanged, every read still selected, matrix changed: True
+uniformity: 8 matrices have these margins, 0 others visited, share times 8 between 0.996 and 1.004

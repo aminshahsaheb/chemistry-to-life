@@ -1,0 +1,7 @@
+exact threshold (p = 0.025): one cell passes 0.987
+
+T training   one cell   12 cells | plug-in within 1 point of oracle, separate training: one cell   12 cells
+      1000      0.941      0.481 |                                                        0.925      0.392
+      2000      0.964      0.644 |                                                        0.971      0.701
+      4000      0.975      0.740 |                                                        0.992      0.910
+      8000      0.981      0.797 |                                                        0.999      0.985
