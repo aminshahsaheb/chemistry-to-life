@@ -1,0 +1,74 @@
+"""Round 36: two questions at the sizes of the seven files, on synthetic reads only.
+
+    python3 -I real_sizes.py REPOSITORY W {centre | effect}
+
+Read numbers and one substitution rate per file come from the published aggregate counts of Track A
+(analysis/results/TRACK_A_RESULT_run1.md: reads kept by the authors' filter and their perfect share). Positions get a
+lognormal spread that is assumed, not measured.
+
+centre: where does the conditional null put C, in units of its own spread, at these sizes? A rule that asks for C > 0
+        behaves differently when the null centre of C is far from 0.
+effect: a planted share f of reads with two further substitutions in one triplet; z = (C - null mean) / null SD of the
+        S0-anchor set. The smallest share detected with 80% power at p <= 0.05/7 is estimated as
+        f * (2.450 + 0.842) / mean z, using that z grows in proportion to f.
+"""
+import re
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as K  # noqa: E402
+
+repo, work, mode = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
+engine = K.Engine(repo, work)
+found = re.findall(r"\| `(QT\w+)` \| (\w+) \| \d+ \| (\d+) \| [\d.]+ \| \d+ \| ([\d.]+) \|",
+                   (repo / "analysis/results/TRACK_A_RESULT_run1.md").read_text(encoding="utf-8"))
+assert len(found) == 7
+files = [(name, "minus" if "minus" in name else "plus", int(reads), 1 - float(share) ** (1 / 45))
+         for name, _, reads, share in found]
+
+
+def run(strand, n, rate, label, draws, profile, quality, planted):
+    rng = np.random.default_rng(K.seed_of("real", label))
+    mask, letters = engine.reads(strand, rng, n, rate=rate, profile=profile, quality=quality, planted=planted)
+    start = time.time()
+    ratios, _, _, sizes = engine.states(strand, mask, letters, K.seed_of("real-chain", label), draws)
+    seconds = (time.time() - start) / (draws + 1)
+    c = ratios[:, :, 0] - np.maximum(ratios[:, :, 1], ratios[:, :, 2])
+    return ratios, c, c[1:].mean(0), c[1:].std(0, ddof=1), seconds
+
+
+if mode == "centre":
+    print("null centre of C divided by its null SD, 40 draws; S0-model / S0-anchor. Rank of a rule asking C > 0:")
+    print("P(C > 0) is the share of draws with C > 0.\n")
+    print(f"{'positions, reads':22s} {'file':20s} {'reads':>7s} {'centre/SD':>13s} {'P(C>0)':>11s} "
+          f"{'mean R0 R1 R2 of the draws (anchor)':>38s}")
+    for profile, quality, what in ((0.7, 0.0, "uneven"), (1.2, 1.0, "very uneven + quality")):
+        for name, strand, n, rate in files:
+            ratios, c, mean, sd, _ = run(strand, n, rate, f"centre {what} {name}", 40, profile, quality, 0.0)
+            z = mean / sd
+            share = (c[1:] > 0).mean(0)
+            r = ratios[1:, 1].mean(0)
+            print(f"{what:22s} {name:20s} {n:7d} {z[0]:6.2f} {z[1]:6.2f} {share[0]:5.0%} {share[1]:5.0%} "
+                  f"{r[0]:14.4f} {r[1]:7.4f} {r[2]:7.4f}", flush=True)
+else:
+    print("uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over 3 data sets per cell\n")
+    print(f"{'file':20s} {'reads':>7s} {'rate':>6s} {'f':>7s} {'mean z':>7s} {'z range':>15s} "
+          f"{'f for 80% power':>15s} {'s per draw':>10s}")
+    total = 0.0
+    for name, strand, n, rate in files:
+        f = 0.001
+        zs, secs = [], []
+        for rep in range(3):
+            _, c, mean, sd, seconds = run(strand, n, rate, f"effect {name} {rep}", 30, 0.7, 0.0, f)
+            zs.append((c[0, 1] - mean[1]) / sd[1])
+            secs.append(seconds)
+        total += np.mean(secs)
+        need = f * (2.450 + 0.842) / np.mean(zs)
+        print(f"{name:20s} {n:7d} {rate:6.2%} {f:7.2%} {np.mean(zs):7.2f} {min(zs):7.2f} {max(zs):7.2f} "
+              f"{need:15.3%} {np.mean(secs):10.2f}", flush=True)
+    print(f"\nseven files, one chain per file for both sets: {10_000 * total / 3600:.1f} core-hours "
+          f"for 9,999 draws, {1000 * total / 3600:.1f} for 999")
