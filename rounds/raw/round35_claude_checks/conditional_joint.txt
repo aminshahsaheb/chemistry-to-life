@@ -1,0 +1,8 @@
+1600 data sets already there, 0 to run
+stopped after 0 s; 1600 data sets in the file
+
+scenario      sets max of both  S0-model S0-anchor  mean corr. of the two
+uneven         600        6.0%      5.2%      4.7%                   0.79
+read-quality   600        5.7%      5.7%      5.2%                   0.72
+planted-1      200       28.5%     25.0%     29.0%                   0.79
+planted-2      200       64.0%     55.5%     63.5%                   0.80

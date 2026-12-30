@@ -1,6 +1,6 @@
 # Results so far (gate 2: the QT45 reads)
 
-What has been computed, on which kind of data, and what has not been done. State of 2026-12-28 (round 34). This page
+What has been computed, on which kind of data, and what has not been done. State of 2026-12-30 (round 35). This page
 is an index; the numbers and their limits are in the files it links, and the ledger ids are in
 [`ledger/claims.yaml`](ledger/claims.yaml).
 
@@ -36,6 +36,9 @@ These test the method. They say nothing about what the real reads contain.
 | is the condition R0 above 1 the same test in the two primary sets | no: on substitutions only S0-model gives R0 of 0.66 to 0.75 on average, and it misses planted signals that S0-anchor passes | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-209, C-210) |
 | is Z_C centred when the reads pass through the rules | in S0-anchor yes; in S0-model it is shifted upwards on (-), more with more reads | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-211) |
 | does the revised calibration cover the files and can it be run | no: six of seven files lie above its rates, and it needs about 1,600 core-hours | [`round34_claude_checks/`](rounds/raw/round34_claude_checks/) (C-212, C-213) |
+| does a program written from the text of the PREREG give the same R0, R1, R2 and C | yes, on 219,802 synthetic reads made after it was committed; the statistic only | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-214) |
+| is there a null that needs no estimated error rate | a test conditional on the margins of the selected reads holds its size on independent substitutions, with the power of the plug-in; proposed, not reviewed | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-215, C-216, C-218) |
+| what do copies of one molecule do | both nulls reject about 13 % at a nominal 5 %: a result can be stated about reads only | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-217) |
 
 ## 3. Not done
 
@@ -44,7 +47,7 @@ These test the method. They say nothing about what the real reads contain.
 | registration, read sets and report (steps 0, 2, 3) on the real archive | not run |
 | sections 5 to 7 of the PREREG on real reads | not run |
 | a rule in numbers for when S0-model and S0-anchor differ | two proposed, neither adopted ([OPEN-7], D-20) |
-| a calibrated test of a frame contrast | none; E takes no part in a decision any more ([OPEN-8]) |
+| a calibrated test of a frame contrast | none agreed; E takes no part in a decision any more ([OPEN-8]); the conditional test of round 35 is a proposal |
 | a safeguard against compensating pairs | none known; written down as a limit of the method |
 | review of the whole code path by somebody who did not write it | not done; D1, D2 as a set of its own, S2, S3 and the statistics have no independent expected values |
 | freeze (`PREREG FROZEN`) | the second analyst does not agree yet |
