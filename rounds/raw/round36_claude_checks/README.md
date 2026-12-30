@@ -17,6 +17,7 @@ chooses a design. No per-read statistic was computed on a real read.
 | `rule_study.py` | per-file size at 5% and 5%/7, Holm over 1,000 families, three forms of the decision rule, the hexamer, copies of molecules, a test on identical reads, three chain lengths |
 | `real_sizes.py centre` | at the sizes of the seven files, where does the null put C? |
 | `real_sizes.py effect` | at those sizes, how small a planted share is detected, and what does the run cost? |
+| `real_sizes.py gate` | added after `centre`: with a null centre far from 0, what does each rule report for a planted signal? |
 
 Predictions, so that the runs can fail them:
 

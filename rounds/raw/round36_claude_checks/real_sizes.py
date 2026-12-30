@@ -1,6 +1,6 @@
 """Round 36: two questions at the sizes of the seven files, on synthetic reads only.
 
-    python3 -I real_sizes.py REPOSITORY W {centre | effect}
+    python3 -I real_sizes.py REPOSITORY W {centre | effect | gate}
 
 Read numbers and one substitution rate per file come from the published aggregate counts of Track A
 (analysis/results/TRACK_A_RESULT_run1.md: reads kept by the authors' filter and their perfect share). Positions get a
@@ -11,6 +11,8 @@ centre: where does the conditional null put C, in units of its own spread, at th
 effect: a planted share f of reads with two further substitutions in one triplet; z = (C - null mean) / null SD of the
         S0-anchor set. The smallest share detected with 80% power at p <= 0.05/7 is estimated as
         f * (2.450 + 0.842) / mean z, using that z grows in proportion to f.
+gate:   added after `centre` had shown null centres many SD from 0: one file of that run (same positions, so the same
+        centre), with and without a planted share. What do the three rules of common.scores() report, per set?
 """
 import re
 import sys
@@ -54,6 +56,21 @@ if mode == "centre":
             r = ratios[1:, 1].mean(0)
             print(f"{what:22s} {name:20s} {n:7d} {z[0]:6.2f} {z[1]:6.2f} {share[0]:5.0%} {share[1]:5.0%} "
                   f"{r[0]:14.4f} {r[1]:7.4f} {r[2]:7.4f}", flush=True)
+elif mode == "gate":
+    name, strand, n, rate = files[0]
+    print(f"{name}: {n} reads, rate {rate:.2%}, positions as in `centre uneven`; 99 draws\n")
+    print(f"{'f':>6s} {'set':10s} {'C observed':>10s} {'null mean':>9s} {'(C-mean)/SD':>11s} "
+          f"{'p gpt':>7s} {'p no-gate':>9s} {'p centred':>9s}")
+    for f in (0.0, 0.001, 0.002):
+        rng = np.random.default_rng(K.seed_of("real", f"centre uneven {name}"))
+        mask, letters = engine.reads(strand, rng, n, rate=rate, profile=0.7, planted=f)
+        ratios = engine.states(strand, mask, letters, K.seed_of("gate-chain", name, f), 99)[0]
+        c = ratios[:, :, 0] - np.maximum(ratios[:, :, 1], ratios[:, :, 2])
+        for s, label in enumerate(("S0-model", "S0-anchor", "both")):
+            p = K.rules(ratios if label == "both" else ratios[:, s:s + 1])
+            values = ("" if label == "both" else
+                      f"{c[0, s]:10.5f} {c[1:, s].mean():9.5f} {(c[0, s] - c[1:, s].mean()) / c[1:, s].std(ddof=1):11.2f}")
+            print(f"{f:6.2%} {label:10s} {values:32s} {p['gpt']:7.2f} {p['no-gate']:9.2f} {p['centred']:9.2f}", flush=True)
 else:
     print("uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over 3 data sets per cell\n")
     print(f"{'file':20s} {'reads':>7s} {'rate':>6s} {'f':>7s} {'mean z':>7s} {'z range':>15s} "
