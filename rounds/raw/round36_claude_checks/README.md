@@ -18,6 +18,8 @@ chooses a design. No per-read statistic was computed on a real read.
 | `real_sizes.py centre` | at the sizes of the seven files, where does the null put C? |
 | `real_sizes.py effect` | at those sizes, how small a planted share is detected, and what does the run cost? |
 | `real_sizes.py gate` | added after `centre`: with a null centre far from 0, what does each rule report for a planted signal? |
+| `gate_case.py` | added after the cross-run: why the two implementations gave p 0.38 and 1.00 for one file |
+| `proposed_rule.py` | added after the above: size and power of the definition Claude proposes, on data sets of `rule_study.py` |
 
 Predictions, so that the runs can fail them:
 
