@@ -1,6 +1,6 @@
 """Round 36: two questions at the sizes of the seven files, on synthetic reads only.
 
-    python3 -I real_sizes.py REPOSITORY W {centre | effect | gate}
+    python3 -I real_sizes.py REPOSITORY W {centre | effect | gate [SHARE ...]}
 
 Read numbers and one substitution rate per file come from the published aggregate counts of Track A
 (analysis/results/TRACK_A_RESULT_run1.md: reads kept by the authors' filter and their perfect share). Positions get a
@@ -61,7 +61,8 @@ elif mode == "gate":
     print(f"{name}: {n} reads, rate {rate:.2%}, positions as in `centre uneven`; 99 draws\n")
     print(f"{'f':>6s} {'set':10s} {'C observed':>10s} {'null mean':>9s} {'(C-mean)/SD':>11s} "
           f"{'p gpt':>7s} {'p no-gate':>9s} {'p centred':>9s}")
-    for f in (0.0, 0.001, 0.002):
+    # default shares, then larger ones added after the first two had given z below 2
+    for f in [float(x) for x in sys.argv[4:]] or (0.0, 0.001, 0.002):
         rng = np.random.default_rng(K.seed_of("real", f"centre uneven {name}"))
         mask, letters = engine.reads(strand, rng, n, rate=rate, profile=0.7, planted=f)
         ratios = engine.states(strand, mask, letters, K.seed_of("gate-chain", name, f), 99)[0]
