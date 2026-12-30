@@ -1,6 +1,6 @@
 """Round 36: two questions at the sizes of the seven files, on synthetic reads only.
 
-    python3 -I real_sizes.py REPOSITORY W {centre | effect | gate [SHARE ...]}
+    python3 -I real_sizes.py REPOSITORY W {centre | effect [SHARE SETS] | gate [SHARE ...]}
 
 Read numbers and one substitution rate per file come from the published aggregate counts of Track A
 (analysis/results/TRACK_A_RESULT_run1.md: reads kept by the authors' filter and their perfect share). Positions get a
@@ -11,6 +11,10 @@ centre: where does the conditional null put C, in units of its own spread, at th
 effect: a planted share f of reads with two further substitutions in one triplet; z = (C - null mean) / null SD of the
         S0-anchor set. The smallest share detected with 80% power at p <= 0.05/7 is estimated as
         f * (2.450 + 0.842) / mean z, using that z grows in proportion to f.
+        The first run (f = 0.1%, 3 data sets per file) was stopped: at that share z is as small as its own noise (mean z
+        -0.07 for one file), so the estimate meant nothing (real_effect_f001_stopped.txt). Run again with f = 0.5% and
+        2 data sets, chosen after seeing that; the seconds per draw of this second run are not for costing, because
+        extra_rules.py ran beside it.
 gate:   added after `centre` had shown null centres many SD from 0: one file of that run (same positions, so the same
         centre), with and without a planted share. What do the three rules of common.scores() report, per set?
 """
@@ -73,19 +77,21 @@ elif mode == "gate":
                       f"{c[0, s]:10.5f} {c[1:, s].mean():9.5f} {(c[0, s] - c[1:, s].mean()) / c[1:, s].std(ddof=1):11.2f}")
             print(f"{f:6.2%} {label:10s} {values:32s} {p['gpt']:7.2f} {p['no-gate']:9.2f} {p['centred']:9.2f}", flush=True)
 else:
-    print("uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over 3 data sets per cell\n")
+    share = float(sys.argv[4]) if len(sys.argv) > 4 else 0.001
+    sets = int(sys.argv[5]) if len(sys.argv) > 5 else 3
+    print(f"uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over {sets} data sets per cell\n")
     print(f"{'file':20s} {'reads':>7s} {'rate':>6s} {'f':>7s} {'mean z':>7s} {'z range':>15s} "
           f"{'f for 80% power':>15s} {'s per draw':>10s}")
     total = 0.0
     for name, strand, n, rate in files:
-        f = 0.001
+        f = share
         zs, secs = [], []
-        for rep in range(3):
+        for rep in range(sets):
             _, c, mean, sd, seconds = run(strand, n, rate, f"effect {name} {rep}", 30, 0.7, 0.0, f)
             zs.append((c[0, 1] - mean[1]) / sd[1])
             secs.append(seconds)
         total += np.mean(secs)
-        need = f * (2.450 + 0.842) / np.mean(zs)
+        need = f * (2.450 + 0.842) / np.mean(zs) if np.mean(zs) > 2 else float("nan")
         print(f"{name:20s} {n:7d} {rate:6.2%} {f:7.2%} {np.mean(zs):7.2f} {min(zs):7.2f} {max(zs):7.2f} "
               f"{need:15.3%} {np.mean(secs):10.2f}", flush=True)
     print(f"\nseven files, one chain per file for both sets: {10_000 * total / 3600:.1f} core-hours "

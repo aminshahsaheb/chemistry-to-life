@@ -1,0 +1,7 @@
+uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over 3 data sets per cell
+
+file                   reads   rate       f  mean z         z range f for 80% power s per draw
+QTminusby5TU_NNN      421907  3.76%   0.10%    0.90    0.36    1.69          0.367%       1.96
+QTminusby5TU_def      490992  3.97%   0.10%    1.79    0.64    2.72          0.184%       3.00
+QTminusbyQT_NNN       329796  4.81%   0.10%    0.68   -1.06    1.61          0.482%       2.73
+QTminusbyQT_def       510723  5.27%   0.10%   -0.07   -1.68    1.17         -4.651%       5.23
