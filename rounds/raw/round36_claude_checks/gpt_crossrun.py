@@ -1,12 +1,24 @@
-"""Round 36: his whole program and the compiled engine on seven synthetic files made after his program arrived.
+"""Round 36: his program and the compiled engine on synthetic files made after his program arrived.
 
     python3 -I gpt_crossrun.py REPOSITORY W OUTDIR
 
-Writes OUTDIR/data.tsv (his input format), runs his program on it with 999 draws, with and without --hold-hexamer,
-recomputes every reported number with the compiled engine (its own random draws) and prints both side by side.
-Seven files with the strands of the seven real files and, per file, the single rate that reproduces the published
-perfect share; 1,000 reads each; a planted share of 3% in syn2 and syn6 only. No real read is used.
+His program aligns every new row in Python (4 ms per proposed move at 1,000 reads), so the run first committed
+(seven files of 1,000 reads, 999 draws, the program as it is) did not finish one file in 30 minutes and was stopped.
+Two runs replace it:
+
+1. identity: the program as it is, and the same program with its row_selection_cached() replaced by the compiled rule
+   (which agrees with it and with classify() in gpt_checks.py selection), same seed, three files of 40 reads and 99
+   draws. The two outputs must be equal in every number.
+2. cross-run: seven files with the strands of the seven real files and, per file, the single rate that reproduces the
+   published perfect share; 1,000 reads each; a planted share of 3% in syn2 and syn6 only; 999 draws; with and without
+   --hold-hexamer; his program with the replaced function. Every reported number is recomputed by the compiled engine
+   with its own random draws.
+
+No real read is used.
 """
+import ctypes
+import functools
+import importlib.util
 import json
 import subprocess
 import sys
@@ -17,27 +29,80 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as K  # noqa: E402
 
-repo, work, out = Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve()
+repo, work = Path(sys.argv[1]).resolve(), str(Path(sys.argv[2]).resolve())
 program = repo / "rounds/raw/round35_gpt_files/round36_independent_conditional_sampler.py"
 engine = K.Engine(repo, work)
+
+
+def launch(arguments):
+    """Run his main() with his selection function replaced by the compiled rule."""
+    spec = importlib.util.spec_from_file_location("gpt_sampler", program)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rule = engine.so.full_rule
+    rule.restype = ctypes.c_int
+    rule.argtypes = [ctypes.c_uint64, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_int]
+    current = [None]
+
+    @functools.lru_cache(maxsize=250_000)
+    def compiled(strand, row):
+        if current[0] != strand:
+            engine.set_sites(strand)
+            current[0] = strand
+        mask, letters = 0, bytearray(45)
+        for j, code in enumerate(row):
+            if code >= 0:
+                mask |= 1 << j
+                letters[j] = code
+        ref = K.ptr(engine.geometry[strand][0])
+        anchor = bool(rule(mask, bytes(letters), ref, 0))
+        model = anchor and bool(rule(mask, bytes(letters), ref, 1))
+        return anchor, model, "in" if anchor else "gap_cheaper"
+
+    module.row_selection_cached = compiled
+    sys.argv = [str(program)] + arguments
+    module.main()
+
+
+if sys.argv[3] == "--launch":
+    launch(sys.argv[4:])
+    sys.exit()
+out = Path(sys.argv[3]).resolve()
 FILES = (("syn1", "minus", 0.0376, 0.0), ("syn2", "minus", 0.0397, 0.03), ("syn3", "minus", 0.0481, 0.0),
          ("syn4", "minus", 0.0527, 0.0), ("syn5", "plus", 0.0428, 0.0), ("syn6", "plus", 0.0371, 0.03),
          ("syn7", "plus", 0.0184, 0.0))
 BITS = np.arange(45, dtype=np.uint64)
 
 out.mkdir(parents=True, exist_ok=True)
-data, lines = {}, []
-for name, strand, rate, planted in FILES:
-    mask, letters = engine.reads(strand, np.random.default_rng(K.seed_of("cross", name)), 1000, rate=rate,
-                                 planted=planted)
-    data[name] = (strand, mask, letters)
-    hit = ((mask[:, None] >> BITS) & 1).astype(bool)
-    lines += [f"{name}\t{strand}\t" + "".join("ACGT"[l] if h else "-" for h, l in zip(hrow, lrow))
-              for hrow, lrow in zip(hit, letters)]
-(out / "data.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+swapped = [sys.executable, "-I", str(Path(__file__).resolve()), str(repo), work, "--launch"]
 
-runs = {held: subprocess.Popen([sys.executable, "-I", str(program), str(out / "data.tsv"), "--draws", "999", "--out",
-                                str(out / f"gpt_{held}.json")] + (["--hold-hexamer"] if held == "held" else []),
+
+def write(path, files, reads):
+    data, lines = {}, []
+    for name, strand, rate, planted in files:
+        mask, letters = engine.reads(strand, np.random.default_rng(K.seed_of("cross", name, reads)), reads, rate=rate,
+                                     planted=planted)
+        data[name] = (strand, mask, letters)
+        hit = ((mask[:, None] >> BITS) & 1).astype(bool)
+        lines += [f"{name}\t{strand}\t" + "".join("ACGT"[l] if h else "-" for h, l in zip(hrow, lrow))
+                  for hrow, lrow in zip(hit, letters)]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return data
+
+
+write(out / "tiny.tsv", [FILES[0], FILES[4], FILES[5]], 40)
+tiny = [str(out / "tiny.tsv"), "--draws", "99", "--out"]
+processes = [subprocess.Popen([sys.executable, "-I", str(program)] + tiny + [str(out / "tiny_as_is.json")], cwd=out),
+             subprocess.Popen(swapped + tiny + [str(out / "tiny_swapped.json")], cwd=out)]
+assert all(p.wait() == 0 for p in processes)
+a, b = (json.loads((out / f"tiny_{x}.json").read_text(encoding="utf-8")) for x in ("as_is", "swapped"))
+seconds = a.pop("elapsed_seconds"), b.pop("elapsed_seconds")
+print(f"identity: program as it is and with the compiled rule, 3 files x 40 reads, 99 draws, same seed: outputs "
+      f"equal: {a == b} ({seconds[0]:.0f} s and {seconds[1]:.0f} s)", flush=True)
+
+data = write(out / "data.tsv", FILES, 1000)
+runs = {held: subprocess.Popen(swapped + [str(out / "data.tsv"), "--draws", "999", "--out",
+                                          str(out / f"gpt_{held}.json")] + (["--hold-hexamer"] if held == "held" else []),
                                cwd=out) for held in ("moved", "held")}
 for held, process in runs.items():
     assert process.wait() == 0, held
