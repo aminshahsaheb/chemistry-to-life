@@ -1,0 +1,5 @@
+600 cases, 24271 admissible matrices, 2551464 proposals of his kernel
+the rule refuses at least one matrix with the right margins in 232 cases; 55 cases have one admissible matrix only
+transition counts not symmetric: 0 cases; moves leaving the admissible list: 0; cell list out of date after a move: 0
+admissible matrices not connected by his moves: 2 cases, up to 67% of the list out of reach of the start
+compiled chain from the same start: visits exactly the component of his kernel in 447 of 447 cases; share of visits times component size between 0.80 and 1.26

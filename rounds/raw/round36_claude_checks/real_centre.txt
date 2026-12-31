@@ -1,0 +1,18 @@
+null centre of C divided by its null SD, 40 draws; S0-model / S0-anchor. Rank of a rule asking C > 0:
+P(C > 0) is the share of draws with C > 0.
+
+positions, reads       file                   reads     centre/SD      P(C>0)    mean R0 R1 R2 of the draws (anchor)
+uneven                 QTminusby5TU_NNN      421907 -11.76  -0.39    0%   38%         0.9934  0.9948  0.9913
+uneven                 QTminusby5TU_def      490992  -7.71  -1.14    0%   15%         0.9907  0.9923  0.9931
+uneven                 QTminusbyQT_NNN       329796   1.64  -0.21   98%   45%         0.9944  0.9934  0.9921
+uneven                 QTminusbyQT_def       510723   2.07  -0.36   95%   32%         0.9879  0.9875  0.9868
+uneven                 QTplusby5TU_def       257706 -11.31  -0.00    0%   57%         0.9925  0.9889  0.9902
+uneven                 QTplusby5TU_defhex    362944  -0.62  -0.33   28%   40%         0.9924  0.9918  0.9910
+uneven                 QTplusbyQT_defhex     168964   2.49  -0.27   98%   45%         0.9982  0.9919  0.9980
+very uneven + quality  QTminusby5TU_NNN      421907   4.36  -4.09  100%    0%         0.9594  0.9821  0.9727
+very uneven + quality  QTminusby5TU_def      490992 -11.91  -8.42    0%    0%         0.9719  1.0047  0.9853
+very uneven + quality  QTminusbyQT_NNN       329796   3.39   3.84  100%  100%         1.0072  0.9926  0.9920
+very uneven + quality  QTminusbyQT_def       510723  -8.93  -3.16    0%    0%         0.9716  0.9800  0.9799
+very uneven + quality  QTplusby5TU_def       257706  -3.13  -2.50    0%    0%         0.9837  0.9652  0.9986
+very uneven + quality  QTplusby5TU_defhex    362944  19.09   0.39  100%   62%         0.9524  0.9495  0.9440
+very uneven + quality  QTplusbyQT_defhex     168964   1.43  -0.22   95%   42%         0.9864  0.9878  0.9792

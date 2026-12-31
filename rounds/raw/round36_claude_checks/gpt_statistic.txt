@@ -1,0 +1,1 @@
+R0, R1, R2, C on 300 matrices: largest difference between his program, the compiled code and frame_scan() 8.9e-16

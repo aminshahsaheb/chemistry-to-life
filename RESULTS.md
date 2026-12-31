@@ -1,6 +1,6 @@
 # Results so far (gate 2: the QT45 reads)
 
-What has been computed, on which kind of data, and what has not been done. State of 2026-12-30 (round 35). This page
+What has been computed, on which kind of data, and what has not been done. State of 2026-12-31 (round 36). This page
 is an index; the numbers and their limits are in the files it links, and the ledger ids are in
 [`ledger/claims.yaml`](ledger/claims.yaml).
 
@@ -39,6 +39,11 @@ These test the method. They say nothing about what the real reads contain.
 | does a program written from the text of the PREREG give the same R0, R1, R2 and C | yes, on 219,802 synthetic reads made after it was committed; the statistic only | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-214) |
 | is there a null that needs no estimated error rate | a test conditional on the margins of the selected reads holds its size on independent substitutions, with the power of the plug-in; proposed, not reviewed | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-215, C-216, C-218) |
 | what do copies of one molecule do | both nulls reject about 13 % at a nominal 5 %: a result can be stated about reads only | [`round35_claude_checks/`](rounds/raw/round35_claude_checks/) (C-217) |
+| do two independently written programs of the conditional test agree | on seven small synthetic files: counts, statistic and Holm decision agree; one p differs because of a sign condition | [`round36_claude_checks/`](rounds/raw/round36_claude_checks/) (C-221 to C-223) |
+| how should a file be called positive | the sign condition C above 0 fails at the sizes of the files; a definition without it holds its level; proposed, not reviewed | same folder (C-224 to C-227, C-235) |
+| how small a signal would show at the sizes of the files | about 0.15 to 0.29 % of reads with a planted pair, under assumed position rates | same folder (C-230) |
+| can something other than triplets pass for a frame signal | yes: errors merely next to each other with unequal position rates (two repairs fail), and hidden read classes | same folder (C-232 to C-234) |
+| does 10.9 % against 6.5 % rule out independent errors | no, a counterexample gives both numbers | [`independence_gap.py`](analysis/independence_gap.py) (C-231) |
 
 ## 3. Not done
 
@@ -47,7 +52,8 @@ These test the method. They say nothing about what the real reads contain.
 | registration, read sets and report (steps 0, 2, 3) on the real archive | not run |
 | sections 5 to 7 of the PREREG on real reads | not run |
 | a rule in numbers for when S0-model and S0-anchor differ | two proposed, neither adopted ([OPEN-7], D-20) |
-| a calibrated test of a frame contrast | none agreed; E takes no part in a decision any more ([OPEN-8]); the conditional test of round 35 is a proposal |
+| a calibrated test of a frame contrast | none agreed; E takes no part in a decision any more ([OPEN-8]); the conditional test is a proposal with two programs |
+| a control against errors that are merely next to each other | none found (C-232, C-233) |
 | a safeguard against compensating pairs | none known; written down as a limit of the method |
 | review of the whole code path by somebody who did not write it | not done; D1, D2 as a set of its own, S2, S3 and the statistics have no independent expected values |
 | freeze (`PREREG FROZEN`) | the second analyst does not agree yet |

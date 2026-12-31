@@ -223,7 +223,7 @@ def corrected(q, d, b, columns, frames, pairs):
     return c, c - predicted
 
 
-def repair(count=300):
+def repair(count=100):  # first tried with 300: past a 10 minute limit, stopped after one row
     print(f"large-sample values; share f = {SHARE:.1%}; {count} random position profiles per row, rate 3.76%\n")
     print(f"{'strand':6s} {'data':10s} {'mean B':>7s} {'claim direction: C\'':>20s} {'C\'\'':>6s} "
           f"{'C\' / frame: 5th, median, 95th':>32s} {'C\'\' / frame: 5th, median, 95th':>33s}")

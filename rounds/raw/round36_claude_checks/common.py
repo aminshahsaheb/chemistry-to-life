@@ -1,6 +1,8 @@
 """Round 36: shared pieces of the checks — synthetic reads, the compiled engine, and the decision rules."""
 import ctypes
+import gzip
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -13,6 +15,13 @@ LETTERS = "ACGT"
 
 def seed_of(*parts):
     return int.from_bytes(hashlib.sha256("|".join(map(str, ("R36",) + parts)).encode()).digest()[:8], "big")
+
+
+def records(path):
+    """The JSON lines of a result file, gzipped or not."""
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh]
 
 
 def ptr(a):

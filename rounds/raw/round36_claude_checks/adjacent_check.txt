@@ -1,0 +1,7 @@
+421907 reads, rate 3.76%, added share 2% of adjacent pairs at random places (no frame), 40 draws
+
+profile                large-sample C set        C observed (C-mean)/SD     D0      p
+most positive of 200           0.0811 S0-model       0.0870        5.49  1.167  0.024
+most positive of 200           0.0811 S0-anchor      0.0847        5.60  1.199  0.024
+most negative of 200          -0.0683 S0-model      -0.0746       -4.99  1.130  1.000
+most negative of 200          -0.0683 S0-anchor     -0.0693       -5.21  1.153  1.000

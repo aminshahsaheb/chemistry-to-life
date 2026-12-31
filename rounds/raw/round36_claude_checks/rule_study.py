@@ -1,7 +1,7 @@
 """Round 36: calibration and power of the per-file test, on synthetic reads only.
 
     python3 -I rule_study.py REPOSITORY W OUT.jsonl [--budget SECONDS]     (W holds rule.so; resumable)
-    python3 -I rule_study.py --summary OUT.jsonl
+    python3 -I rule_study.py --summary OUT.jsonl[.gz]
 
 One line per data set: the rank p-value of the three rules of common.scores(), the identical-read diagnostic, and the
 null centre and spread of C. "family" groups seven consecutive data sets of a null scenario with the strands of the
@@ -91,7 +91,7 @@ def wilson(x, n):
 
 
 def summary(path):
-    rows = [json.loads(line) for line in Path(path).read_text().splitlines()]
+    rows = K.records(path)
     print(f"{len(rows)} data sets, {DRAWS} draws each; share of data sets rejected, with 95% Wilson intervals\n")
     for level, label in ((0.05, "p <= 0.05"), (ALPHA7, "p <= 0.05/7 (Holm over seven files)")):
         print(label)

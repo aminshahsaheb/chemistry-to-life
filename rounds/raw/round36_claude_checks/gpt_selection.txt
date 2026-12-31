@@ -1,0 +1,5 @@
+references and primer sites equal; 24000 rows
+refused by classify(): S0-anchor 13350, S0-model 17294; repeated primer site in 1200
+his rule against classify(): S0-anchor 0 different, S0-model 0 different
+compiled rule of round 36 (with the primer condition) against classify(): 0 and 0 different
+compiled rule of round 35 (without it): 142 and 19 different, of which in rows without a repeated site 0 and 0

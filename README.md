@@ -27,9 +27,9 @@ Languages: **English** · [فارسی](i18n/README.fa.md) · [العربية](i1
 | read the exchange itself (Persian) | [`rounds/`](rounds) |
 | reproduce a number | [`analysis/`](analysis), then `pytest` |
 
-## Where it stands (2026-12-28)
+## Where it stands (2026-12-31)
 
-Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 35.
+Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](decisions/001_cycle1_decision.md) (accepted by the maintainer on 2026-12-16): **limited continuation**, S2 and S4 not started. Cycle 2 has three gates: the QT45 read-level analysis (gate 2), a membrane-compatibility screen (gate 3), then completion of S0 and S1. The exchange is at round 36, past the five rounds a cycle allows; a [draft decision note](decisions/002_cycle2_decision_draft.md) is waiting for the maintainer.
 
 ![D against its refit null on synthetic data, error rates matched](figures/fig1_d_against_null.png)
 
@@ -46,7 +46,9 @@ Cycle 1 (five rounds) is closed. Both analysts agree on [decision note 001](deci
 
 - **Which reads enter the error matrix.** The strict rule leaves out close pairs of real substitutions; keeping ties lets in compensating deletions and insertions. No rule that looks at one read at a time separates the two, so both sets are computed; when their results count as different is not yet defined in numbers ([OPEN-7]; C-183, C-187 to C-190, D-20).
 - **A limit of the method.** A compensating deletion and insertion can give the same 74-nt read as two substitutions. Both analysts therefore read every pattern as a statistical pattern of the reads, not as a statement about molecular events (C-194 to C-196, C-202).
-- **No calibrated test of a frame contrast yet.** The ratio E takes no part in a decision any more; the difference R0 - max(R1, R2) is the candidate. The calibration proposed for it has been revised once and still cannot be adopted: it is off-centre in the strict set, its error rates lie below those of most files and it costs too much ([OPEN-8]; C-197, C-204, C-206 to C-213). Round 35 proposes a test conditional on the margins of the selected reads, which needs no estimated error rate and holds its size on independent substitutions; the second analyst has not reviewed it (C-215 to C-220).
+- **No calibrated test of a frame contrast yet.** The ratio E takes no part in a decision any more; the difference R0 - max(R1, R2) is the candidate. The calibration proposed for it has been revised once and still cannot be adopted: it is off-centre in the strict set, its error rates lie below those of most files and it costs too much ([OPEN-8]; C-197, C-204, C-206 to C-213). Round 35 proposes a test conditional on the margins of the selected reads, which needs no estimated error rate and holds its size on independent substitutions; the second analyst has written an independent program for it, and the decision rule is still open (C-215 to C-227).
+- **The frame contrast is not specific to the triplet register.** Errors that are merely next to each other, together with unequal position rates, can move it in the direction of the claim; no control for this has been found yet (C-232, C-233).
+- **An argument this gate started from is withdrawn as it stood.** 10.9 % error-free products against 6.5 % does not rule out independent errors (C-07, now disputed; C-231).
 - **Copies of one molecule.** The processed files carry no molecule identifier. When synthetic molecules are read more than once, both candidate nulls reject about 13 % at a nominal 5 %, so a result can only be a statement about reads (C-217).
 
 **Earlier results** (all with their ledger ids in [`PROJECT_STATE.md`](PROJECT_STATE.md)):

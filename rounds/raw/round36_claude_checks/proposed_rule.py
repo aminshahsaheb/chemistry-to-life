@@ -50,8 +50,8 @@ def one(job):
 
 
 def summary(path, study):
-    rows = [json.loads(line) for line in Path(path).read_text().splitlines()]
-    old = {(d["scenario"], d["rep"]): d["moved"] for d in map(json.loads, Path(study).read_text().splitlines())}
+    rows = K.records(path)
+    old = {(d["scenario"], d["rep"]): d["moved"] for d in K.records(study)}
     assert all(r["p_no_gate"] == old[r["scenario"], r["rep"]]["p_no-gate"] for r in rows), "not the same draws"
     print(f"{len(rows)} data sets, the same draws as rule_study.py (checked on the no-gate p-values)\n")
     for level, label in ((0.05, "p <= 0.05"), (R.ALPHA7, "p <= 0.05/7")):
@@ -66,6 +66,13 @@ def summary(path, study):
                       f"{R.wilson(sum(old[name, r['rep']]['p_gpt'] <= level for r in group), n):22s} "
                       f"{R.wilson(sum(r['p_no_gate'] <= level for r in group), n):22s}")
         print()
+    print("Holm over families of seven files (global null): families with at least one rejection")
+    for name in ("null-uneven", "null-hetero"):
+        group = [r for r in rows if r["scenario"] == name]
+        families = [group[i:i + 7] for i in range(0, len(group) - 6, 7)]
+        for label, ok in (("test", lambda r: True), ("claim", lambda r: r["direction"])):
+            hit = sum(any(r["p"] <= R.ALPHA7 and ok(r) for r in f) for f in families)
+            print(f"  {name:12s} {label:6s} {hit:4d} of {len(families)} = {R.wilson(hit, len(families))}")
 
 
 if __name__ == "__main__":
