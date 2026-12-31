@@ -79,11 +79,13 @@ elif mode == "gate":
 else:
     share = float(sys.argv[4]) if len(sys.argv) > 4 else 0.001
     sets = int(sys.argv[5]) if len(sys.argv) > 5 else 3
-    print(f"uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over {sets} data sets per cell\n")
-    print(f"{'file':20s} {'reads':>7s} {'rate':>6s} {'f':>7s} {'mean z':>7s} {'z range':>15s} "
-          f"{'f for 80% power':>15s} {'s per draw':>10s}")
+    skip = int(sys.argv[6]) if len(sys.argv) > 6 else 0  # files already done before the worker was restarted
+    if not skip:
+        print(f"uneven positions (lognormal 0.7), 30 draws; planted share f; z of S0-anchor over {sets} data sets per cell\n")
+        print(f"{'file':20s} {'reads':>7s} {'rate':>6s} {'f':>7s} {'mean z':>7s} {'z range':>15s} "
+              f"{'f for 80% power':>15s} {'s per draw':>10s}")
     total = 0.0
-    for name, strand, n, rate in files:
+    for name, strand, n, rate in list(files)[skip:]:
         f = share
         zs, secs = [], []
         for rep in range(sets):
@@ -94,5 +96,6 @@ else:
         need = f * (2.450 + 0.842) / np.mean(zs) if np.mean(zs) > 2 else float("nan")
         print(f"{name:20s} {n:7d} {rate:6.2%} {f:7.2%} {np.mean(zs):7.2f} {min(zs):7.2f} {max(zs):7.2f} "
               f"{need:15.3%} {np.mean(secs):10.2f}", flush=True)
-    print(f"\nseven files, one chain per file for both sets: {10_000 * total / 3600:.1f} core-hours "
-          f"for 9,999 draws, {1000 * total / 3600:.1f} for 999")
+    if not skip:
+        print(f"\nseven files, one chain per file for both sets: {10_000 * total / 3600:.1f} core-hours "
+              f"for 9,999 draws, {1000 * total / 3600:.1f} for 999")

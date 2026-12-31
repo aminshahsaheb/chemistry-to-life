@@ -1,6 +1,6 @@
 """Round 36: two questions that the runs before this one leave open. Synthetic reads only.
 
-    python3 -I extra_rules.py REPOSITORY W OUT.jsonl[.gz]
+    python3 -I extra_rules.py REPOSITORY W OUT.jsonl        (resumable)
     python3 -I extra_rules.py --summary OUT.jsonl[.gz] PROPOSED.jsonl[.gz]
 
 1. both: proposed_rule.py asks for the direction (D0 > 1 and C' > 0) in the set that gives T. Asking for it in BOTH sets
@@ -96,8 +96,13 @@ if __name__ == "__main__":
     repo, work, out = str(Path(sys.argv[1]).resolve()), str(Path(sys.argv[2]).resolve()), Path(sys.argv[3])
     jobs = [(repo, work, name, rep) for name in PLANTED for rep in range(R.PLAN[name][0])]
     jobs += [(repo, work, f"hidden/{a}/{c}", rep) for a in ARRANGEMENTS for c in CONTRASTS for rep in range(HIDDEN_REPS)]
-    opener = gzip.open if out.suffix == ".gz" else open
-    with Pool(2) as pool, opener(out, "wt", encoding="utf-8") as fh:
+    done = set()  # added after a restart of the worker stopped the run at 1,116 data sets: finished ones are kept
+    if out.exists():
+        done = {(d["scenario"], d["rep"]) for d in K.records(out)}
+    jobs = [j for j in jobs if (j[2], j[3]) not in done]
+    print(f"{len(done)} data sets already there, {len(jobs)} to run", flush=True)
+    with Pool(2) as pool, open(out, "a", encoding="utf-8") as fh:
         for result in pool.imap(one, jobs, chunksize=4):
             fh.write(json.dumps(result) + "\n")
-    print(f"{len(jobs)} data sets written")
+            fh.flush()
+    print(f"{len(done) + len(jobs)} data sets in the file")
