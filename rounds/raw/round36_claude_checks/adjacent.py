@@ -2,6 +2,7 @@
 
     python3 -I adjacent.py REPOSITORY exact               large-sample values, no sampling noise
     python3 -I adjacent.py REPOSITORY check W             a few data sets through the compiled test (W holds rule.so)
+    python3 -I adjacent.py REPOSITORY repair              a candidate repair, added after the two runs above
 
 Two mechanisms that know nothing about triplets, added to independent errors with uneven position rates:
   uniform: in a share f of reads, two further substitutions at positions j, j+1, j uniform;
@@ -20,6 +21,19 @@ Written before its first run. Predictions:
 1. Under 'uniform' and 'spread', C' is not centred at 0: for some position profiles it is positive with D0 > 1, that is,
    in the direction of the claim.
 2. M is closer to 0 than C' under both mechanisms (smaller |value| / value for the planted frame).
+
+repair (written after 'exact' and 'check' had confirmed 1 and refuted 2 in the tails). Adjacent errors that ignore
+the frame must also fall across triplet boundaries; errors inside a triplet cannot. So: B = observed / null for the
+adjacent pairs across boundaries of frame 0; if B > 1, find the strength of 'uniform' and of 'spread' that gives this
+B with the file's own position rates, and subtract the larger C' that the two would produce: C'' = C' - max(0, those).
+It uses fitted rates, so it is a correction and not an exact test. 'uniform' and 'spread' data give C'' <= 0 by
+construction and therefore test nothing; three mechanisms that the correction does not know are used instead:
+'leftward' (spread to the previous position), 'product' (adjacent pairs where both rates are high) and 'distance2'
+(pairs two positions apart, anywhere).
+Predictions, written before the first run of 'repair':
+3. Under the three unknown mechanisms, C'' is in the direction of the claim for fewer than 10 percent of profiles.
+4. For a planted frame signal C'' equals C'; with 'uniform' adjacency of the same share added on top, C'' keeps at
+   least half of the signal for most profiles.
 """
 import sys
 from pathlib import Path
@@ -54,13 +68,14 @@ def count_law(q):
     return law
 
 
-def mixture(q, f, forced):
+def mixture(q, f, forced, weights=None):
     """Margins, pair probabilities and count law when a share f of reads gets one of `forced` set to errors."""
+    weights = np.full(len(forced), 1 / len(forced)) if weights is None else weights / weights.sum()
     parts = [(1 - f, q)]
-    for block in forced:
+    for block, share in zip(forced, weights):
         r = q.copy()
         r[list(block)] = 1.0
-        parts.append((f / len(forced), r))
+        parts.append((f * share, r))
     margin = sum(w * r for w, r in parts)
     pair = sum(w * np.outer(r, r) for w, r in parts)
     law = sum(w * count_law(r) for w, r in parts)
@@ -157,6 +172,82 @@ def statistics(q, mechanism, f, columns, frames, pairs, kmax=14):
     return d[0] - max(d[1], d[2]), d[0], top / bottom
 
 
+def moments(q, mechanism, f, columns, frames, pairs, kmax=14):
+    """(D per frame, B) of one profile under one mechanism; 'both' adds uniform pairs to a planted frame signal."""
+    linked = np.r_[False, np.diff(columns) == 1]
+    if mechanism in ("spread", "leftward"):
+        if mechanism == "spread":
+            margin, pair, law = spread(q, f / (q[:-1] * linked[1:]).sum(), linked)
+        else:
+            back = np.r_[False, linked[1:][::-1]]
+            r = q[::-1]
+            margin, pair, law = spread(r, f / (r[:-1] * back[1:]).sum(), back)
+            margin, pair = margin[::-1], pair[::-1, ::-1]
+    else:
+        triplet = [c for b in frames[0] if len(b) == 3 for c in ((b[0], b[1]), (b[0], b[2]), (b[1], b[2]))]
+        if mechanism == "uniform":
+            margin, pair, law = mixture(q, f, pairs[1])
+        elif mechanism == "product":
+            margin, pair, law = mixture(q, f, pairs[1], np.array([q[i] * q[j] for i, j in pairs[1]]))
+        elif mechanism == "distance2":
+            margin, pair, law = mixture(q, f, pairs[2])
+        elif mechanism == "frame":
+            margin, pair, law = mixture(q, f, triplet)
+        else:  # both: each with share f, at most one of the two per read
+            margin, pair, law = mixture(q, 2 * f, triplet + pairs[1],
+                                        np.r_[np.full(len(triplet), 1 / len(triplet)),
+                                              np.full(len(pairs[1]), 1 / len(pairs[1]))])
+    law = law[:kmax + 1] / law[:kmax + 1].sum()
+    w = fit(margin, law, kmax)
+    null = np.einsum("k,kij->ij", law, W.pair_inclusion_probabilities(w, kmax))
+    np.fill_diagonal(pair, 0)
+    d = [sum(pair[i, j] for b in frame for i in b for j in b if i < j)
+         / sum(null[i, j] for b in frame for i in b for j in b if i < j) for frame in frames]
+    inside = {(i, j) for b in frames[0] for i in b for j in b if i < j}
+    across = [p for p in pairs[1] if p not in inside]
+    return d, sum(pair[p] for p in across) / sum(null[p] for p in across)
+
+
+def corrected(q, d, b, columns, frames, pairs):
+    """C'' = C' minus what generic adjacency of the observed boundary excess would give, for this profile."""
+    c = d[0] - max(d[1], d[2])
+    predicted = 0.0
+    if b > 1 + 1e-9:
+        for mechanism in ("uniform", "spread"):
+            f = SHARE
+            for _ in range(3):                                      # secant steps: B is nearly linear in f
+                d_model, b_model = moments(q, mechanism, f, columns, frames, pairs)
+                f = min(0.2, f * (b - 1) / (b_model - 1))
+            d_model, _ = moments(q, mechanism, f, columns, frames, pairs)
+            predicted = max(predicted, d_model[0] - max(d_model[1], d_model[2]))
+    return c, c - predicted
+
+
+def repair(count=300):
+    print(f"large-sample values; share f = {SHARE:.1%}; {count} random position profiles per row, rate 3.76%\n")
+    print(f"{'strand':6s} {'data':10s} {'mean B':>7s} {'claim direction: C\'':>20s} {'C\'\'':>6s} "
+          f"{'C\' / frame: 5th, median, 95th':>32s} {'C\'\' / frame: 5th, median, 95th':>33s}")
+    for strand in ("minus", "plus"):
+        columns, frames, pairs = geometry(strand)
+        rng = np.random.default_rng(K.seed_of("repair", strand))
+        profiles = [profile(rng, 0.0376, SIGMA)[columns] for _ in range(count)]
+        signal = []
+        for q in profiles:
+            d, _ = moments(q, "frame", SHARE, columns, frames, pairs)
+            signal.append(d[0] - max(d[1], d[2]))
+        for mechanism in ("uniform", "leftward", "product", "distance2", "frame", "both"):
+            rows = []
+            for q, ref in zip(profiles, signal):
+                d, b = moments(q, mechanism, SHARE, columns, frames, pairs)
+                c, c2 = corrected(q, d, b, columns, frames, pairs)
+                rows.append((b, c > 1e-6 and d[0] > 1, c2 > 0.01 * ref and d[0] > 1, c / ref, c2 / ref))
+            b, claim, claim2, x, y = np.array(rows).T
+            cells = [f"{np.quantile(v, 0.05):10.3f} {np.median(v):10.3f} {np.quantile(v, 0.95):10.3f}" for v in (x, y)]
+            print(f"{strand:6s} {mechanism:10s} {b.mean():7.3f} {claim.mean():20.0%} {claim2.mean():6.0%} "
+                  f"{cells[0]} {cells[1]}", flush=True)
+    print("\nthe claim direction after correction asks C'' above 1% of the planted signal, to leave out rounding")
+
+
 def profile(rng, rate, sigma):
     q = np.exp(sigma * rng.standard_normal(45))
     q *= rate / q.mean()
@@ -226,5 +317,7 @@ def check(work):
 if __name__ == "__main__":
     if sys.argv[2] == "exact":
         exact()
+    elif sys.argv[2] == "repair":
+        repair()
     else:
         check(sys.argv[3])
