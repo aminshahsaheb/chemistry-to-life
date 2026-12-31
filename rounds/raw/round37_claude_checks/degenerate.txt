@@ -1,0 +1,4 @@
+ordinary draws                             p = 0.748  direction False
+every state identical (nothing can move)   p = 0.001  direction False
+one set empty (ratios are 0/0)             p = 0.001  direction False
+a frame with no pair in any state          p = 0.001  direction False

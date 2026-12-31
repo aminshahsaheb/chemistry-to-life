@@ -1,0 +1,17 @@
+strand data       claim direction  B_1: mean  B_2: mean  silent: B_1 alone  silent: both
+minus  uniform                27%      1.075      0.997           0% of 27      0% of 27
+minus  spread                 30%      1.071      0.997           0% of 30      0% of 30
+minus  leftward               26%      1.074      0.997           0% of 26      0% of 26
+minus  product                22%      1.069      0.997           0% of 22      0% of 22
+minus  distance2              24%      0.997      1.076         100% of 24      0% of 24
+minus  frame                 100%      0.997      0.997        100% of 100   100% of 100
+minus  both                  100%      1.071      0.993          0% of 100     0% of 100
+minus  classes                23%      0.988      1.002          87% of 23     78% of 23
+plus   uniform                43%      1.088      0.996           0% of 43      0% of 43
+plus   spread                 38%      1.085      0.996           0% of 38      0% of 38
+plus   leftward               31%      1.086      0.996           0% of 31      0% of 31
+plus   product                31%      1.082      0.996           0% of 31      0% of 31
+plus   distance2              42%      0.995      1.091         100% of 42      0% of 42
+plus   frame                 100%      0.996      0.996        100% of 100   100% of 100
+plus   both                  100%      1.082      0.991          0% of 100     0% of 100
+plus   classes                27%      1.000      1.002          89% of 27     59% of 27

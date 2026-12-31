@@ -1,0 +1,14 @@
+minus: 66 patterns that write a second primer site (the array holds 160)
+  position spread 0.0: 19981 reads, 42955 substitutions, 85910 steps; accepted 77859 as recorded, 77246 that change the matrix (no-ops 0.79% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.910, skip 0.910, count-only 0.910
+  position spread 0.7: 19982 reads, 42961 substitutions, 85922 steps; accepted 74466 as recorded, 73491 that change the matrix (no-ops 1.31% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.879, skip 0.878, count-only 0.879
+  position spread 1.2: 19992 reads, 43505 substitutions, 87010 steps; accepted 63041 as recorded, 60687 that change the matrix (no-ops 3.73% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.749, skip 0.749, count-only 0.749
+plus: 66 patterns that write a second primer site (the array holds 160)
+  position spread 0.0: 19976 reads, 43223 substitutions, 86446 steps; accepted 78304 as recorded, 77655 that change the matrix (no-ops 0.83% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.909, skip 0.909, count-only 0.909
+  position spread 0.7: 19976 reads, 43001 substitutions, 86002 steps; accepted 75941 as recorded, 75120 that change the matrix (no-ops 1.08% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.890, skip 0.890, count-only 0.890
+  position spread 1.2: 19976 reads, 42918 substitutions, 85836 steps; accepted 68349 as recorded, 66865 that change the matrix (no-ops 2.17% of the count)
+    same seed, final matrix identical to the recorded engine: count-only True, skip False; share of substitutions on a new (read, position): original 0.816, skip 0.817, count-only 0.816

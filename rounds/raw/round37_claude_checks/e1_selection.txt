@@ -1,0 +1,7 @@
+2000000 synthetic reads per row. gap = observed error-free share - product of (1 - rate), in percentage points
+strand read factor       S0-direct (all reads)                   S0-anchor                    S0-model
+                    kept    error-free     gap  kept    error-free     gap  kept    error-free     gap
+minus          0.0  100.0%     10.61%    -0.01   99.9%     10.62%    -0.03   94.3%     11.25%    -0.66
+minus          0.5  100.0%     16.49%    +5.44   99.8%     16.52%    +5.37   93.6%     17.63%    +4.24
+plus           0.0  100.0%     43.29%    -0.03  100.0%     43.29%    -0.04   99.1%     43.70%    -0.44
+plus           0.5  100.0%     46.96%    +3.38  100.0%     46.97%    +3.36   98.8%     47.51%    +2.70
