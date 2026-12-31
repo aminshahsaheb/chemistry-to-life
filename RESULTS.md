@@ -1,6 +1,6 @@
 # Results so far (gate 2: the QT45 reads)
 
-What has been computed, on which kind of data, and what has not been done. State of 2026-12-31 (round 36). This page
+What has been computed, on which kind of data, and what has not been done. State of 2027-01-01 (round 37). This page
 is an index; the numbers and their limits are in the files it links, and the ledger ids are in
 [`ledger/claims.yaml`](ledger/claims.yaml).
 
@@ -44,6 +44,8 @@ These test the method. They say nothing about what the real reads contain.
 | how small a signal would show at the sizes of the files | about 0.15 to 0.29 % of reads with a planted pair, under assumed position rates | same folder (C-230) |
 | can something other than triplets pass for a frame signal | yes: errors merely next to each other with unequal position rates (two repairs fail), and hidden read classes | same folder (C-232 to C-234) |
 | does 10.9 % against 6.5 % rule out independent errors | no, a counterexample gives both numbers | [`independence_gap.py`](analysis/independence_gap.py) (C-231) |
+| does a gap between the error-free share and the product of (1 - rate) show dependence between positions | no: a read factor alone makes 3 to 5 points; the choice of S0-model alone makes -0.4 to -0.7 | [`round37_claude_checks/`](rounds/raw/round37_claude_checks/) (C-238) |
+| do warnings on triplet boundaries show that a signal is specific to the frame | no: they see the five adjacency mechanisms in large samples, and are mostly silent under two read classes | same folder (C-239) |
 
 ## 3. Not done
 
@@ -53,7 +55,7 @@ These test the method. They say nothing about what the real reads contain.
 | sections 5 to 7 of the PREREG on real reads | not run |
 | a rule in numbers for when S0-model and S0-anchor differ | two proposed, neither adopted ([OPEN-7], D-20) |
 | a calibrated test of a frame contrast | none agreed; E takes no part in a decision any more ([OPEN-8]); the conditional test is a proposal with two programs |
-| a control against errors that are merely next to each other | none found (C-232, C-233) |
+| a control against errors that are merely next to each other | none found (C-232, C-233); the sentence of a positive file is weaker instead (decision note 002) |
 | a safeguard against compensating pairs | none known; written down as a limit of the method |
 | review of the whole code path by somebody who did not write it | not done; D1, D2 as a set of its own, S2, S3 and the statistics have no independent expected values |
 | freeze (`PREREG FROZEN`) | the second analyst does not agree yet |

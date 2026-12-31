@@ -10,7 +10,7 @@ committed before them.
 | GPT's reproducer, on both engines | Is a swap that changes nothing counted as accepted? | Yes: 5,031 of 10,000 steps counted, matrix unchanged, in `swap_chain` and in `swap_full` |
 | `counter_fix.py` | How large is it on synthetic sets, and what do two repairs do? | 0.8 to 3.7 % of the counted moves. Not counting them leaves the final matrices bit-identical for the same seed; skipping the move (GPT's line) gives another trajectory. No program of rounds 35 or 36 reads the count |
 | `degenerate.py` | What does the round-36 decision code do when there is no test? | `proposed()` returns p = 0.001, the smallest possible, for identical states, an empty set and a frame without pairs. The direction condition still refuses the claim, but in Holm such a p would loosen the thresholds of the other files |
-| `e1_selection.py` | Does the choice of reads move E1 under independence? | `S0-anchor`: -0.04 to -0.03 points. `S0-model`: -0.66 to -0.44 points. A read factor of spread 0.5, with positions independent inside every read: +3.4 to +5.4 points |
+| `e1_selection.py` | Does the choice of reads move E1 under independence? | E1 over all reads -0.03 to -0.01 points, on `S0-anchor` -0.04 to -0.03, on `S0-model` -0.66 to -0.44. A read factor of spread 0.5, with positions independent inside every read: +3.4 to +5.4 points |
 | `boundary.py` | When are GPT's two boundary warnings silent? | Large-sample values: with both distances never for the five adjacency mechanisms; distance 1 alone always for `distance2`; 59 to 78 % of the two-class profiles that move C' in the claim direction raise neither warning |
 
 The reproducer, from the repository root (gcc 13.3.0):
